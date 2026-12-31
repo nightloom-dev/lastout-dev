@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RPC_METHODS } from './constants';
 
 // Inputs of the HTTP API. Money and token amounts travel as decimal strings: JSON numbers lose digits.
 const address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'not a Solana address');
@@ -36,6 +37,71 @@ export const quoteInput = order;
 export const buildInput = z.intersection(order, z.object({ pda: address, role: z.enum(['captain', 'passenger']) }));
 export const submitInput = z.object({ wallet: address, mint: address, fingerprint: z.string().min(1).max(256), signedTransaction: base64 });
 export const syncInput = z.object({ signature });
+export const rpcInput = z.object({
+  jsonrpc: z.literal('2.0'),
+  id: z.union([z.string(), z.number()]),
+  method: z.enum(RPC_METHODS),
+  params: z.array(z.unknown()).optional(),
+});
+
+/** `amountOut` and `minAmountOut` are the token for a buy and USDC for a sell. */
+export interface TradeQuote {
+  amountIn: string;
+  amountOut: string;
+  minAmountOut: string;
+  feeOut: string;
+  partnerFee: string;
+}
+/** `transaction` is base64 and is signed without any change. */
+export interface BuildOutput {
+  transaction: string;
+  fingerprint: string;
+  quote: TradeQuote;
+}
+export interface SubmitOutput {
+  signature: string;
+}
+
+// Voyages. Times are ISO strings, amounts are decimal strings.
+export interface VoyageView {
+  pda: string;
+  voyageId: string;
+  captain: string;
+  captainHandle: string | null;
+  isGenesis: boolean;
+  mint: string;
+  mode: 'blitz' | 'conviction';
+  initialAmount: string;
+  totalStaked: string;
+  headstartSecs: number;
+  createdAt: string;
+  maxExpiryAt: string;
+  hornAt: string | null;
+  autoHornAt: string;
+  closedAt: string | null;
+  entryPrice: string | null;
+  impactBps: number | null;
+  boardingOpen: boolean;
+}
+export interface TradeView {
+  signature: string;
+  wallet: string;
+  role: 'captain' | 'passenger';
+  side: 'buy' | 'sell';
+  tokenAmount: string;
+  usdcAmount: string;
+  at: string;
+}
+/** `chainTime` is the time of the last block: the browser corrects its timers by it. */
+export interface VoyageListOutput {
+  voyages: VoyageView[];
+  chainTime: string;
+}
+export interface VoyageOutput {
+  voyage: VoyageView;
+  trades: TradeView[];
+  chainTime: string;
+}
 
 // Cards and payouts.
 export const issueCardInput = z.discriminatedUnion('type', [
