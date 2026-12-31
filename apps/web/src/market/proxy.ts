@@ -11,7 +11,7 @@ const MAX_LOGOS = 5_000;
 /** Calls a minute from one address. One list of tokens asks for dozens of pictures, so they have their own count. */
 const PER_MINUTE = { market: 240, logo: 600 };
 
-const fromVibed = (error: VibedError) => {
+export const fromVibed = (error: VibedError) => {
   if (error.status === 429) return new ApiError(429, 'RATE_LIMITED', 'The market is busy, try again in a minute');
   if (error.status === 400 || error.status === 404) return new ApiError(error.status, error.code, 'The market refused the request');
   return new ApiError(502, 'MARKET_UNAVAILABLE', 'Market data is not available right now');
