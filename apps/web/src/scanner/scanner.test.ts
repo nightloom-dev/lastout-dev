@@ -92,6 +92,8 @@ describeDb('scan', () => {
     for (let i = 0; i < 5; i++) {
       await db.update(scans).set({ status: 'failed' });
       answers.push((await post()).error?.code);
+      // A scan that started writes its status later, over the 'failed' that the next turn sets.
+      await vi.waitFor(async () => expect((await get()).status).not.toBe('pending'));
     }
     expect(answers.at(-1)).toBe('RATE_LIMITED');
   });

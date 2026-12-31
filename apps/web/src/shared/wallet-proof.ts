@@ -10,7 +10,7 @@ type Purpose = z.infer<typeof noncePurpose>;
 const NONCE_TTL_MS = 5 * 60_000;
 const PURPOSE_TEXT: Record<Purpose, string> = {
   login: 'Sign in.',
-  card_details: 'Show the details of my virtual card once.',
+  card_details: 'Show the details or the wallet link of my virtual card once.',
 };
 
 // The purpose is a part of the signed text: a signature given for one action does not open another.

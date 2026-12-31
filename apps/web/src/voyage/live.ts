@@ -1,0 +1,73 @@
+'use client';
+
+import { streamEventSchema, type VoyageView } from '@lastout/core';
+import { useEffect, useState } from 'react';
+
+/** The time of the chain, ticking every second. `skew` is how far the chain is from the clock of the browser. */
+export function startClock(skew: number, tick: (chainNow: number) => void): () => void {
+  const run = () => tick(Date.now() + skew);
+  run();
+  const timer = setInterval(run, 1000);
+  return () => clearInterval(timer);
+}
+
+export function useChainNow(skew: number): number {
+  const [now, setNow] = useState(() => Date.now() + skew);
+  useEffect(() => startClock(skew, setNow), [skew]);
+  return now;
+}
+
+/** How long to wait before opening a stream the browser has given up on. */
+const REOPEN_MS = 2_000;
+
+/** The events after which the lock or a wallet holds another number of tokens. */
+const MOVES_TOKENS = new Set(['trade', 'stake_added', 'captain_exited']);
+
+/**
+ * Follows the events of one voyage. Every connection, the first one and each after a failure, reads the voyage and the
+ * balances again: events sent while the tab was away are not repeated, except the horn.
+ */
+export function watchVoyage(
+  pda: string, on: { reread: () => void; balances: () => void; horn: (at: string) => void },
+): () => void {
+  let source: EventSource;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const open = () => {
+    source = new EventSource(`/api/stream?pda=${encodeURIComponent(pda)}`);
+    source.onopen = () => {
+      on.reread();
+      on.balances();
+    };
+    source.onmessage = (message) => {
+      let json: unknown;
+      try {
+        json = JSON.parse(message.data);
+      } catch {
+        return;
+      }
+      const event = streamEventSchema.safeParse(json).data;
+      if (!event || !('pda' in event) || event.pda !== pda) return;
+      if (event.type === 'horn') on.horn(event.at);
+      on.reread();
+      if (MOVES_TOKENS.has(event.type)) on.balances();
+    };
+    // The browser reconnects by itself after a break, but not after an answer that is not a stream, as during a deploy.
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) timer = setTimeout(open, REOPEN_MS);
+    };
+  };
+  open();
+  return () => {
+    clearTimeout(timer);
+    source.close();
+  };
+}
+
+/**
+ * The horn as the screen knows it: an event arrives before the fresh row, and the chain time the browser counts may
+ * still be a moment behind the block of the horn.
+ */
+export function afterHorn(voyage: VoyageView, now: number, heardAt: string | undefined): { voyage: VoyageView; now: number } {
+  if (!heardAt) return { voyage, now };
+  return { voyage: { ...voyage, hornAt: voyage.hornAt ?? heardAt }, now: Math.max(now, Date.parse(heardAt)) };
+}

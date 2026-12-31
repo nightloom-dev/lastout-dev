@@ -1,11 +1,20 @@
 import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import idl from './idl.json' with { type: 'json' };
 
+/**
+ * Eight little-endian bytes. Goes through DataView because the Buffer of a browser bundle has no 64-bit writers;
+ * DataView wraps a number that does not fit, so the range is checked here.
+ */
+function int64(value: bigint, type: 'u64' | 'i64'): Uint8Array {
+  if (value !== (type === 'u64' ? BigInt.asUintN(64, value) : BigInt.asIntN(64, value))) throw new RangeError(`${value} is not a ${type}`);
+  const bytes = new Uint8Array(8);
+  new DataView(bytes.buffer).setBigUint64(0, value, true);
+  return bytes;
+}
+
 /** The address of the voyage account: one captain can hold many voyages in one token, told apart by `voyageId`. */
 export function voyageAddress(programId: PublicKey, captain: PublicKey, mint: PublicKey, voyageId: bigint): PublicKey {
-  const id = Buffer.alloc(8);
-  id.writeBigUInt64LE(voyageId);
-  return PublicKey.findProgramAddressSync([Buffer.from('voyage'), captain.toBuffer(), mint.toBuffer(), id], programId)[0];
+  return PublicKey.findProgramAddressSync([Buffer.from('voyage'), captain.toBuffer(), mint.toBuffer(), int64(voyageId, 'u64')], programId)[0];
 }
 
 /** The first custom error of the program: the captain tried to leave before the crew had its headstart. */
@@ -24,9 +33,8 @@ function instruction(programId: PublicKey, name: string, accounts: Record<string
   const data = Buffer.alloc(8 + ix.args.length * 8);
   data.set(ix.discriminator);
   ix.args.forEach((arg, i) => {
-    if (arg.type === 'u64') data.writeBigUInt64LE(args[arg.name]!, 8 + i * 8);
-    else if (arg.type === 'i64') data.writeBigInt64LE(args[arg.name]!, 8 + i * 8);
-    else throw new Error(`${name}: no encoder for ${arg.type}`);
+    if (arg.type !== 'u64' && arg.type !== 'i64') throw new Error(`${name}: no encoder for ${arg.type}`);
+    data.set(int64(args[arg.name]!, arg.type), 8 + i * 8);
   });
   const keys = ix.accounts.map((a) => {
     const pubkey = accounts[a.name];
