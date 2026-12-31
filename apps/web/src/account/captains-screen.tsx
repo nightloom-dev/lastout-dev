@@ -25,7 +25,7 @@ function Facts({ rows }: { rows: [name: string, value: string][] }) {
   return (
     <dl className="flex flex-col gap-1">
       {rows.map(([name, value]) => (
-        <div key={name} className="flex flex-wrap justify-between gap-2"><dt className="text-muted">{name}</dt><dd>{value}</dd></div>
+        <div key={name} className="flex justify-between gap-4"><dt className="text-muted">{name}</dt><dd className="text-right">{value}</dd></div>
       ))}
     </dl>
   );
