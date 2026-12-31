@@ -1,0 +1,739 @@
+{
+  "address": "7CtSFwvaun5DbnRmUz1cvYNDE1atMBJJwb4SdnQczznq",
+  "metadata": {
+    "name": "captain_protocol",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Time-locked captain positions with a public horn"
+  },
+  "instructions": [
+    {
+      "name": "add_stake",
+      "docs": [
+        "Locks `amount` more tokens. Possible only until the horn."
+      ],
+      "discriminator": [
+        58,
+        135,
+        189,
+        105,
+        160,
+        120,
+        165,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "signer": true,
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "voyage"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "captain_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "relations": [
+            "voyage"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_voyage",
+      "docs": [
+        "Creates a voyage and locks `amount` of the captain's tokens in its vault."
+      ],
+      "discriminator": [
+        130,
+        225,
+        134,
+        241,
+        187,
+        195,
+        208,
+        38
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "voyage",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  111,
+                  121,
+                  97,
+                  103,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "captain"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              },
+              {
+                "kind": "arg",
+                "path": "voyage_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "voyage"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "captain_token",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "voyage_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "headstart_secs",
+          "type": "i64"
+        },
+        {
+          "name": "max_duration_secs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "sound_horn",
+      "docs": [
+        "Announces that the captain is leaving. The position unlocks one headstart later."
+      ],
+      "discriminator": [
+        84,
+        115,
+        191,
+        143,
+        116,
+        26,
+        194,
+        127
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "signer": true,
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "withdraw",
+      "docs": [
+        "Returns everything in the vault to the captain and closes it, once the headstart is over."
+      ],
+      "discriminator": [
+        183,
+        18,
+        70,
+        156,
+        148,
+        109,
+        161,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "voyage"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "captain_token",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "captain"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program",
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Voyage",
+      "discriminator": [
+        96,
+        197,
+        249,
+        36,
+        114,
+        128,
+        217,
+        109
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "CaptainExited",
+      "discriminator": [
+        245,
+        172,
+        120,
+        185,
+        124,
+        16,
+        136,
+        180
+      ]
+    },
+    {
+      "name": "HornSounded",
+      "discriminator": [
+        171,
+        97,
+        130,
+        215,
+        185,
+        23,
+        210,
+        196
+      ]
+    },
+    {
+      "name": "StakeAdded",
+      "discriminator": [
+        139,
+        170,
+        134,
+        90,
+        22,
+        96,
+        23,
+        193
+      ]
+    },
+    {
+      "name": "VoyageOpened",
+      "discriminator": [
+        232,
+        166,
+        206,
+        112,
+        49,
+        222,
+        156,
+        239
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "PassengersAboard",
+      "msg": "Passengers are still aboard: the headstart has not ended"
+    },
+    {
+      "code": 6001,
+      "name": "MintNotAllowed",
+      "msg": "This mint is not allowed"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidAmount",
+      "msg": "The amount must be positive"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidHeadstart",
+      "msg": "The headstart is out of range"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidDuration",
+      "msg": "The maximum duration is out of range"
+    },
+    {
+      "code": 6005,
+      "name": "AmountMismatch",
+      "msg": "The vault did not receive the expected amount"
+    },
+    {
+      "code": 6006,
+      "name": "HornAlreadySounded",
+      "msg": "The horn has already sounded"
+    },
+    {
+      "code": 6007,
+      "name": "VoyageClosed",
+      "msg": "The captain has already left this voyage"
+    }
+  ],
+  "types": [
+    {
+      "name": "CaptainExited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "closed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HornSounded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "horn_ts",
+            "type": "i64"
+          },
+          {
+            "name": "unlock_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StakeAdded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_staked",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Voyage",
+      "docs": [
+        "One locked position. It stays after the captain leaves, as the history of the voyage."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "captain",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "voyage_id",
+            "type": "u64"
+          },
+          {
+            "name": "initial_amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_staked",
+            "type": "u64"
+          },
+          {
+            "name": "headstart_secs",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "max_expiry_ts",
+            "type": "i64"
+          },
+          {
+            "name": "horn_ts",
+            "docs": [
+              "Zero until the horn."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "closed_at",
+            "docs": [
+              "Zero while the position is locked."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VoyageOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "captain",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "voyage_id",
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "headstart_secs",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "max_expiry_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}
