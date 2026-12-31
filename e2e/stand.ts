@@ -14,7 +14,7 @@ export const FEE_WALLET = key(8).publicKey.toBase58();
 const OTHER_CAPTAIN = key(9).publicKey;
 
 /** The market lists these tokens; a voyage is found on the home page by the symbol of its token. */
-export const TOKENS = { Steady: key(11), Horn: key(12), Ashore: key(13), Aboard: key(14), Maiden: key(15) };
+export const TOKENS = { Steady: key(11), Horn: key(12), Ashore: key(13), Aboard: key(14), Maiden: key(15), Leaving: key(16) };
 export type TokenName = keyof typeof TOKENS;
 export const mintOf = (name: TokenName) => TOKENS[name].publicKey.toBase58();
 
@@ -46,6 +46,7 @@ const VOYAGES = {
   Horn: { captain: TEST_WALLET.publicKey, age: 3600, hornAge: 5, headstart: 600, holdings: '0' },
   Ashore: { captain: TEST_WALLET.publicKey, age: 3600, hornAge: 300, headstart: 60, holdings: '0' },
   Aboard: { captain: OTHER_CAPTAIN, age: 600, hornAge: null, headstart: 600, holdings: '50000000' },
+  Leaving: { captain: OTHER_CAPTAIN, age: 3600, hornAge: 5, headstart: 600, holdings: '50000000' },
 };
 export type VoyageName = keyof typeof VOYAGES;
 

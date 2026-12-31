@@ -1,9 +1,12 @@
 import { VOYAGE_CHANNEL } from '@lastout/core';
 import { alarms, follows, voyageEvents, voyages } from '@lastout/core/db';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { eq, sql } from 'drizzle-orm';
 import { withDb } from './db';
+import { seedVoyage } from './stand';
+import { connectWallet, walletPrompts } from './support';
 import { fakeTelegram } from './telegram-api';
+import { test } from './wallet';
 import { startWorker } from './worker';
 
 const VOYAGE = 'SysvarC1ock11111111111111111111111111111111';
@@ -67,5 +70,22 @@ test('a chat that follows a voyage gets one alarm for its horn, also when the wo
   }
 });
 
-// Needs the seeded voyage and the test wallet.
-test.fixme('a passenger leaves from the phone after the alarm', async () => {});
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('a passenger leaves from the phone after the alarm', async ({ page }) => {
+    // The alarm links to this address, see above. The wallet opens it in its own browser.
+    await page.goto(`/v/${await seedVoyage('Leaving')}`);
+    await connectWallet(page);
+    await expect(page.getByRole('timer')).toContainText('Captain unlocks in');
+    await expect(page.getByTestId('your-balance')).toHaveText('50');
+
+    await page.getByRole('button', { name: 'Evacuate' }).tap();
+    const trades = page.getByRole('list', { name: 'Your trades' });
+    await expect(trades).toContainText(/Sold 50 .*Confirmed/, { timeout: 20_000 }); // when the worker has read it from the chain
+    await expect(page.getByTestId('your-balance')).toHaveText('0');
+    // One prompt of the wallet for the whole exit, and nothing wider than the screen.
+    expect(await walletPrompts(page)).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});
