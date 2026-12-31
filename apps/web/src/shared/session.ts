@@ -15,12 +15,12 @@ function readCookie(req: Request, name: string) {
 }
 
 /** A cookie value nobody can make up or change: `<subject>.<expiry>.<hmac>`. The cookie name is signed too. */
-function signedCookie(name: string, subject: string, maxAge: number) {
+export function signedCookie(name: string, subject: string, maxAge: number) {
   const payload = `${subject}.${Math.floor(Date.now() / 1000) + maxAge}`;
   return cookie(name, `${payload}.${sign(`${name}.${payload}`)}`, maxAge);
 }
 
-function readSignedCookie(req: Request, name: string): string | null {
+export function readSignedCookie(req: Request, name: string): string | null {
   const [subject, expiry, mac] = readCookie(req, name)?.split('.') ?? [];
   if (!subject || !expiry || !mac) return null;
   const expected = Buffer.from(sign(`${name}.${subject}.${expiry}`));
@@ -35,7 +35,7 @@ const cookie = (name: string, value: string, maxAge: number) =>
 export const sessionCookie = (wallet: string) => signedCookie(COOKIE, wallet, TTL_SECS);
 export const endSessionCookie = () => cookie(COOKIE, '', 0);
 /** The wallet of the signed-in user, or null. */
-const sessionWallet = (req: Request) => readSignedCookie(req, COOKIE);
+export const sessionWallet = (req: Request) => readSignedCookie(req, COOKIE);
 
 export function requireWallet(req: Request): string {
   const wallet = sessionWallet(req);
