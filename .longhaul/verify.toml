@@ -26,9 +26,10 @@ run = "npm run -s test"
 fast = "npx vitest run --passWithNoTests $LONGHAUL_PATHS"
 
 # Дубли кода (L27): новый клон в строках ветки — красный.
+# Снимки схемы от drizzle-kit и записанные ответы API — не код, повторы в них законны.
 [[step]]
 name = "duplicates"
-run = "npx jscpd --silent --absolute --reporters json --output .longhaul/tmp/jscpd apps packages"
+run = "npx jscpd --silent --absolute --reporters json --output .longhaul/tmp/jscpd --ignore \"**/drizzle/meta/**,**/fixtures/**\" apps packages"
 report = ".longhaul/tmp/jscpd/jscpd-report.json"
 format = "jscpd"
 
