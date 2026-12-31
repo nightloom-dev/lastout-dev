@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./db": "./src/schema.ts",
     "./fixtures/*": "./fixtures/*",
-    "./program": "./src/program.ts"
+    "./program": "./src/program.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -18,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "pg": "^8.23.1"
   }

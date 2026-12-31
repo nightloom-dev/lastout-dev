@@ -1,3 +1,0 @@
-{
-  "ignore": ["**/drizzle/meta/**", "**/fixtures/**"]
-}

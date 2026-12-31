@@ -15,6 +15,7 @@ captain earns a share of the trading fees of their crew.
 
 ```bash
 npm ci
+npm run migrate        # applies the schema to $DATABASE_URL (PostgreSQL)
 npm run dev:web        # the site on http://localhost:3000
 npm run start:worker   # the background worker, health check on :8081
 npm test               # unit tests
