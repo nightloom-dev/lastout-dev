@@ -1,7 +1,8 @@
 import { MeScreen } from '../../../src/ledger/me-screen';
+import { TelegramPanel } from '../../../src/telegram/panel';
 
 export const metadata = { title: 'My earnings' };
 
 export default function MePage() {
-  return <MeScreen />;
+  return <div className="flex flex-col gap-4"><MeScreen /><TelegramPanel /></div>;
 }
