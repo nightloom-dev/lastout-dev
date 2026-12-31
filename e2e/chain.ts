@@ -23,7 +23,16 @@ export async function fakeChain(programId: PublicKey, pda: PublicKey) {
   const sent: { signature: string; result: object }[] = [];
   let account = '';
 
+  /** The block time as the network keeps it, and a plain token that nobody holds. */
+  const clock = () => {
+    const data = Buffer.alloc(40);
+    data.writeBigInt64LE(BigInt(Math.floor(Date.now() / 1000)), 32);
+    return { data: [data.toString('base64'), 'base64'] };
+  };
+  const mint = { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', data: { parsed: { info: { decimals: 6 } } } };
+
   const answers: Record<string, (params: unknown[]) => unknown> = {
+    getAccountInfo: ([key]) => ({ context: { slot: 1 }, value: String(key).startsWith('SysvarC1ock') ? clock() : mint }),
     getSignaturesForAddress: ([, options]) => {
       const until = sent.findIndex((t) => t.signature === (options as { until?: string }).until);
       return sent.slice(until + 1).reverse().map(({ signature }) => ({ signature, slot: 1, err: null, memo: null }));
