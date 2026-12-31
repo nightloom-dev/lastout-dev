@@ -5,6 +5,10 @@
   "type": "module",
   "exports": {
     "./terminal": "./src/terminal/index.ts",
-    "./cards": "./src/cards/index.ts"
+    "./cards": "./src/cards/index.ts",
+    "./cards/testing": "./src/cards/testing.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }
