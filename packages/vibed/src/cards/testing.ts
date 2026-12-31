@@ -42,7 +42,7 @@ export async function fakeCardsApi() {
       state.balance -= price;
       const card: FakeCard = { id: `pp_${randomUUID()}`, status: 'active', type, client_ref: String(body.client_ref), balance_usd: 0, frozen: false, activation_pending: type === 'standard', transactions: [] };
       cards.set(card.id, card);
-      return [201, { card: { ...card, wallet_method: type === 'online' ? 'none' : 'link' }, charged_usd: price, balance_usd: state.balance }];
+      return [201, { card: { ...card, activation_pending: undefined, wallet_method: type === 'online' ? 'none' : 'link' }, charged_usd: price, balance_usd: state.balance }];
     }
     if (path === '/payments') {
       const amount = Number(body.amount_usd);

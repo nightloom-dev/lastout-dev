@@ -21,6 +21,13 @@ test('issues, loads and reads a card in micro-USDC', async () => {
   expect(await client.list('guest:1')).toHaveLength(1);
 });
 
+test('a new standard card waits for its first top-up, though the answer does not say so', async () => {
+  const card = await client.issue({ type: 'standard', phone: '+14155550123' }, 'w', 'k1');
+  expect(card).toMatchObject({ type: 'standard', activationPending: true });
+  await client.sandbox.activate(card.id);
+  expect((await client.get(card.id)).activationPending).toBe(false);
+});
+
 test('a lost answer is repeated with the same key and loads the card once', async () => {
   const card = await client.issue({ type: 'online' }, 'w', 'k1');
   api.state.dropAnswers = 1;
@@ -45,4 +52,14 @@ test('a webhook is read only with a signature of its exact bytes', () => {
   expect(readWebhook(Buffer.from(`${body} `), signature, 'secret')).toBeNull();
   for (const bad of [null, '', 'zz', signature.slice(2), signature.replace(/./g, '0')]) expect(readWebhook(raw, bad, 'secret')).toBeNull();
   expect(() => readWebhook(raw, signature, '')).toThrow();
+});
+
+test('a signed event with empty or unknown fields is still read', () => {
+  const read = (event: Parameters<typeof signedWebhook>[1]) => {
+    const { body, signature } = signedWebhook('secret', event);
+    return readWebhook(Buffer.from(body), signature, 'secret');
+  };
+  const data = { card_id: 'pp_1', status: null, amount_usd: '10', code: 7 };
+  expect(read({ id: 'e1', type: 'card.failed', data })).toEqual({ id: 'e1', type: 'card.failed', cardId: 'pp_1' });
+  expect(read({ id: 'e2', type: 'test.ping', data: undefined })).toMatchObject({ id: 'e2', type: 'test.ping' });
 });

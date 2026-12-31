@@ -16,20 +16,24 @@ const micro = z.number().transform((usd) => BigInt(Math.round(usd * 1e6)));
 const toUsd = (amount: bigint) => Number(amount) / 1e6;
 
 const text = z.string().nullish().transform((v) => v ?? null);
-const cardFields = {
+const rawCard = z.object({
   id: z.string(),
   status: z.string(),
   type: z.enum(['standard', 'online']).catch('standard'),
   last4: text,
-  activation_pending: z.boolean().default(false),
+  activation_pending: z.boolean().nullish(),
   frozen: z.boolean().default(false),
   balance_usd: micro.nullish().transform((v) => v ?? null),
   wallet_method: z.enum(['link', 'none']).catch('none'),
-};
-const card = z.object(cardFields).transform((c) => ({
-  id: c.id, status: c.status, type: c.type, last4: c.last4, activationPending: c.activation_pending, frozen: c.frozen,
+});
+const toCard = (c: z.output<typeof rawCard>) => ({
+  id: c.id, status: c.status, type: c.type, last4: c.last4, activationPending: c.activation_pending ?? false, frozen: c.frozen,
   balance: c.balance_usd, walletMethod: c.wallet_method,
-}));
+});
+const card = rawCard.transform(toCard);
+// The answer to an order does not say that a `standard` card is switched on only after its first top-up.
+const issued = z.object({ card: rawCard })
+  .transform(({ card: c }) => toCard({ ...c, activation_pending: c.activation_pending ?? c.type === 'standard' }));
 const details = z.object({ number: text, cvv: text, expiry: text, billing_address: text, name: text, details_url: text }).transform((d) => ({
   number: d.number, cvv: d.cvv, expiry: d.expiry, billingAddress: d.billing_address, name: d.name, detailsUrl: d.details_url,
 }));
@@ -78,7 +82,7 @@ export function createCardsClient(key: string, baseUrl = 'https://vibed.cards/ap
 
   return {
     issue: (input: { type: 'online' } | { type: 'standard'; phone: string }, clientRef: string, idempotencyKey: string) =>
-      call('POST', '/cards', z.object({ card }), { ...input, client_ref: clientRef }, idempotencyKey).then((r) => r.card),
+      call('POST', '/cards', issued, { ...input, client_ref: clientRef }, idempotencyKey),
     list: (clientRef: string) => call('GET', `/cards?client_ref=${encodeURIComponent(clientRef)}`, z.object({ data: z.array(card) })).then((r) => r.data),
     get: (id: string) => call('GET', at(id), card),
     /** For the cardholder's screen only. Never store or log the result. */
@@ -88,6 +92,7 @@ export function createCardsClient(key: string, baseUrl = 'https://vibed.cards/ap
       .then((r) => r.codes.map((c) => ({ code: c.code, kind: c.kind, receivedAt: c.received_at }))),
     walletLink: (id: string, idempotencyKey: string) =>
       call('POST', at(id, '/wallet-code'), z.object({ status: z.string(), wallet_link: text }), {}, idempotencyKey).then((r) => r.wallet_link),
+    /** `amount` lands on the card, the fee comes on top. A repeat with the same key loads the card once. */
     topup: (id: string, amount: bigint, idempotencyKey: string) =>
       call('POST', at(id, '/topup'), z.object({ status: z.string() }), { amount: toUsd(amount) }, idempotencyKey),
     freeze: (id: string, frozen: boolean, idempotencyKey: string) =>
