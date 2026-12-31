@@ -7,9 +7,15 @@
   ],
   "scripts": {
     "build": "tsc --noEmit",
+    "build:web": "npm run build -w @lastout/web",
+    "build:program": "cargo build-sbf --manifest-path programs/captain_protocol/Cargo.toml",
+    "dev:web": "npm run dev -w @lastout/web",
+    "start:web": "npm run start -w @lastout/web",
+    "start:worker": "npm run start -w @lastout/worker",
     "lint": "eslint .",
-    "arch": "depcruise src --config .dependency-cruiser.cjs",
+    "arch": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run --passWithNoTests",
+    "test:program": "cargo test --locked",
     "e2e": "playwright test"
   },
   "devDependencies": {
@@ -23,5 +29,9 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }

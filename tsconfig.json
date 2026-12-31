@@ -8,8 +8,27 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx",
     "resolveJsonModule": true,
-    "types": ["node"]
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "packages", "tests", "e2e", "*.ts"]
+  "include": [
+    "apps",
+    "packages",
+    "scripts",
+    "e2e",
+    "*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/.next"
+  ]
 }

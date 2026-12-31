@@ -21,8 +21,10 @@ expects `src/contracts` and `src/modules`. Two machines work in parallel, so pat
   `tailwindcss` 4 with `@tailwindcss/postcss`; `@types/react`, `@types/react-dom`.
 - Data: `drizzle-orm`, `drizzle-kit` (SQL migrations), `pg` with `@types/pg` (a direct connection: `LISTEN` needs it), `zod`.
 - Worker: `tsx` runs TypeScript sources in production, `grammy` for the bot.
-- Program: `anchor-lang` (with `init-if-needed`) and `anchor-spl` 1.0.2; tests in Rust with `litesvm`. The program is built by
-  `cargo build-sbf` of Agave 3.1.8. CI builds and tests it in a separate job, only when `programs/` changes.
+- Program: `anchor-lang` (with `init-if-needed`) and `anchor-spl` 1.0.2; tests in Rust with `litesvm` 0.10 and the
+  `solana-{keypair,message,signer,transaction}` 3.x crates it uses. `litesvm` 0.15 does not compile next to Anchor 1.0.2 with the
+  versions Cargo picks. Anchor's own macro crates are held at 1.0.2 by `Cargo.lock`: update it only with `--precise`.
+- `cargo build-sbf` of Agave 3.1.8 builds the program (`scripts/install-solana`). `verify` builds and tests it only when it changes.
 
 ## Consequences
 

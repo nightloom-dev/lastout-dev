@@ -17,3 +17,7 @@ __pycache__/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-ledger/
