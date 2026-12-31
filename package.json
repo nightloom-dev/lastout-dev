@@ -14,7 +14,7 @@
     "test": "vitest run --passWithNoTests",
     "test:program": "cargo test --locked",
     "e2e": "playwright test",
-    "migrate": "npm run migrate -w @lastout/core"
+    "migrate": "npm run db:migrate -w @lastout/core"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,53 +1,146 @@
 import { z } from 'zod';
+import { RPC_METHODS } from './constants.ts';
 
-// Inputs of the HTTP API. Money and token amounts travel as decimal strings: JSON numbers lose digits.
-const address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'not a Solana address');
-const signature = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/, 'not a transaction signature');
-const units = z.string().regex(/^[1-9]\d{0,19}$/, 'not a positive whole number');
-const cardId = z.string().regex(/^[\w-]{1,64}$/, 'not a card id');
-const base64 = z.base64().max(4096);
+// Requests are checked with these schemas on the server. Amounts travel as decimal strings: JSON numbers lose precision.
 
-export const errorSchema = z.object({ error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]*$/), message: z.string() }) });
-export type ErrorBody = z.infer<typeof errorSchema>;
+/** A Solana address or a program account. */
+export const addressSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'Not a Solana address');
+export const signatureSchema = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/, 'Not a transaction signature');
+const amountSchema = z.string().regex(/^[1-9]\d{0,19}$/, 'Not a positive whole number');
 
-/** Thrown anywhere in a route; the shared handler turns it into an `ErrorBody`. */
-export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
-    super(message);
-  }
-  get body(): ErrorBody {
-    return { error: { code: this.code, message: this.message } };
-  }
+export const ERROR_CODES = [
+  'BAD_REQUEST',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'RATE_LIMITED',
+  'BOARDING_CLOSED',
+  'STAKE_OUT_OF_RANGE',
+  'NONCE_INVALID',
+  'HANDLE_TAKEN',
+  'BALANCE_TOO_LOW',
+  'PAYOUT_TOO_SMALL',
+  'LIVE_CARDS_CLOSED',
+  'PHONE_REQUIRED',
+  'BAD_PHONE',
+  'CARDHOLDER_REJECTED',
+  'UPSTREAM_ERROR',
+  'INTERNAL',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+export interface ApiError {
+  error: { code: ErrorCode; message: string };
 }
 
-// Sign-in. `card_details` is the fresh signature that opens the details of one card.
-export const noncePurpose = z.enum(['login', 'card_details']);
-export const nonceInput = z.object({ wallet: address, purpose: noncePurpose });
-export const verifyInput = z.object({ wallet: address, nonce: z.string().min(16).max(64), signature: base64 });
-export const profileInput = z.object({ handle: z.string().regex(/^[a-z0-9_]{3,20}$/, '3-20 characters: a-z, 0-9, _') });
+// Trades
 
-// Trades. A buy names USDC to spend, a sell names tokens in base units.
-const order = z.discriminatedUnion('side', [
-  z.object({ side: z.literal('buy'), wallet: address, mint: address, usdc: units }),
-  z.object({ side: z.literal('sell'), wallet: address, mint: address, amount: units }),
+const tradeBase = { wallet: addressSchema, mint: addressSchema };
+/** A buy spends micro-USDC, a sell spends base units of the token. */
+export const quoteRequestSchema = z.discriminatedUnion('side', [
+  z.object({ ...tradeBase, side: z.literal('buy'), usdc: amountSchema }),
+  z.object({ ...tradeBase, side: z.literal('sell'), amount: amountSchema }),
 ]);
-export const quoteInput = order;
-/** `pda` of the captain's purchase is derived before the voyage exists. */
-export const buildInput = z.intersection(order, z.object({ pda: address, role: z.enum(['captain', 'passenger']) }));
-export const submitInput = z.object({ wallet: address, mint: address, fingerprint: z.string().min(1).max(256), signedTransaction: base64 });
-export const syncInput = z.object({ signature });
+/** The voyage may not be on the chain yet when `role` is `captain`: the purchase comes before the lock. */
+export const buildRequestSchema = z.intersection(
+  quoteRequestSchema,
+  z.object({ pda: addressSchema, role: z.enum(['captain', 'passenger']) }),
+);
+export const submitRequestSchema = z.object({
+  wallet: addressSchema,
+  mint: addressSchema,
+  fingerprint: z.string().min(1).max(200),
+  signedTransaction: z.base64().max(4_000),
+});
+export type QuoteRequest = z.infer<typeof quoteRequestSchema>;
+export type BuildRequest = z.infer<typeof buildRequestSchema>;
+export type SubmitRequest = z.infer<typeof submitRequestSchema>;
 
-// Cards and payouts.
-export const issueCardInput = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('online') }),
-  z.object({ type: z.literal('standard'), phone: z.string().regex(/^\+[1-9]\d{7,14}$/, 'use the international format: +14155550123') }),
-]);
-export const topupInput = z.object({ amount: units });
-export const payoutInput = z.object({ cardId });
-/** `maxPay` is `minAmountOut` of the passenger's sale: the payment never asks for more. */
-export const cardPaymentInput = z.object({ cardId, maxPay: units });
-/** The client sends exactly `payAmount` to `payAddress`, both as they are here. */
-export const cardPaymentOutput = z.object({ id: z.string(), payAddress: address, payAmount: units, cardAmount: units, expiresAt: z.iso.datetime() });
-export type CardPayment = z.infer<typeof cardPaymentOutput>;
+/** Amounts out are in what the user receives: the token for a buy, USDC for a sell. Fees are in micro-USDC. */
+export interface TradeQuote {
+  amountIn: string;
+  amountOut: string;
+  minAmountOut: string;
+  feeOut: string;
+  partnerFee: string;
+}
+export interface BuildResponse {
+  /** Base64, to be signed without any change. */
+  transaction: string;
+  fingerprint: string;
+  quote: TradeQuote;
+}
+export interface SubmitResponse {
+  signature: string;
+}
 
-export const scanInput = z.object({ wallet: address });
+export const rpcRequestSchema = z.object({
+  jsonrpc: z.literal('2.0'),
+  id: z.union([z.string(), z.number()]),
+  method: z.enum(RPC_METHODS),
+  params: z.array(z.unknown()).optional(),
+});
+
+// Voyages
+
+export interface VoyageView {
+  pda: string;
+  voyageId: string;
+  captain: string;
+  captainHandle: string | null;
+  isGenesis: boolean;
+  mint: string;
+  mode: 'blitz' | 'conviction';
+  initialAmount: string;
+  totalStaked: string;
+  headstartSecs: number;
+  createdAt: string;
+  maxExpiryAt: string;
+  hornAt: string | null;
+  autoHornAt: string;
+  closedAt: string | null;
+  entryPrice: string | null;
+  impactBps: number | null;
+  boardingOpen: boolean;
+}
+/** `chainTime` is the time of the last block: the browser corrects its timers by it. */
+export interface VoyageListResponse {
+  voyages: VoyageView[];
+  chainTime: string;
+}
+export interface VoyageResponse {
+  voyage: VoyageView;
+  trades: TradeView[];
+  chainTime: string;
+}
+export interface TradeView {
+  signature: string;
+  wallet: string;
+  role: 'captain' | 'passenger';
+  side: 'buy' | 'sell';
+  tokenAmount: string;
+  usdcAmount: string;
+  at: string;
+}
+
+export const syncRequestSchema = z.object({ signature: signatureSchema });
+
+// Accounts and money
+
+export const nonceRequestSchema = z.object({ wallet: addressSchema, purpose: z.enum(['login', 'card_details']) });
+export const verifyRequestSchema = z.object({ wallet: addressSchema, nonce: z.string().min(16).max(128), signature: z.base64() });
+export const profileRequestSchema = z.object({ handle: z.string().regex(/^[a-z0-9_]{3,20}$/, '3-20 letters, digits or _') });
+export const payoutRequestSchema = z.object({ cardId: z.string().min(1).max(100), amount: amountSchema });
+
+export interface StatsResponse {
+  voyages: number;
+  passengers: number;
+  volumeUsdc: string;
+  captainEarningsUsdc: string;
+}
+export interface EarningsResponse {
+  balance: string;
+  earned: string;
+  paidOut: string;
+}
+
+export const scanRequestSchema = z.object({ wallet: addressSchema });

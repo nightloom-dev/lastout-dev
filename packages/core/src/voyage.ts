@@ -1,27 +1,34 @@
 export type VoyagePhase = 'active' | 'horn' | 'unlocked' | 'closed';
 
-/** The part of a `voyages` row that decides the phase. */
+/** The times of a voyage, as the `voyages` table stores them. */
 export interface VoyageTimes {
   headstartSecs: number;
-  autoHornAt: Date;
-  /** The captain's own horn; stays null when only the auto-horn sounded. */
+  maxExpiryAt: Date;
   hornAt: Date | null;
   closedAt: Date | null;
 }
 
-/** When the horn counts from: the captain's horn or the auto-horn, whichever comes first. */
-export function hornTime(v: VoyageTimes): Date {
-  return v.hornAt && v.hornAt < v.autoHornAt ? v.hornAt : v.autoHornAt;
+/** The moment the horn sounds by itself when the captain stays silent. */
+export function autoHornAt(voyage: Pick<VoyageTimes, 'headstartSecs' | 'maxExpiryAt'>): Date {
+  return new Date(voyage.maxExpiryAt.getTime() - voyage.headstartSecs * 1000);
 }
 
-/** The moment the captain may take the position back. Same formula as `unlock_ts` in the program. */
-export function unlockTime(v: VoyageTimes): Date {
-  return new Date(hornTime(v).getTime() + v.headstartSecs * 1000);
+/** The moment that counts as the horn: the captain's own, or the automatic one if it comes first. */
+export function effectiveHornAt(voyage: VoyageTimes): Date {
+  const auto = autoHornAt(voyage);
+  return voyage.hornAt && voyage.hornAt < auto ? voyage.hornAt : auto;
 }
 
-/** The only place that computes the phase: web, worker and the bot all call it. */
-export function voyagePhase(v: VoyageTimes, now: Date): VoyagePhase {
-  if (v.closedAt) return 'closed';
-  if (now >= unlockTime(v)) return 'unlocked';
-  return now >= hornTime(v) ? 'horn' : 'active';
+/** The moment from which the captain can withdraw. The same formula as `Voyage::unlock_ts` in the program. */
+export function unlockAt(voyage: VoyageTimes): Date {
+  return new Date(effectiveHornAt(voyage).getTime() + voyage.headstartSecs * 1000);
+}
+
+/** The only place where the status of a voyage is computed. Pass the chain time as `now` where it is known. */
+export function voyagePhase(voyage: VoyageTimes, now: Date): VoyagePhase {
+  if (voyage.closedAt) return 'closed';
+  if (now >= unlockAt(voyage)) return 'unlocked';
+  // A horn on the chain counts at once, even if the local clock is behind the block time.
+  if (voyage.hornAt || now >= autoHornAt(voyage)) return 'horn';
+  return 'active';
 }

@@ -1,24 +1,43 @@
 export const APP_NAME = 'LastOut';
 
-/** Money is a bigint in micro-USDC everywhere; JSON carries it as a decimal string. */
-export const MICRO_USDC = 1_000_000n;
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+export const USDC_DECIMALS = 6;
 
-/** The captain's part of our partner fee. */
-export const CAPTAIN_SHARE_BPS = 8_000n;
-export const MIN_PAYOUT = { online: 5n * MICRO_USDC, standard: 9n * MICRO_USDC } as const;
-/** The first top-up of a `standard` card. */
-export const MIN_FIRST_STANDARD_PAYOUT = 10n * MICRO_USDC;
+/** Our fee on a trade and the captain's share of it, in basis points. */
+export const PARTNER_FEE_BPS = 100;
+export const CAPTAIN_SHARE_BPS = 8_000;
 
-/** The limits of `open_voyage` in the program. */
+/** Limits of a voyage. The program checks the times itself; the stake limit exists only on the site and the server. */
 export const HEADSTART_SECS = { min: 60, max: 600 } as const;
-export const DURATION_SECS = { min: 900, max: 604_800 } as const;
-/** The stake limit lives only here and on the server: the program does not know prices. */
-export const STAKE = { min: 10n * MICRO_USDC, max: 500n * MICRO_USDC } as const;
-export const MIN_BOARDING = 1n * MICRO_USDC;
+export const VOYAGE_SECS = { min: 900, max: 604_800 } as const;
+export const STAKE_MICRO_USDC = { min: 10_000_000n, max: 500_000_000n } as const;
+export const BOARDING_MIN_MICRO_USDC = 1_000_000n;
 
-/** Boarding closes above this impact of the whole crew leaving at once. */
-export const MAX_IMPACT_BPS = 500;
+/** The shortest allowed voyage for a headstart: the horn must leave time to act. */
+export function minVoyageSecs(headstartSecs: number): number {
+  return Math.max(VOYAGE_SECS.min, 2 * headstartSecs);
+}
 
-/** `NOTIFY voyage, '<pda>'`: something about this voyage changed, read the fresh rows. */
-export const VOYAGE_CHANNEL = 'voyage';
+/** Price impact of the whole crew leaving at once: yellow from `warn`, boarding closes above `close`. */
+export const IMPACT_BPS = { warn: 200, close: 500 } as const;
+
+/** The smallest payout to a card, by card type. */
+export const PAYOUT_MIN_MICRO_USDC = { online: 5_000_000n, standard: 9_000_000n } as const;
+
+/** Tokenized stocks the program accepts in spite of their Token-2022 extensions. The same list is built into the program. */
+export const STOCK_MINTS = {
+  GOOGL: 'GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5',
+  AAPL: 'AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8',
+  NKE: 'NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg',
+} as const;
+
+/** JSON-RPC methods the browser may call through our proxy. */
+export const RPC_METHODS = [
+  'simulateTransaction',
+  'sendTransaction',
+  'getLatestBlockhash',
+  'getSignatureStatuses',
+  'getAccountInfo',
+  'getMultipleAccounts',
+  'getTokenAccountBalance',
+] as const;
