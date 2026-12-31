@@ -1,9 +1,10 @@
-import { cards, users } from '@lastout/core/db';
+import { authNonces, cards, users } from '@lastout/core/db';
 import { describeDb, testDb } from '@lastout/core/testing';
 import { FAKE_SECRETS, fakeCardsApi } from '@lastout/vibed/cards/testing';
 import { Keypair } from '@solana/web3.js';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { createPrivateKey, sign } from 'node:crypto';
+import { globSync } from 'node:fs';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import * as actionRoute from '../../app/api/cards/[id]/[action]/route';
 import * as cardRoute from '../../app/api/cards/[id]/route';
@@ -12,9 +13,9 @@ import * as streamRoute from '../../app/api/cards/stream/route';
 import { getDb } from '../shared/db';
 import { sessionCookie } from '../shared/session';
 import { createNonce } from '../shared/wallet-proof';
+import { actionNames } from './actions';
 
-const GETS = ['transactions', 'codes'];
-const POSTS = ['details', 'wallet-link', 'freeze', 'unfreeze', 'topup', 'activate', 'purchase'];
+const { GET: GETS, POST: POSTS } = actionNames;
 const PHONE = '+14155550123';
 const cookieOf = (address: string) => sessionCookie(address).split(';')[0]!;
 
@@ -100,6 +101,35 @@ describeDb('card hub', () => {
     const res = await act(cookie, id, 'details', signed);
     expect([res.headers.get('cache-control'), (await res.json()).details.number]).toEqual(['no-store', FAKE_SECRETS.number]);
     expect(await code(await act(cookie, id, 'details', signed))).toEqual([401, 'BAD_SIGNATURE']);
+  });
+
+  test('an old signature or session of the owner opens nothing', async () => {
+    const cookie = cookieOf(wallet);
+    const { id } = (await (await issue(cookie, { type: 'online' }, true)).json()).card;
+    const guest = await guestCard();
+    const signed = await proof();
+    await getDb().update(authNonces).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(authNonces.nonce, signed.nonce));
+    const asked = api.state.calls.length;
+    for (const action of ['details', 'wallet-link']) {
+      expect(await code(await act(cookie, id, action, signed)), action).toEqual([401, 'BAD_SIGNATURE']);
+    }
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * 24 * 3600_000 });
+    onTestFinished(() => void vi.useRealTimers());
+    for (const [old, card] of [[cookie, id], [guest.cookie, guest.id]] as const) {
+      expect((await read(old, card)).status).toBe(404);
+      for (const a of GETS) expect((await act(old, card, a, undefined, 'GET')).status, a).toBe(404);
+      for (const a of POSTS) expect((await act(old, card, a, signed)).status, a).toBe(404);
+      expect((await streamRoute.GET(request('GET', '/stream', old))).status).toBe(401);
+    }
+    expect(api.state.calls).toHaveLength(asked);
+  });
+
+  test('every card route has an access test', () => {
+    // A new route fails here until its own test tries a card of somebody else; then add it to the list.
+    const tested = ['[id]/[action]/route.ts', '[id]/route.ts', 'payment/route.ts', 'route.ts', 'stream/route.ts'];
+    const routes = globSync('**/route.ts', { cwd: new URL('../../app/api/cards/', import.meta.url) });
+    expect(routes.length).toBeGreaterThan(3);
+    expect(tested).toEqual(expect.arrayContaining(routes));
   });
 
   test('a live card costs money: invited wallets only, one each, nothing simulated on it', async () => {
