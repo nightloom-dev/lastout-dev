@@ -2,6 +2,7 @@ import { cards, ledger, payouts, users, webhookEvents } from '@lastout/core/db';
 import { listen } from '@lastout/core/listen';
 import { describeDb, testDb } from '@lastout/core/testing';
 import { FAKE_SECRETS, signedWebhook } from '@lastout/vibed/cards/testing';
+import { eq } from 'drizzle-orm';
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { POST } from '../../app/api/webhooks/vibed/route';
 import { getDb } from '../shared/db';
@@ -46,6 +47,24 @@ describeDb('card webhooks', () => {
     expect((await getDb().select().from(payouts)).map((p) => p.status).sort()).toEqual(['created', 'failed']);
     expect(await balance()).toBe(10_000_000n);
     expect(await getDb().select().from(webhookEvents)).toMatchObject([{ id: 'e1', type: 'topup.failed', cardId: 'pp_1', handledAt: expect.any(Date) }]);
+  });
+
+  test('a late event of an earlier top-up does not close a payout that was never sent', async () => {
+    // The first payout was finished by the answer to its call; its webhook comes when the next one is only written down.
+    await getDb().update(payouts).set({ status: 'completed' });
+    const [next] = await getDb().insert(payouts).values({ wallet: 'w', cardId: 'pp_1', amount: 10_000_000n }).returning();
+    const status = async () => (await getDb().select().from(payouts).where(eq(payouts.id, next!.id)))[0]!.status;
+    for (const waiting of ['created', 'no_funds'] as const) {
+      await getDb().update(payouts).set({ status: waiting }).where(eq(payouts.id, next!.id));
+      for (const type of ['topup.completed', 'topup.failed']) {
+        expect((await send(event(type, { amount_usd: 10 }, type))).status).toBe(503);
+        expect([type, await status(), await balance()]).toEqual([type, waiting, 0n]);
+      }
+    }
+    // It may also be the event of this payout, when only the answer was lost: Vibed sends it again after the call was repeated.
+    await getDb().update(payouts).set({ status: 'processing' }).where(eq(payouts.id, next!.id));
+    expect((await send(event('topup.completed', { amount_usd: 10 }, 'topup.completed'))).status).toBe(200);
+    expect(await status()).toBe('completed');
   });
 
   test('completes a payout and follows the state of the card', async () => {
