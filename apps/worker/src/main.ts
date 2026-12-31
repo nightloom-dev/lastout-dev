@@ -1,15 +1,17 @@
 import * as schema from '@lastout/core/db';
+import { createCardsClient } from '@lastout/vibed/cards';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { startCards } from './cards';
 import { startHealthServer } from './health.ts';
 import { startListener } from './listener';
-import { startTrades } from './trades';
+import { startPayouts, startTrades } from './trades';
 
 // Each loop of the worker is started here by one line; a loop never throws out of its own interval.
 const server = startHealthServer(Number(process.env.WORKER_PORT) || 8081);
 
-const { DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, FEE_WALLET, NEXT_PUBLIC_PROGRAM_ID } = process.env;
+const { DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, FEE_WALLET, VIBED_LIVE_KEY, VIBED_TEST_KEY, NEXT_PUBLIC_PROGRAM_ID } = process.env;
 const stops: (() => Promise<void>)[] = [];
 
 if (databaseUrl) {
@@ -24,6 +26,11 @@ if (databaseUrl) {
   // Without the wallet every fee would be read as zero, so nothing is read at all.
   if (rpc && FEE_WALLET) stops.push(startTrades({ db, rpc, feeWallet: FEE_WALLET }));
   else console.warn('trades: off, RPC_URL or FEE_WALLET is not set');
+  const live = VIBED_LIVE_KEY ? createCardsClient(VIBED_LIVE_KEY) : undefined;
+  const sandbox = VIBED_TEST_KEY ? createCardsClient(VIBED_TEST_KEY) : undefined;
+  if (live || sandbox) stops.push(startCards({ db, live, sandbox }));
+  if (live) stops.push(startPayouts({ db, topup: live.topup, databaseUrl }));
+  else console.warn('payouts: off, VIBED_LIVE_KEY is not set');
 } else console.warn('worker: DATABASE_URL is not set, only the health check runs');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
