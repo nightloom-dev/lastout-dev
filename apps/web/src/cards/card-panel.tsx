@@ -91,7 +91,7 @@ export function CardPanel({ card, news, gone }: { card: CardRow; news: number; g
           {history.map((t) => (
             <li key={t.id} className="flex flex-wrap justify-between gap-2">
               <span className="min-w-0 break-words">{t.description ?? 'Payment'}</span>
-              {t.status === 'declined' && <span className="text-danger">Declined, not charged</span>}
+              {t.status === 'declined' && <span className="text-danger">Declined</span>}
               <span>{usd(t.amount)}</span>
             </li>
           ))}
