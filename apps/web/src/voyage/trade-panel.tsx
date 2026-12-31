@@ -2,7 +2,7 @@
 
 import { MIN_BOARDING, type TradeQuote, type TradeView, type VoyageView } from '@lastout/core';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usd } from '../shared/format';
 import { Button, ErrorText } from '../shared/ui';
 import { readHoldings, tokens, type Holdings, type Mint } from './chain';
@@ -20,6 +20,8 @@ interface Props {
   leaving: boolean;
   trades: TradeView[];
   changed: () => void;
+  /** Another way out, shown next to Evacuate. */
+  children?: ReactNode;
 }
 
 /** What a purchase of this size gets, asked a moment after the typing stops. */
@@ -42,7 +44,7 @@ function useQuote(wallet: string | undefined, mint: string, usdc: bigint | null,
   return quote && quote.usdc === usdc ? quote.value : undefined;
 }
 
-export function TradePanel({ voyage, mint, holdings, open, leaving, trades, changed }: Props) {
+export function TradePanel({ voyage, mint, holdings, open, leaving, trades, changed, children }: Props) {
   const { publicKey, signTransaction } = useWallet();
   const wallet = publicKey?.toBase58();
   const [amount, setAmount] = useState('1');
@@ -119,6 +121,7 @@ export function TradePanel({ voyage, mint, holdings, open, leaving, trades, chan
       <p>Your balance: <span data-testid="your-balance">{held === undefined ? '–' : tokens(held, mint)}</span></p>
       {/* Never closed by the phase: a passenger can always leave. */}
       <Button onClick={evacuate} disabled={!signer || busy.sell}>Evacuate</Button>
+      {children}
       {error && <ErrorText>{error}</ErrorText>}
       {mine.length + pending.length > 0 && (
         <ul aria-label="Your trades" className="flex flex-col gap-1 text-sm">
