@@ -18,6 +18,19 @@ export const phaseOf = (v: VoyageView, now: number): VoyagePhase => voyagePhase(
 /** The stored flag only tracks capacity and is not updated once the horn sounds, so the phase is checked too. */
 export const isBoardingOpen = (v: VoyageView, now: number): boolean => phaseOf(v, now) === 'active' && v.boardingOpen;
 
+/** What a passenger can still do: board while the server and the chain agree, and get the exit ready after the horn. */
+export const tradeState = (v: VoyageView, now: number) => ({
+  open: isBoardingOpen(v, now),
+  leaving: phaseOf(v, now) !== 'active',
+});
+
+/** When the horn sounded, the captain's or the automatic one; null if it had not while the lock was closed. */
+export function hornedAt(v: VoyageView, now: number): string | null {
+  const horn = hornTime(timesOf(v));
+  const end = v.closedAt ? Date.parse(v.closedAt) : now;
+  return horn.getTime() <= end ? horn.toISOString() : null;
+}
+
 /** `90061000` is `1d 1h`, `65000` is `1m 05s`. */
 export function duration(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

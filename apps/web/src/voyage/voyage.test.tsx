@@ -8,8 +8,14 @@ import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
 import { HowScreen } from './how-screen';
 import { FeaturedVoyage, ShipList } from './ships';
+import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
-import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, trending } from './view';
+import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, tradeState, trending } from './view';
+
+// The wallet extension is outside the app: a connected one that can sign.
+vi.mock('@solana/wallet-adapter-react', () => ({
+  useWallet: () => ({ publicKey: { toBase58: () => 'PassengerWa11et' }, signTransaction: async () => {} }),
+}));
 
 const now = Date.parse('2027-01-02T12:00:00.000Z');
 const at = (secs: number) => new Date(now + secs * 1000).toISOString();
@@ -59,6 +65,31 @@ describe('voyage phases on the home page', () => {
     expect(html).toContain('href="/v/PdaOne">Steady</a>');
     expect(html).toContain('● Locked');
     expect(html).toContain('Genesis Captain');
+  });
+});
+
+describe('buttons of a passenger', () => {
+  const panel = (over: Partial<VoyageView>) => renderToStaticMarkup(
+    <TradePanel
+      voyage={voyage(over)} {...tradeState(voyage(over), now)} trades={[]} changed={() => {}}
+      mint={{ address: 'MintAaaaBbbb', program: 'Token', decimals: 6, multiplier: 1 }}
+      holdings={{ vault: '1', captain: '0', own: '500' }}
+    />,
+  );
+  const disabled = (html: string, name: string) => new RegExp(`<button[^>]*\\sdisabled=""[^>]*>${name}</button>`).test(html);
+
+  it.each([
+    ['active', {}, false],
+    ['horn', { hornAt: at(-10) }, true],
+    ['unlocked', { hornAt: at(-60) }, true],
+    ['closed', { hornAt: at(-90), closedAt: at(-1) }, true],
+  ] as const)('can always leave in the %s phase, and boards only before the horn', (phase, over, shut) => {
+    expect(phaseOf(voyage(over), now)).toBe(phase);
+    const html = panel(over);
+    expect(html).toContain('>Board</button>');
+    expect(html).toContain('>Evacuate</button>');
+    expect(disabled(html, 'Board')).toBe(shut);
+    expect(disabled(html, 'Evacuate')).toBe(false);
   });
 });
 
