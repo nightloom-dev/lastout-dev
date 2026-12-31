@@ -12,6 +12,7 @@ const MAX_LOGOS = 5_000;
 const PER_MINUTE = { market: 240, logo: 600 };
 
 export const fromVibed = (error: VibedError) => {
+  if (error.code === 'NO_KEY') return new ApiError(503, 'MARKET_OFF', 'The market is not connected yet. Prices and trades will appear here once it is.');
   if (error.status === 429) return new ApiError(429, 'RATE_LIMITED', 'The market is busy, try again in a minute');
   if (error.status === 400 || error.status === 404) return new ApiError(error.status, error.code, 'The market refused the request');
   return new ApiError(502, 'MARKET_UNAVAILABLE', 'Market data is not available right now');
