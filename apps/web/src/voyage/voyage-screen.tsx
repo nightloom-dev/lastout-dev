@@ -11,7 +11,7 @@ import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chai
 import { afterHorn, useChainNow, watchVoyage } from './live';
 import { LockLimits, STOCK_NOTICE } from './lock-limits';
 import { TradePanel } from './trade-panel';
-import { captainName, countdown, duration, isBoardingOpen, phaseOf, tokenName } from './view';
+import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
 
 const HOLDINGS_MS = 15_000;
 
@@ -87,12 +87,12 @@ export function VoyageScreen({ pda }: { pda: string }) {
   const market = useLoad(TOKENS_PATH, parseTokens, 30_000);
   const [horn, setHorn] = useState<string>();
   const reload = load.retry;
-  useEffect(() => watchVoyage(pda, { reread: reload, horn: setHorn }), [pda, reload]);
-
   const ticking = useChainNow(load.data?.skew ?? 0);
   const seen = load.data && afterHorn(load.data.voyage, ticking, horn);
   const wallet = useWallet().publicKey?.toBase58();
   const chain = useChain(load.data?.voyage, wallet);
+  const balances = chain.reread;
+  useEffect(() => watchVoyage(pda, { reread: reload, balances, horn: setHorn }), [pda, reload, balances]);
   const address = load.data?.voyage.mint;
   const token = market.data?.find((t) => t.mint === address);
 
@@ -116,28 +116,30 @@ export function VoyageScreen({ pda }: { pda: string }) {
             {({ trades }) => (
               <TradePanel
                 voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
-                open={isBoardingOpen(seen!.voyage, seen!.now)}
-                leaving={phaseOf(seen!.voyage, seen!.now) !== 'active'}
+                {...tradeState(seen!.voyage, seen!.now)}
                 changed={() => { reload(); chain.reread(); }}
               />
             )}
           </Block>
         </div>
         <div className="min-w-0 lg:order-1">
-          {load.data && <PriceChart voyage={load.data.voyage} trades={load.data.trades} wallet={wallet} />}
+          {load.data && <PriceChart voyage={seen!.voyage} now={seen!.now} trades={load.data.trades} wallet={wallet} />}
         </div>
       </div>
     </div>
   );
 }
 
-function PriceChart({ voyage, trades, wallet }: { voyage: VoyageView; trades: VoyageOutput['trades']; wallet?: string }) {
+function PriceChart({ voyage, now, trades, wallet }: {
+  voyage: VoyageView; now: number; trades: VoyageOutput['trades']; wallet?: string;
+}) {
   const candles = useLoad(`/api/market/${voyage.mint}/candles?tf=5m`, parseCandles, 15_000);
-  const { createdAt, hornAt, closedAt } = voyage;
-  // The chart is drawn again only when the marks really change, not on every tick of the timer.
+  const { createdAt, closedAt } = voyage;
+  const horn = hornedAt(voyage, now);
+  // The marks are set again only when they really change, not on every tick of the timer.
   const key = JSON.stringify([
     { at: createdAt, text: 'Locked' },
-    ...(hornAt ? [{ at: hornAt, text: 'Horn' }] : []),
+    ...(horn ? [{ at: horn, text: 'Horn' }] : []),
     ...(closedAt ? [{ at: closedAt, text: 'Captain left' }] : []),
     ...trades.filter((t) => t.wallet === wallet).map((t) => ({ at: t.at, text: t.side === 'buy' ? 'You bought' : 'You sold' })),
   ]);

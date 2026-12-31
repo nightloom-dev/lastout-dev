@@ -29,6 +29,8 @@ export function placeMarks(marks: Mark[], candles: Candle[]): { time: number; te
 
 export function Chart({ candles, marks }: { candles: Candle[]; marks: Mark[] }) {
   const box = useRef<HTMLDivElement>(null);
+  const drawn = useRef<(candles: Candle[], marks: Mark[]) => void>(undefined);
+  // One chart for the life of the block: making it anew would throw away the zoom and the scroll of the reader.
   useEffect(() => {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
@@ -44,13 +46,21 @@ export function Chart({ candles, marks }: { candles: Candle[]; marks: Mark[] }) 
       // Token prices are often far below a cent.
       priceFormat: { type: 'price', precision: 8, minMove: 0.00000001 },
     });
-    series.setData(candles.map((c) => ({ time: c.t as UTCTimestamp, open: c.o, high: c.h, low: c.l, close: c.c })));
-    createSeriesMarkers(series, placeMarks(marks, candles).map((m) => ({
-      time: m.time as UTCTimestamp, text: m.text, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: color('accent'),
-    })));
-    chart.timeScale().fitContent();
+    const markers = createSeriesMarkers(series);
+    let fitted = false;
+    drawn.current = (data, at) => {
+      series.setData(data.map((c) => ({ time: c.t as UTCTimestamp, open: c.o, high: c.h, low: c.l, close: c.c })));
+      markers.setMarkers(placeMarks(at, data).map((m) => ({
+        time: m.time as UTCTimestamp, text: m.text, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: color('accent'),
+      })));
+      if (!fitted && data.length) {
+        chart.timeScale().fitContent();
+        fitted = true;
+      }
+    };
     return () => chart.remove();
-  }, [candles, marks]);
+  }, []);
+  useEffect(() => drawn.current!(candles, marks), [candles, marks]);
   return (
     <>
       <div ref={box} className="h-72 w-full" role="img" aria-label="Price chart, 5 minute candles" />

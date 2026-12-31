@@ -7,7 +7,7 @@ import { usd } from '../shared/format';
 import { Button, ErrorText } from '../shared/ui';
 import { readHoldings, tokens, type Holdings, type Mint } from './chain';
 import {
-  buildTrade, exitSale, keepExitReady, quoteTrade, sendTrade, toMicroUsdc, type Order, type Ready,
+  buildTrade, exitSale, prepareExit, quoteTrade, sendTrade, toMicroUsdc, type Order, type Ready,
 } from './trade';
 
 interface Props {
@@ -55,11 +55,10 @@ export function TradePanel({ voyage, mint, holdings, open, leaving, trades, chan
   const held = holdings?.own;
   const { pda, mint: address } = voyage;
 
-  useEffect(() => {
-    if (!leaving || !wallet || !held || held === '0') return;
-    const order: Order = { side: 'sell', wallet, mint: address, amount: held };
-    return keepExitReady(held, () => buildTrade(order, pda), (sale) => { ready.current = sale; });
-  }, [leaving, wallet, held, address, pda]);
+  useEffect(
+    () => prepareExit({ leaving, wallet, held, mint: address, pda }, (sale) => { ready.current = sale; }),
+    [leaving, wallet, held, address, pda],
+  );
 
   const run = (side: 'buy' | 'sell', prepare: (wallet: string) => Promise<Parameters<typeof sendTrade>>) => {
     if (!wallet) return;

@@ -52,6 +52,15 @@ export function keepExitReady(amount: string, build: () => Promise<BuildOutput>,
   };
 }
 
+/** Keeps the exit ready once the horn has sounded, for a wallet that holds the token. */
+export function prepareExit(
+  { leaving, wallet, held, mint, pda }: { leaving: boolean; wallet?: string; held?: string; mint: string; pda: string },
+  ready: (sale?: Ready) => void,
+): (() => void) | undefined {
+  if (!leaving || !wallet || !held || held === '0') return;
+  return keepExitReady(held, () => buildTrade({ side: 'sell', wallet, mint, amount: held }, pda), ready);
+}
+
 /** The sale of everything the wallet holds: the prepared one if it still fits, otherwise a new one. */
 export async function exitSale(
   ready: Ready | undefined, known: string | undefined, read: () => Promise<string>, build: (amount: string) => Promise<BuildOutput>,

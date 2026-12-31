@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readHoldings, tokens, type Mint } from './chain';
 import { placeMarks } from './chart';
 import { afterHorn, startClock, watchVoyage } from './live';
-import { exitSale, keepExitReady, sendTrade, toMicroUsdc, type Order, type Ready } from './trade';
-import { countdown, isBoardingOpen, phaseOf } from './view';
+import { exitSale, keepExitReady, prepareExit, sendTrade, toMicroUsdc, type Order, type Ready } from './trade';
+import { countdown, hornedAt, isBoardingOpen, phaseOf, tradeState } from './view';
 import { capacityText } from './voyage-screen';
 
 const now = Date.parse('2027-01-02T12:00:00.000Z');
@@ -20,7 +20,10 @@ const built: BuildOutput = {
 };
 
 class Source {
+  static readonly CLOSED = 2;
   static last: Source;
+  readyState = 0;
+  onerror = () => {};
   onopen = () => {};
   onmessage: (message: { data: string }) => void = () => {};
   close = vi.fn();
@@ -57,19 +60,51 @@ describe('timer', () => {
 describe('events of the voyage', () => {
   it('reads the voyage again on every connection', () => {
     const reread = vi.fn();
-    const stop = watchVoyage('PdaOne', { reread, horn: () => {} });
+    const balances = vi.fn();
+    const stop = watchVoyage('PdaOne', { reread, balances, horn: () => {} });
     expect(Source.last.url).toBe('/api/stream?pda=PdaOne');
     Source.last.onopen();
     Source.last.onopen();
     expect(reread).toHaveBeenCalledTimes(2);
+    expect(balances).toHaveBeenCalledTimes(2);
     stop();
     expect(Source.last.close).toHaveBeenCalled();
+  });
+
+  it('reads the balances again after a trade, not after a change of capacity', () => {
+    const balances = vi.fn();
+    watchVoyage('PdaOne', { reread: () => {}, balances, horn: () => {} });
+    Source.last.send({ type: 'capacity', pda: 'PdaOne', impactBps: 10, boardingOpen: true });
+    expect(balances).not.toHaveBeenCalled();
+    Source.last.send({ type: 'trade', pda: 'PdaOne', wallet: 'W', side: 'buy', usdc: '1', at: at(1) });
+    expect(balances).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a new stream after the browser gives up, and none after a break it repairs itself', () => {
+    const stop = watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, horn: () => {} });
+    const first = Source.last;
+    first.onerror();
+    vi.advanceTimersByTime(10_000);
+    expect(Source.last).toBe(first);
+
+    first.readyState = Source.CLOSED;
+    first.onerror();
+    vi.advanceTimersByTime(2_000);
+    const second = Source.last;
+    expect(second).not.toBe(first);
+    expect(second.url).toBe('/api/stream?pda=PdaOne');
+
+    second.readyState = Source.CLOSED;
+    second.onerror();
+    stop();
+    vi.advanceTimersByTime(10_000);
+    expect(Source.last).toBe(second);
   });
 
   it('closes boarding on the horn even while the browser is behind the block', () => {
     let heard: string | undefined;
     const reread = vi.fn();
-    watchVoyage('PdaOne', { reread, horn: (time) => { heard = time; } });
+    watchVoyage('PdaOne', { reread, balances: () => {}, horn: (time) => { heard = time; } });
     Source.last.onmessage({ data: 'not json' });
     Source.last.send({ type: 'horn', pda: 'Other', at: at(2), unlockAt: at(62), auto: false });
     expect(heard).toBeUndefined();
@@ -84,6 +119,35 @@ describe('events of the voyage', () => {
 });
 
 describe('exit', () => {
+  it('is built for the whole balance from the moment the horn is heard', async () => {
+    const orders: unknown[] = [];
+    vi.stubGlobal('fetch', async (path: string, init: { body: string }) => {
+      orders.push([path, JSON.parse(init.body)]);
+      return Response.json(built);
+    });
+    let heard: string | undefined;
+    watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, horn: (time) => { heard = time; } });
+    const prepare = () => {
+      const seen = afterHorn(voyage, now, heard);
+      const { leaving } = tradeState(seen.voyage, seen.now);
+      return prepareExit({ leaving, wallet: 'W', held: '500', mint: 'Mint', pda: 'PdaOne' }, () => {});
+    };
+    expect(prepare()).toBeUndefined();
+
+    Source.last.send({ type: 'horn', pda: 'PdaOne', at: at(0), unlockAt: at(60), auto: false });
+    const stop = prepare();
+    await vi.advanceTimersByTimeAsync(30_000);
+    stop!();
+    const sale = ['/api/trade/build', { side: 'sell', wallet: 'W', mint: 'Mint', amount: '500', pda: 'PdaOne', role: 'passenger' }];
+    expect(orders).toEqual([sale, sale]);
+  });
+
+  it('is not prepared without a balance', () => {
+    const order = { leaving: true, wallet: 'W', mint: 'Mint', pda: 'PdaOne' };
+    expect(prepareExit({ ...order, held: '0' }, () => {})).toBeUndefined();
+    expect(prepareExit(order, () => {})).toBeUndefined();
+  });
+
   it('is built at once and again every 30 seconds until stopped', async () => {
     const build = vi.fn(async () => built);
     let sale: Ready | undefined;
@@ -172,6 +236,13 @@ describe('chain reads', () => {
 });
 
 describe('small figures of the screen', () => {
+  it('marks the automatic horn too, and no horn after the captain has left', () => {
+    expect(hornedAt(voyage, now)).toBeNull();
+    expect(hornedAt({ ...voyage, autoHornAt: at(-10) }, now)).toBe(at(-10));
+    expect(hornedAt({ ...voyage, hornAt: at(-20) }, now)).toBe(at(-20));
+    expect(hornedAt({ ...voyage, autoHornAt: at(-10), closedAt: at(-30) }, now)).toBeNull();
+  });
+
   it('reads an amount of USDC without floating point', () => {
     expect(toMicroUsdc('1')).toBe(1_000_000n);
     expect(toMicroUsdc('0.000001')).toBe(1n);
