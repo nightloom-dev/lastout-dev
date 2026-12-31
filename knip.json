@@ -32,6 +32,20 @@
       "project": [
         "src/**/*.ts"
       ]
+    },
+    "packages/core": {
+      "entry": [
+        "src/index.ts",
+        "src/db/schema.ts",
+        "src/program/index.ts",
+        "src/fixtures/index.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "pg"
+      ]
     }
   }
 }
