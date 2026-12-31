@@ -1,26 +1,17 @@
 # Contracts between modules
 
-The code of the contract is `packages/core`. After it lands, a change needs an ADR and the approve of the neighbour's lead
-(`peer_approve`, checked by `scripts/land`).
+APIs and types where modules meet (OpenAPI, `.d.ts`, Rust traits). Fixed in M0.
+Changing a contract takes an ADR and a task for the owner of every affected module; both leads accept the ADR.
+Until the other module is ready, work against a mock of its contract.
 
-| Part | File in `packages/core/src/` |
-| --- | --- |
-| Tables | `db/schema.ts` |
-| Request and response schemas of the HTTP API, error codes | `api.ts` |
-| SSE events, the NOTIFY channel | `events.ts` |
-| Voyage phases and times | `voyage.ts` |
-| Constants: app name, fees, limits, stock mints | `constants.ts` |
-| Program IDL, address, PDA derivation | `program/` |
-| Recorded answers of external APIs | `fixtures/` |
+## packages/core
 
-## Rules
+The contract itself is code: `src/schema.ts` (tables), `src/api.ts` (route inputs and the error shape), `src/events.ts` (SSE),
+`src/voyage.ts` (`voyagePhase`), `src/constants.ts`. Recorded examples are in `fixtures/`. What the types cannot say:
 
-- Money is micro-USDC in `bigint`; token amounts are base units in `numeric(20,0)`; in JSON both are decimal strings. Time is
-  `timestamptz` in the DB and an ISO string in JSON.
-- An error is always `{ "error": { "code", "message" } }` with a code from `api.ts`.
-- One writer per column. `voyages` is written by listener, except `impact_bps` and `boarding_open` (capacity). `trades`: market
-  creates a `pending` row, ledger fills the rest. `trade_intents`: market. `ledger` and `payouts`: ledger; the webhook of a
-  top-up changes a payout only through the `payouts.status` transition described in `docs/modules/ledger.md`.
-- `NOTIFY voyage, '<pda>'` goes after the commit of the change. The reader takes the fresh row and does not trust the payload.
-- `webhook_events` has no column for the body, and no table has card numbers, CVV, one-time codes or wallet links.
-- Stored status of a voyage does not exist: everyone calls `voyagePhase(voyage, now)`.
+- **Who writes what** follows the table in section 4.1 of the spec. In `voyages`, capacity writes `impact_bps` and
+  `boarding_open`, the listener writes the rest. `market` inserts `trade_intents` and `pending` trades, `ledger` fills them in.
+- **Changes** of a voyage are announced by `NOTIFY voyage, '<pda>'` after the commit. The payload is only the address.
+- **`horn_at`** holds the captain's own horn. After an auto-horn it stays null; the event has `signature = 'auto:<pda>'`.
+- **Money** is `bigint` micro-USDC in the database and a decimal string in JSON. Token amounts are base units.
+- **`trades.pda` and `trade_intents.pda`** may point to a voyage that does not exist yet: the captain buys first.

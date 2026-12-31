@@ -1,23 +1,22 @@
 {
   "name": "@lastout/core",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./db": "./src/db/schema.ts",
-    "./program": "./src/program/index.ts",
-    "./fixtures": "./src/fixtures/index.ts",
+    "./db": "./src/schema.ts",
+    "./fixtures/*": "./fixtures/*",
+    "./program": "./src/program.ts",
     "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7",
+    "@solana/web3.js": "1.99.0"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
-  },
-  "dependencies": {
-    "@solana/web3.js": "1.99.0",
-    "drizzle-orm": "^0.45.4",
-    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
