@@ -85,6 +85,9 @@ const POST: typeof GET = {
   },
 };
 
+/** For the access test: it tries every action there is. */
+export const actionNames = { GET: Object.keys(GET), POST: Object.keys(POST) };
+
 /** `/api/cards/:id/:action`. The owner is checked here, before any action runs. */
 export async function cardAction(req: Request, id: string, action: string) {
   const actions = req.method === 'GET' ? GET : POST;
