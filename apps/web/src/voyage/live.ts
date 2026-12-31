@@ -1,6 +1,6 @@
 'use client';
 
-import { streamEventSchema, type VoyageView } from '@lastout/core';
+import { streamEventSchema, type StreamEvent, type VoyageView } from '@lastout/core';
 import { useEffect, useState } from 'react';
 
 /** The time of the chain, ticking every second. `skew` is how far the chain is from the clock of the browser. */
@@ -20,15 +20,23 @@ export function useChainNow(skew: number): number {
 /** How long to wait before opening a stream the browser has given up on. */
 const REOPEN_MS = 2_000;
 
-/** The events after which the lock or a wallet holds another number of tokens. */
-const MOVES_TOKENS = new Set(['trade', 'stake_added', 'captain_exited']);
+/**
+ * Whether an event changes a balance on the screen. The trades of other passengers do not, and a read for each of them
+ * would use up the calls our RPC route allows one address, leaving none for the exit.
+ */
+function movesTokens(event: StreamEvent, holders: (string | undefined)[]): boolean {
+  if (event.type === 'trade') return holders.includes(event.wallet);
+  return event.type === 'stake_added' || event.type === 'captain_exited';
+}
 
 /**
  * Follows the events of one voyage. Every connection, the first one and each after a failure, reads the voyage and the
- * balances again: events sent while the tab was away are not repeated, except the horn.
+ * balances again: events sent while the tab was away are not repeated, except the horn. `holders` names the wallets whose
+ * balances are shown, as of the moment of the event.
  */
 export function watchVoyage(
-  pda: string, on: { reread: () => void; balances: () => void; horn: (at: string) => void },
+  pda: string,
+  on: { reread: () => void; balances: () => void; holders: () => (string | undefined)[]; horn: (at: string) => void },
 ): () => void {
   let source: EventSource;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -49,7 +57,7 @@ export function watchVoyage(
       if (!event || !('pda' in event) || event.pda !== pda) return;
       if (event.type === 'horn') on.horn(event.at);
       on.reread();
-      if (MOVES_TOKENS.has(event.type)) on.balances();
+      if (movesTokens(event, on.holders())) on.balances();
     };
     // The browser reconnects by itself after a break, but not after an answer that is not a stream, as during a deploy.
     source.onerror = () => {

@@ -61,7 +61,7 @@ describe('events of the voyage', () => {
   it('reads the voyage again on every connection', () => {
     const reread = vi.fn();
     const balances = vi.fn();
-    const stop = watchVoyage('PdaOne', { reread, balances, horn: () => {} });
+    const stop = watchVoyage('PdaOne', { reread, balances, holders: () => [], horn: () => {} });
     expect(Source.last.url).toBe('/api/stream?pda=PdaOne');
     Source.last.onopen();
     Source.last.onopen();
@@ -71,17 +71,27 @@ describe('events of the voyage', () => {
     expect(Source.last.close).toHaveBeenCalled();
   });
 
-  it('reads the balances again after a trade, not after a change of capacity', () => {
+  it('reads the balances again when a shown wallet trades or the lock changes, not on the trades of others', () => {
     const balances = vi.fn();
-    watchVoyage('PdaOne', { reread: () => {}, balances, horn: () => {} });
+    let holders = ['Own', 'Captain'];
+    watchVoyage('PdaOne', { reread: () => {}, balances, holders: () => holders, horn: () => {} });
+    const trade = (wallet: string) => Source.last.send({ type: 'trade', pda: 'PdaOne', wallet, side: 'buy', usdc: '1', at: at(1) });
     Source.last.send({ type: 'capacity', pda: 'PdaOne', impactBps: 10, boardingOpen: true });
+    trade('Stranger');
     expect(balances).not.toHaveBeenCalled();
-    Source.last.send({ type: 'trade', pda: 'PdaOne', wallet: 'W', side: 'buy', usdc: '1', at: at(1) });
-    expect(balances).toHaveBeenCalledTimes(1);
+    trade('Own');
+    trade('Captain');
+    expect(balances).toHaveBeenCalledTimes(2);
+    Source.last.send({ type: 'stake_added', pda: 'PdaOne', amount: '1', at: at(2) });
+    Source.last.send({ type: 'captain_exited', pda: 'PdaOne', at: at(3) });
+    expect(balances).toHaveBeenCalledTimes(4);
+    holders = ['Stranger', 'Captain'];
+    trade('Stranger');
+    expect(balances).toHaveBeenCalledTimes(5);
   });
 
   it('opens a new stream after the browser gives up, and none after a break it repairs itself', () => {
-    const stop = watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, horn: () => {} });
+    const stop = watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, holders: () => [], horn: () => {} });
     const first = Source.last;
     first.onerror();
     vi.advanceTimersByTime(10_000);
@@ -104,7 +114,7 @@ describe('events of the voyage', () => {
   it('closes boarding on the horn even while the browser is behind the block', () => {
     let heard: string | undefined;
     const reread = vi.fn();
-    watchVoyage('PdaOne', { reread, balances: () => {}, horn: (time) => { heard = time; } });
+    watchVoyage('PdaOne', { reread, balances: () => {}, holders: () => [], horn: (time) => { heard = time; } });
     Source.last.onmessage({ data: 'not json' });
     Source.last.send({ type: 'horn', pda: 'Other', at: at(2), unlockAt: at(62), auto: false });
     expect(heard).toBeUndefined();
@@ -126,7 +136,7 @@ describe('exit', () => {
       return Response.json(built);
     });
     let heard: string | undefined;
-    watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, horn: (time) => { heard = time; } });
+    watchVoyage('PdaOne', { reread: () => {}, balances: () => {}, holders: () => [], horn: (time) => { heard = time; } });
     const prepare = () => {
       const seen = afterHorn(voyage, now, heard);
       const { leaving } = tradeState(seen.voyage, seen.now);
