@@ -147,6 +147,13 @@ export const follows = pgTable('follows', {
   chatId: bigint('chat_id', { mode: 'bigint' }).notNull(),
 }, (t) => [primaryKey({ columns: [t.pda, t.chatId] })]);
 
+/** Alarms that Telegram has accepted: a restarted worker does not send them again. */
+export const alarms = pgTable('alarms', {
+  pda: text().notNull(),
+  chatId: bigint('chat_id', { mode: 'bigint' }).notNull(),
+  sentAt: at('sent_at').notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.pda, t.chatId] })]);
+
 export const scans = pgTable('scans', {
   wallet: text().primaryKey(),
   status: scanStatus().notNull(),
