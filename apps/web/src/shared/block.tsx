@@ -13,7 +13,7 @@ interface Props<T> {
 
 /** A named region of a page with its loading, empty and failure states. */
 export function Block<T>({ title, load, empty, isEmpty, children }: Props<T>) {
-  const { data, error, loadedAt, retry } = load;
+  const { data, error, loadedAt, stale, retry } = load;
   const parsed = () => {
     if (data === undefined) return error ? null : <p role="status" className="text-muted">Loading…</p>;
     return isEmpty?.(data) ? <div className="text-muted">{empty}</div> : children(data);
@@ -24,9 +24,11 @@ export function Block<T>({ title, load, empty, isEmpty, children }: Props<T>) {
         {error && (
           <div className="mb-3 flex flex-col items-start gap-2">
             <ErrorText>⚠ {error}</ErrorText>
-            {data !== undefined && <p className="text-muted">Showing data from {new Date(loadedAt).toLocaleTimeString('en-US')}.</p>}
             <Button onClick={retry}>Retry</Button>
           </div>
+        )}
+        {data !== undefined && (error || stale) && (
+          <p className="mb-3 text-muted">Showing data from {new Date(loadedAt).toLocaleTimeString('en-US')}.</p>
         )}
         {parsed()}
       </Panel>

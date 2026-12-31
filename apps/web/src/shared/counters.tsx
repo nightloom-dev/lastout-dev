@@ -13,11 +13,14 @@ const parseStats = (json: unknown): Stats => statsSchema.parse(json);
 const compact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 const programId = process.env.NEXT_PUBLIC_PROGRAM_ID;
 
-function Counter<T>({ name, load, children }: { name: string; load: Load<T>; children: (data: T) => ReactNode }) {
+export function Counter<T>({ name, load, children }: { name: string; load: Load<T>; children: (data: T) => ReactNode }) {
   return (
     <div role="group" aria-label={name} className="rounded-box border border-line px-3 py-1">
       <p className="text-xs text-muted">{name}</p>
-      {load.data !== undefined ? <p>{children(load.data)}{load.error && <span className="text-warn"> · not updating</span>}</p>
+      {load.data !== undefined ? <p>{children(load.data)}
+          {load.error && <span className="text-warn"> · not updating</span>}
+          {(load.error || load.stale) && <span className="text-warn"> · data from {new Date(load.loadedAt).toLocaleTimeString('en-US')}</span>}
+        </p>
         : <p className="text-muted">{load.error ? 'Unavailable' : 'Loading…'}</p>}
     </div>
   );

@@ -1,13 +1,13 @@
 import type { StreamEvent, VoyageView } from '@lastout/core';
 import events from '@lastout/core/fixtures/stream-events.json';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Block } from '../shared/block';
-import { ProtocolFigures } from '../shared/counters';
+import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
-import type { Load } from '../shared/use-load';
+import { readAged, type Load } from '../shared/use-load';
 import { HowScreen } from './how-screen';
-import { ShipList } from './ships';
+import { FeaturedVoyage, ShipList } from './ships';
 import { addEvent } from './use-feed';
 import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, trending } from './view';
 
@@ -26,6 +26,15 @@ describe('voyage phases on the home page', () => {
     expect(countdown(voyage({ hornAt: at(-60) }), now)).toBe('The captain can leave');
     expect(countdown(voyage({ closedAt: at(-1) }), now)).toBe('The captain has left');
     expect(phaseOf(voyage({ autoHornAt: at(0) }), now)).toBe('horn');
+  });
+
+  it('says boarding is closed after the horn, whatever the stored flag says', () => {
+    const shown = (over: Partial<VoyageView>) => renderToStaticMarkup(<FeaturedVoyage voyage={voyage(over)} now={now} />);
+    expect(shown({})).toContain('Boarding is open');
+    expect(shown({ boardingOpen: false })).toContain('Boarding is closed');
+    for (const over of [{ hornAt: at(-10) }, { autoHornAt: at(-10) }, { hornAt: at(-600) }]) {
+      expect(shown({ ...over, boardingOpen: true })).toContain('Boarding is closed');
+    }
   });
 
   it('formats long waits in days', () => {
@@ -111,6 +120,35 @@ describe('states of a block', () => {
     const html = render({ data: ['BONK'], error: 'Too many requests.' });
     expect(html).toContain('BONK');
     expect(html).toContain('Showing data from');
+  });
+});
+
+describe('old data served as a successful answer', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const answerWithAge = (age: string) => {
+    vi.useFakeTimers({ now });
+    vi.stubGlobal('fetch', async () => Response.json({ tokens: [] }, { headers: { age } }));
+    return readAged('/api/market/tokens');
+  };
+
+  it('dates the data by its age and marks it once it is older than usual', async () => {
+    expect(await answerWithAge('50')).toEqual({ json: { tokens: [] }, loadedAt: now - 50_000, stale: true });
+    expect(await answerWithAge('9')).toMatchObject({ loadedAt: now - 9_000, stale: false });
+  });
+
+  it('shows the time of the data in a block and in a counter without any failure', async () => {
+    const { loadedAt, stale } = await answerWithAge('50');
+    const load: Load<string> = { data: 'BONK', error: '', loadedAt, stale, retry: () => {} };
+    const time = new Date(loadedAt).toLocaleTimeString('en-US');
+    const block = renderToStaticMarkup(<Block title="Live Radar" load={load}>{(d) => <p>{d}</p>}</Block>);
+    expect(block).toContain(`Showing data from ${time}`);
+    expect(block).not.toContain('role="alert"');
+    const counter = renderToStaticMarkup(<Counter name="Market volume" load={load}>{(d) => d}</Counter>);
+    expect(counter).toContain(time);
+    expect(renderToStaticMarkup(<Counter name="Market volume" load={{ ...load, stale: false }}>{(d) => d}</Counter>)).not.toContain(time);
   });
 });
 

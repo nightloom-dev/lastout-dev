@@ -15,6 +15,9 @@ const timesOf = (v: VoyageView) => ({
 });
 export const phaseOf = (v: VoyageView, now: number): VoyagePhase => voyagePhase(timesOf(v), new Date(now));
 
+/** The stored flag only tracks capacity and is not updated once the horn sounds, so the phase is checked too. */
+export const isBoardingOpen = (v: VoyageView, now: number): boolean => phaseOf(v, now) === 'active' && v.boardingOpen;
+
 /** `90061000` is `1d 1h`, `65000` is `1m 05s`. */
 export function duration(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
