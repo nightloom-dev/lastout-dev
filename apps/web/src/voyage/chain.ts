@@ -1,11 +1,13 @@
+import type { RPC_METHODS } from '@lastout/core';
 import { tokenAddress } from '@lastout/core/program';
 import { PublicKey } from '@solana/web3.js';
 import { api } from '../shared/api';
 
-async function rpc<T>(method: 'getAccountInfo' | 'getMultipleAccounts', params: unknown[]): Promise<T> {
-  const answer = await api<{ result?: { value: T } }>('/api/rpc', 'POST', { jsonrpc: '2.0', id: 1, method, params });
-  if (!answer.result) throw new Error('The Solana node does not answer. Try again.');
-  return answer.result.value;
+/** One call to the node through our proxy. A refusal of the node is thrown with its own words. */
+export async function rpc<T>(method: (typeof RPC_METHODS)[number], params: unknown[]): Promise<T> {
+  const answer = await api<{ result?: T; error?: { message: string } }>('/api/rpc', 'POST', { jsonrpc: '2.0', id: 1, method, params });
+  if (answer.result === undefined) throw new Error(answer.error?.message ?? 'The Solana node does not answer. Try again.');
+  return answer.result;
 }
 
 const PARSED = { encoding: 'jsonParsed', commitment: 'confirmed' };
@@ -25,7 +27,7 @@ interface MintAccount {
 }
 
 export async function readMint(address: string): Promise<Mint> {
-  const account = await rpc<MintAccount | null>('getAccountInfo', [address, PARSED]);
+  const { value: account } = await rpc<{ value: MintAccount | null }>('getAccountInfo', [address, PARSED]);
   if (!account) throw new Error('The token does not exist on the chain.');
   const { decimals, extensions } = account.data.parsed.info;
   const scaled = extensions?.find((e) => e.extension === 'scaledUiAmountConfig')?.state;
@@ -50,7 +52,8 @@ export async function readHoldings(mint: Mint, pda: string, captain: string, wal
   const account = (owner: string) =>
     tokenAddress(new PublicKey(owner), new PublicKey(mint.address), new PublicKey(mint.program)).toBase58();
   const owners = [pda, captain, ...(wallet ? [wallet] : [])];
-  const [vault, lead, own] = await rpc<(TokenAccount | null)[]>('getMultipleAccounts', [owners.map(account), PARSED]);
+  const { value } = await rpc<{ value: (TokenAccount | null)[] }>('getMultipleAccounts', [owners.map(account), PARSED]);
+  const [vault, lead, own] = value;
   const amount = (a: TokenAccount | null | undefined) => a?.data.parsed.info.tokenAmount.amount ?? '0';
   return {
     vault: amount(vault),

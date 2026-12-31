@@ -1,4 +1,4 @@
-import { MICRO_USDC, type BuildOutput, type quoteInput, type SubmitOutput, type TradeQuote } from '@lastout/core';
+import { type BuildOutput, type quoteInput, type SubmitOutput, type TradeQuote } from '@lastout/core';
 import { VersionedTransaction } from '@solana/web3.js';
 import type { z } from 'zod';
 import { api } from '../shared/api';
@@ -75,9 +75,12 @@ export async function exitSale(
   return usable?.amount === amount ? usable : { amount, built: await build(amount) };
 }
 
-/** `1.5` is `1500000` micro-USDC; null for anything that is not an amount with at most six decimals. */
-export function toMicroUsdc(text: string): bigint | null {
-  const match = /^(\d{1,9})(?:\.(\d{0,6}))?$/.exec(text.trim());
-  if (!match) return null;
-  return BigInt(match[1]!) * MICRO_USDC + BigInt((match[2] ?? '').padEnd(6, '0'));
+/** `1.5` with six decimals is `1500000`; null for anything that is not an amount with at most that many decimals. */
+export function toUnits(text: string, decimals: number): bigint | null {
+  const match = /^(\d{1,12})(?:\.(\d*))?$/.exec(text.trim());
+  const fraction = match?.[2] ?? '';
+  if (!match || fraction.length > decimals) return null;
+  return BigInt(match[1]! + fraction.padEnd(decimals, '0'));
 }
+
+export const toMicroUsdc = (text: string): bigint | null => toUnits(text, 6);

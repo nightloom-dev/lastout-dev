@@ -4,12 +4,15 @@ import { MAX_IMPACT_BPS, WARN_IMPACT_BPS, type VoyageOutput, type VoyagePhase, t
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Block } from '../shared/block';
+import { BetrayalPanel } from './betrayal-panel';
+import { CaptainPanel } from './captain-panel';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
 import { useLoad } from '../shared/use-load';
 import { Chart, parseCandles, type Mark } from './chart';
 import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chain';
 import { afterHorn, useChainNow, watchVoyage } from './live';
 import { LockLimits, STOCK_NOTICE } from './lock-limits';
+import { ReplayPanel } from './replay-panel';
 import { TradePanel } from './trade-panel';
 import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
 
@@ -111,6 +114,16 @@ export function VoyageScreen({ pda }: { pda: string }) {
           <Block title="Lock" load={load}>
             {() => <Lock voyage={seen!.voyage} now={seen!.now} mint={chain.mint} holdings={chain.holdings} />}
           </Block>
+          {chain.mint && seen && wallet === seen.voyage.captain && (
+            <Block title="Captain" load={load}>
+              {() => (
+                <CaptainPanel
+                  key={`${seen.voyage.pda} ${wallet}`} voyage={seen.voyage} phase={phaseOf(seen.voyage, seen.now)}
+                  mint={chain.mint!} holdings={chain.holdings} changed={() => { reload(); chain.reread(); }}
+                />
+              )}
+            </Block>
+          )}
           <Block title="Capacity" load={load}>{({ voyage }) => <p>{capacityText(voyage.impactBps)}</p>}</Block>
           <Block title="Board or leave" load={{ ...load, data: chain.mint && load.data, error: load.error || chain.error, retry: () => { reload(); chain.reread(); } }}>
             {({ trades }) => (
@@ -122,8 +135,10 @@ export function VoyageScreen({ pda }: { pda: string }) {
             )}
           </Block>
         </div>
-        <div className="min-w-0 lg:order-1">
+        <div className="flex min-w-0 flex-col gap-4 lg:order-1">
           {load.data && <PriceChart voyage={seen!.voyage} now={seen!.now} trades={load.data.trades} wallet={wallet} />}
+          <Block title="Betrayal test" load={load}>{() => <BetrayalPanel voyage={seen!.voyage} now={seen!.now} />}</Block>
+          <Block title="Replay" load={load}>{() => <ReplayPanel voyage={seen!.voyage} />}</Block>
         </div>
       </div>
     </div>
