@@ -1,13 +1,14 @@
-import type { VoyageOutput } from '@lastout/core';
-import { users } from '@lastout/core/db';
-import { expect, test, type Page } from '@playwright/test';
-import { eq } from 'drizzle-orm';
+import { users, voyages } from '@lastout/core/db';
+import { expect, type Page } from '@playwright/test';
+import { asc, eq } from 'drizzle-orm';
 import { globSync, readFileSync } from 'node:fs';
 import { withDb } from './db';
+import { mintOf, PROGRAM_ID } from './stand';
+import { connectWallet } from './support';
+import { test } from './wallet';
 
 const WRONG = /\b(crypto|debit)[\s\u00a0_-]*card/i;
 const CAPTAIN = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const VOYAGE = 'So11111111111111111111111111111111111111112';
 
 /** The whole document: text, alt, title, aria-label and meta tags. The text once more, for a phrase that is split by tags. */
 async function checkWords(page: Page, path: string) {
@@ -17,29 +18,35 @@ async function checkWords(page: Page, path: string) {
   expect(await page.locator('body').textContent(), path).not.toMatch(WRONG);
 }
 
-test.describe('words and marks', () => {
-  test.beforeEach(async ({ page }) => {
-    await withDb(async (db) => void await db.insert(users).values({ wallet: CAPTAIN, handle: 'words_test' }).onConflictDoNothing());
-    // The answer of our route for a finished voyage: the real one needs a node of the chain.
-    const at = (mins: number) => new Date(Date.now() + mins * 60_000).toISOString();
-    const voyage: VoyageOutput = {
-      voyage: {
-        pda: VOYAGE, voyageId: '15', captain: CAPTAIN, captainHandle: 'words_test', isGenesis: true, mint: CAPTAIN, mode: 'blitz', initialAmount: '1',
-        totalStaked: '1', headstartSecs: 60, createdAt: at(-60), maxExpiryAt: at(-30), hornAt: null, autoHornAt: at(-31), closedAt: at(-29),
-        entryPrice: null, impactBps: null, boardingOpen: false,
-      },
-      trades: [], chainTime: at(0),
-    };
-    await page.route(`**/api/voyages/${VOYAGE}`, (route) => route.fulfill({ json: voyage }));
+/** The finished head start of the seed. Only read: a new one would reset the balances of the scenarios that run beside this. */
+async function seededVoyage(): Promise<string> {
+  let pda = '';
+  await withDb(async (db) => {
+    [{ pda }] = await db.select({ pda: voyages.pda }).from(voyages).where(eq(voyages.mint, mintOf('Ashore'))).orderBy(asc(voyages.createdAt)).limit(1) as [{ pda: string }];
   });
+  return pda;
+}
+
+test.describe('words and marks', () => {
+  test.beforeEach(() => withDb(async (db) => void await db.insert(users).values({ wallet: CAPTAIN, handle: 'words_test' }).onConflictDoNothing()));
   test.afterEach(() => withDb(async (db) => void await db.delete(users).where(eq(users.wallet, CAPTAIN))));
 
   test('every page says only virtual card', async ({ page }) => {
-    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, `/v/${VOYAGE}`, '/no-such-page'];
+    const voyage = `/v/${await seededVoyage()}`;
+    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, voyage, '/no-such-page'];
     for (const path of pages) {
       await page.goto(path);
-      if (path.startsWith('/v/')) await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
+      if (path === voyage) await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
       await checkWords(page, path);
+    }
+    // With a wallet there is more to read: the panel of the captain and the forms.
+    await page.goto(voyage);
+    await connectWallet(page);
+    await expect(page.getByRole('region', { name: 'Captain' })).toBeVisible();
+    await checkWords(page, `${voyage} for its captain`);
+    for (const path of ['/launch', '/me', '/cards']) {
+      await page.goto(path);
+      await checkWords(page, `${path} with a wallet`);
     }
     // A page that is not on the list above would stay unread.
     const folders = globSync('**/page.tsx', { cwd: 'apps/web/app' }).map((f) => `/${f.replace(/\([^)]*\)\/|\/?page\.tsx$/g, '')}`);
@@ -53,12 +60,13 @@ test.describe('words and marks', () => {
     await expect(page.getByRole('region', { name: /^Sandbox online virtual card/ }).getByText('Sandbox', { exact: true })).toBeVisible();
     await checkWords(page, '/cards with a card');
 
+    const voyage = await seededVoyage();
     // No voyage fits a live simulation, so the page shows the run this browser keeps.
     await page.route('**/api/voyages', (route) => route.fulfill({ json: { voyages: [], chainTime: new Date().toISOString() } }));
-    await page.evaluate(([voyage, program]) => localStorage.setItem('lastout.betrayal', JSON.stringify({
-      voyage, program, code: 'PassengersAboard', logs: [], at: '2027-01-02T12:00:00.000Z', recorded: false,
-    })), [VOYAGE, CAPTAIN]);
-    await page.goto(`/v/${VOYAGE}`);
+    await page.evaluate(([address, program]) => localStorage.setItem('lastout.betrayal', JSON.stringify({
+      voyage: address, program, code: 'PassengersAboard', logs: [], at: '2027-01-02T12:00:00.000Z', recorded: false,
+    })), [voyage, PROGRAM_ID.toBase58()]);
+    await page.goto(`/v/${voyage}`);
     await page.getByRole('button', { name: 'Simulate Betrayal' }).click();
     await expect(page.getByRole('region', { name: 'Simulation result' })).toContainText('Recorded · Sat, 02 Jan 2027 12:00:00 GMT');
     await expect(page.getByText('played again from what the chain recorded')).toBeVisible();
