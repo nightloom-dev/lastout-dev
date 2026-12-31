@@ -2,6 +2,9 @@
   "name": "lastout",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "tsc --noEmit",
     "lint": "eslint .",

@@ -4,7 +4,7 @@
 # `needs_env` — шаг без этой переменной не запускается и попадает в «не прогнано». Env шагов:
 # $LONGHAUL_BASE_SHA, $LONGHAUL_MODULE, $LONGHAUL_PATHS (пути модуля ветки воркера из OWNERS).
 # Пути, которые ветка воркера не меняет (в дополнение к базовым из scripts/lhlib.py).
-worker_protected = ["src/contracts/", ".dependency-cruiser.cjs", "eslint.config.js", "tsconfig.json", "playwright.config.ts", "vitest.config.ts", "knip.json", ".gitleaks.toml", ".gitleaksignore"]
+worker_protected = ["packages/core/", ".dependency-cruiser.cjs", "eslint.config.js", "tsconfig.json", "playwright.config.ts", "vitest.config.ts", "knip.json", ".gitleaks.toml", ".gitleaksignore"]
 
 [[step]]
 name = "build"
@@ -66,7 +66,7 @@ gates = false         # хакатон: вехи без гейтов людей,
 state_chars = 4000    # лимит STATE машины в bd
 verify = "ci"         # ci: воркер — verify --fast и push, полный verify — CI на SHA; local: CI не стартует (биллинг)
 neighbor_timeout = 4  # ч: сосед молчит дольше — вопрос уходит людям (to:human)
-contracts = ["src/contracts/"]  # правка — только с peer_approve соседа (scripts/land)
+contracts = ["packages/core/"]  # правка — только с peer_approve соседа (scripts/land)
 
 # Тяжёлое — только в CI (при verify = "ci"): хук guard отказывает Bash-командам Claude вне CI ($CI пуст), если
 # команда или тело npm-скрипта, который она запускает (`npm test`, `npm run e2e`), совпала с шаблоном из `deny`
