@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { describe, onTestFinished } from 'vitest';
-import * as schema from './db/schema.ts';
+import * as schema from './schema';
 
 // Tests that need PostgreSQL get a real, empty database each. In CI the server is mandatory; on a laptop without one
 // these tests are skipped and show up as skipped.
