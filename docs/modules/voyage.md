@@ -9,3 +9,8 @@ Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 **Rules.** The timer is corrected by the time of the last block. The withdraw button turns on only after a successful simulation.
 A purchase without a lock survives a closed tab (`localStorage`) and is never repeated. The limits of the guarantee are shown
 next to the lock.
+
+**Exit to a virtual card.** Offered to the signed-in owner of a live card. One wallet prompt signs the sale and the transfer of
+USDC; the transfer is sent only after the chain has confirmed the sale. A transfer that was not confirmed can be repeated
+while the payment is valid and only in the open tab: it is not stored. `payAddress` of a payment is taken as a wallet
+address, and the USDC goes to its associated token account.

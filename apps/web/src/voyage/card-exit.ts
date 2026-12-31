@@ -2,6 +2,7 @@ import { USDC_MINT, type BuildOutput, type CardPayment, type VoyageView } from '
 import { tokenAddress } from '@lastout/core/program';
 import { PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { api } from '../shared/api';
+import { usd } from '../shared/format';
 import { confirmed, sendSigned } from './captain';
 import { readHoldings, rpc, type Mint } from './chain';
 import { TOKEN_PROGRAM } from './launch';
@@ -19,13 +20,13 @@ export interface CardTransfer {
 }
 
 export class PaymentExpired extends Error {
-  constructor() {
-    super('This card payment has expired, so nothing was sent to the card. Your USDC stays in your wallet.');
+  constructor(message = 'This card payment has expired, so nothing was sent to the card. Your USDC stays in your wallet.') {
+    super(message);
   }
 }
 
-function fresh({ expiresAt }: CardPayment) {
-  if (Date.now() >= Date.parse(expiresAt)) throw new PaymentExpired();
+function fresh({ expiresAt }: CardPayment, message?: string) {
+  if (Date.now() >= Date.parse(expiresAt)) throw new PaymentExpired(message);
 }
 
 /** Exactly `payAmount` of USDC to `payAddress`, opening the token account of the receiver if there is none. */
@@ -77,7 +78,7 @@ export async function sellForCard({ voyage, mint, wallet, cardId, keyFor, signAl
   const maxPay = built.quote.minAmountOut;
   if (maxPay === '0') throw new Error('The market did not say how much you will get at least. Try again, or use Evacuate.');
   const payment = await api<CardPayment>('/api/cards/payment', 'POST', { cardId, maxPay }, undefined, { 'idempotency-key': keyFor(maxPay) });
-  fresh(payment);
+  fresh(payment, 'This card payment expired before the sale, so nothing was sold.');
   const transfer = await transferTo(new PublicKey(wallet), payment);
   onSign(payment);
   let signed = transfer;
@@ -132,4 +133,62 @@ export async function repeatTransfer(transfer: CardTransfer, wallet: string, sig
   fresh(transfer.payment);
   transfer.signed = await sign(await transferTo(new PublicKey(wallet), transfer.payment));
   await sendTransfer(transfer);
+}
+
+export interface ExitScreen {
+  busy: boolean;
+  status: string;
+  error: string;
+  /** A sale is done and its transfer is not: only the transfer may be repeated. */
+  unsent?: CardTransfer;
+}
+
+export const IDLE: ExitScreen = { busy: false, status: '', error: '' };
+
+export type ExitSale = Pick<CardSale, 'voyage' | 'mint' | 'wallet' | 'cardId'> & { signAll?: CardSale['signAll'] };
+
+/** The two actions of the exit. It keeps the key of the payment until the sale that the payment belongs to is done. */
+export function cardExit(show: (change: Partial<ExitScreen>) => void) {
+  let key = { of: '', value: '' };
+
+  const run = async (step: () => Promise<CardPayment>, changed: () => void) => {
+    show({ busy: true, error: '' });
+    try {
+      const { cardAmount } = await step();
+      show({ unsent: undefined, status: `✓ Sent to your card: ${usd(cardAmount)} will be on it once the card service sees the payment.` });
+    } catch (e) {
+      show({ status: '', error: (e as Error).message || 'The wallet did not sign.' });
+      if (e instanceof PaymentExpired) show({ unsent: undefined });
+    }
+    show({ busy: false });
+    changed();
+  };
+
+  return {
+    start: ({ signAll, ...sale }: ExitSale, changed: () => void) => run(async () => {
+      if (!signAll) throw new Error('This wallet cannot sign two transactions at once. Use Evacuate.');
+      show({ status: 'Preparing the sale and the card payment…' });
+      const transfer = await sellForCard({
+        ...sale, signAll,
+        keyFor: (maxPay) => {
+          const of = `${sale.cardId}:${maxPay}`;
+          if (key.of !== of) key = { of, value: crypto.randomUUID() };
+          return key.value;
+        },
+        onSign: (p) => show({ status: `Sign both in your wallet: the sale and ${usd(p.payAmount)} for the card. The card gets ${usd(p.cardAmount)}.` }),
+      }).catch((e: Error) => {
+        throw new Error(`${e.message} Nothing was sent to the card.`, { cause: e });
+      });
+      key = { of: '', value: '' };
+      show({ unsent: transfer, status: 'Sold. Sending the USDC to your card…' });
+      await sendTransfer(transfer);
+      return transfer.payment;
+    }, changed),
+
+    repeat: (transfer: CardTransfer, wallet: string, sign: Sign, changed: () => void) => run(async () => {
+      show({ status: 'Checking the first transfer…' });
+      await repeatTransfer(transfer, wallet, sign);
+      return transfer.payment;
+    }, changed),
+  };
 }
