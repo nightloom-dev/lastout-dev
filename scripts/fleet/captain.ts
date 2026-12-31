@@ -1,5 +1,5 @@
 // What both fleet scripts do as a captain: buy through the site, then sign our own program instructions.
-import { DURATION_SECS, MICRO_USDC, STAKE, type BuildOutput, type SubmitOutput, type TradeQuote, type VoyageListOutput } from '@lastout/core';
+import { DURATION_SECS, MICRO_USDC, STAKE, USDC_MINT, type BuildOutput, type SubmitOutput, type TradeQuote, type VoyageListOutput } from '@lastout/core';
 import { openVoyage, soundHorn, tokenAddress, voyageAddress, withdraw, type VoyageRef } from '@lastout/core/program';
 import {
   Connection, Keypair, PublicKey, TransactionMessage, VersionedTransaction, type TransactionInstruction,
@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 
 /** `/submit` answers only after the transaction is confirmed. */
 const SITE_TIMEOUT_MS = 90_000;
+
+const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 
 /** The methods of the node the scripts use; `Connection` has them all. */
 export type Node = Pick<Connection, 'getAccountInfo' | 'getLatestBlockhash' | 'simulateTransaction' | 'sendRawTransaction' | 'confirmTransaction'>;
@@ -94,6 +96,23 @@ export function createCaptain({ node, key, programId, site, log }: Setup) {
     return signature;
   }
 
+  /**
+   * The site builds the purchase, so it is not signed blind: a simulation shows how much USDC would leave the wallet.
+   */
+  async function checkSpend(purchase: VersionedTransaction, usdc: bigint) {
+    const usdcAccount = tokenAddress(key.publicKey, new PublicKey(USDC_MINT), TOKEN_PROGRAM);
+    const balance = (data?: Buffer) => data?.readBigUInt64LE(64) ?? 0n;
+    const before = balance((await node.getAccountInfo(usdcAccount, 'confirmed'))?.data);
+    const { value } = await node.simulateTransaction(purchase, {
+      commitment: 'confirmed', replaceRecentBlockhash: true, accounts: { encoding: 'base64', addresses: [usdcAccount.toBase58()] },
+    });
+    if (value.err) throw new Error(`the purchase fails in a simulation, not signed: ${JSON.stringify(value.err)}`);
+    const after = value.accounts?.[0];
+    if (after === undefined) throw new Error('the node did not show the USDC account after the purchase, not signed');
+    const spent = before - balance(after ? Buffer.from(after.data[0]!, 'base64') : undefined);
+    if (spent > usdc) throw new Error(`the purchase takes ${spent} micro-USDC, more than the stake of ${usdc}, not signed`);
+  }
+
   /** The voyage with this id, with the token program read from the chain. */
   async function voyageRef(mint: string, voyageId: bigint): Promise<VoyageRef> {
     const token = new PublicKey(mint);
@@ -122,6 +141,7 @@ export function createCaptain({ node, key, programId, site, log }: Setup) {
     if (amount * 2n < wanted) {
       const built = await call<BuildOutput>('/api/trade/build', { ...order, pda, role: 'captain' });
       const purchase = VersionedTransaction.deserialize(Buffer.from(built.transaction, 'base64'));
+      await checkSpend(purchase, usdc);
       purchase.sign([key]);
       const { signature } = await call<SubmitOutput>('/api/trade/submit', {
         wallet, mint, fingerprint: built.fingerprint, signedTransaction: Buffer.from(purchase.serialize()).toString('base64'),
@@ -138,6 +158,7 @@ export function createCaptain({ node, key, programId, site, log }: Setup) {
   return {
     wallet,
     log,
+    voyageUrl: (pda: string) => `${site}/v/${pda}`,
     open,
     voyageRef,
     refusal,
