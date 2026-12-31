@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.fixme('the home page shows voyages, the market and both counters', async ({ page }) => {
+test('the home page shows voyages, the market and both counters', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('region', { name: 'Active Ships' }).getByRole('link').first()).toBeVisible();
