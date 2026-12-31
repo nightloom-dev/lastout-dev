@@ -8,7 +8,7 @@ import { readBody } from '../shared/http';
 import { limit } from '../shared/rate-limit';
 import { requireWallet } from '../shared/session';
 import { checkProof } from '../shared/wallet-proof';
-import { callApi, clientFor, ownCard, owners, type Card } from './access';
+import { callApi, clientFor, openModes, ownCard, owners, type Card } from './access';
 
 /** JSON for the browser: micro-USDC as strings, and never kept by a cache. */
 const answer = (body: unknown) => new Response(
@@ -18,7 +18,7 @@ const answer = (body: unknown) => new Response(
 
 export async function listCards(req: Request) {
   const who = owners(req);
-  return answer({ cards: who.length ? await getDb().select().from(cards).where(inArray(cards.owner, who)) : [] });
+  return answer({ cards: who.length ? await getDb().select().from(cards).where(inArray(cards.owner, who)) : [], open: openModes() });
 }
 
 export async function getCard(req: Request, id: string) {

@@ -25,7 +25,7 @@ export async function startScan(req: Request) {
   } catch {
     throw new ApiError(400, 'BAD_REQUEST', 'wallet: not a Solana address');
   }
-  if (!process.env.RPC_URL) throw new ApiError(503, 'SCANNER_OFF', 'The scanner is not running yet.');
+  if (!process.env.RPC_URL) throw new ApiError(503, 'SCANNER_OFF', 'The scanner is not connected to Solana yet, so this wallet was not checked. Come back later.');
   const db = getDb();
   const read = async () => (await db.select().from(scans).where(eq(scans.wallet, wallet)))[0];
   const known = await read();
