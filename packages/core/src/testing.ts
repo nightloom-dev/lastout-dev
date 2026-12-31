@@ -1,9 +1,10 @@
-import { migrateDatabase } from './migrate';
-import * as schema from './schema';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { describe, onTestFinished } from 'vitest';
+import * as schema from './db/schema.ts';
 
 // Tests that need PostgreSQL get a real, empty database each. In CI the server is mandatory; on a laptop without one
 // these tests are skipped and show up as skipped.
@@ -34,6 +35,7 @@ export async function testDb() {
     await pool.end();
     await onServer(`drop database ${name} with (force)`);
   });
-  await migrateDatabase(url.href);
-  return { db: drizzle(pool, { schema }), pool, url: url.href };
+  const db = drizzle(pool, { schema });
+  await migrate(db, { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
+  return { db, pool, url: url.href };
 }

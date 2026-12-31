@@ -1,5 +1,5 @@
 {
-  "id": "9e17c506-398f-46ee-bd57-16455d51f913",
+  "id": "c9896a5f-e076-4684-9a18-b857b68adbd0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -65,15 +65,13 @@
         },
         "mode": {
           "name": "mode",
-          "type": "card_mode",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "type": {
           "name": "type",
-          "type": "card_type",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -98,8 +96,8 @@
         }
       },
       "indexes": {
-        "cards_owner": {
-          "name": "cards_owner",
+        "cards_owner_idx": {
+          "name": "cards_owner_idx",
           "columns": [
             {
               "expression": "owner",
@@ -109,22 +107,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cards_one_live": {
-          "name": "cards_one_live",
-          "columns": [
-            {
-              "expression": "owner",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"cards\".\"mode\" = 'live' and \"cards\".\"status\" <> 'failed'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -176,20 +158,9 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "bigint",
+          "type": "bigserial",
           "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "ledger_id_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
+          "notNull": true
         },
         "wallet": {
           "name": "wallet",
@@ -205,8 +176,7 @@
         },
         "kind": {
           "name": "kind",
-          "type": "ledger_kind",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -218,8 +188,8 @@
         }
       },
       "indexes": {
-        "ledger_wallet": {
-          "name": "ledger_wallet",
+        "ledger_wallet_idx": {
+          "name": "ledger_wallet_idx",
           "columns": [
             {
               "expression": "wallet",
@@ -237,8 +207,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "ledger_kind_ref": {
-          "name": "ledger_kind_ref",
+        "ledger_kind_ref_unique": {
+          "name": "ledger_kind_ref_unique",
           "nullsNotDistinct": false,
           "columns": [
             "kind",
@@ -247,7 +217,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "ledger_amount_sign": {
+          "name": "ledger_amount_sign",
+          "value": "(kind = 'payout') = (amount < 0)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.payouts": {
@@ -281,8 +256,7 @@
         },
         "status": {
           "name": "status",
-          "type": "payout_status",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "'created'"
@@ -296,8 +270,8 @@
         }
       },
       "indexes": {
-        "payouts_wallet": {
-          "name": "payouts_wallet",
+        "payouts_wallet_idx": {
+          "name": "payouts_wallet_idx",
           "columns": [
             {
               "expression": "wallet",
@@ -316,7 +290,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "payouts_amount_positive": {
+          "name": "payouts_amount_positive",
+          "value": "amount > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.scans": {
@@ -331,8 +310,7 @@
         },
         "status": {
           "name": "status",
-          "type": "scan_status",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -382,15 +360,13 @@
         },
         "side": {
           "name": "side",
-          "type": "trade_side",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "role": {
           "name": "role",
-          "type": "trade_role",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -434,22 +410,19 @@
         },
         "role": {
           "name": "role",
-          "type": "trade_role",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "side": {
           "name": "side",
-          "type": "trade_side",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "status": {
           "name": "status",
-          "type": "trade_status",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
@@ -480,11 +453,17 @@
         }
       },
       "indexes": {
-        "trades_pda": {
-          "name": "trades_pda",
+        "trades_pda_idx": {
+          "name": "trades_pda_idx",
           "columns": [
             {
               "expression": "pda",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "block_time",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -495,18 +474,18 @@
           "method": "btree",
           "with": {}
         },
-        "trades_pending": {
-          "name": "trades_pending",
+        "trades_pending_idx": {
+          "name": "trades_pending_idx",
           "columns": [
             {
-              "expression": "status",
+              "expression": "signature",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"trades\".\"status\" = 'pending'",
+          "where": "status = 'pending'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -603,8 +582,7 @@
         },
         "type": {
           "name": "type",
-          "type": "voyage_event_type",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -622,11 +600,17 @@
         }
       },
       "indexes": {
-        "voyage_events_pda": {
-          "name": "voyage_events_pda",
+        "voyage_events_pda_idx": {
+          "name": "voyage_events_pda_idx",
           "columns": [
             {
               "expression": "pda",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "block_time",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -683,8 +667,7 @@
         },
         "mode": {
           "name": "mode",
-          "type": "voyage_mode",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -757,8 +740,8 @@
         }
       },
       "indexes": {
-        "voyages_captain": {
-          "name": "voyages_captain",
+        "voyages_captain_idx": {
+          "name": "voyages_captain_idx",
           "columns": [
             {
               "expression": "captain",
@@ -768,6 +751,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "voyages_open_idx": {
+          "name": "voyages_open_idx",
+          "columns": [
+            {
+              "expression": "auto_horn_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "closed_at is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -825,96 +824,7 @@
       "isRLSEnabled": false
     }
   },
-  "enums": {
-    "public.card_mode": {
-      "name": "card_mode",
-      "schema": "public",
-      "values": [
-        "live",
-        "sandbox"
-      ]
-    },
-    "public.card_type": {
-      "name": "card_type",
-      "schema": "public",
-      "values": [
-        "standard",
-        "online"
-      ]
-    },
-    "public.ledger_kind": {
-      "name": "ledger_kind",
-      "schema": "public",
-      "values": [
-        "fee_share",
-        "payout",
-        "payout_reversal"
-      ]
-    },
-    "public.payout_status": {
-      "name": "payout_status",
-      "schema": "public",
-      "values": [
-        "created",
-        "processing",
-        "completed",
-        "failed",
-        "no_funds"
-      ]
-    },
-    "public.scan_status": {
-      "name": "scan_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "done",
-        "failed"
-      ]
-    },
-    "public.trade_role": {
-      "name": "trade_role",
-      "schema": "public",
-      "values": [
-        "captain",
-        "passenger"
-      ]
-    },
-    "public.trade_side": {
-      "name": "trade_side",
-      "schema": "public",
-      "values": [
-        "buy",
-        "sell"
-      ]
-    },
-    "public.trade_status": {
-      "name": "trade_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "confirmed",
-        "failed"
-      ]
-    },
-    "public.voyage_event_type": {
-      "name": "voyage_event_type",
-      "schema": "public",
-      "values": [
-        "voyage_opened",
-        "stake_added",
-        "horn",
-        "captain_exited"
-      ]
-    },
-    "public.voyage_mode": {
-      "name": "voyage_mode",
-      "schema": "public",
-      "values": [
-        "blitz",
-        "conviction"
-      ]
-    }
-  },
+  "enums": {},
   "schemas": {},
   "sequences": {},
   "roles": {},
