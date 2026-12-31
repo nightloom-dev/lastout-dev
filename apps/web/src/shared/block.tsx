@@ -19,7 +19,7 @@ export function Block<T>({ title, load, empty, isEmpty, children }: Props<T>) {
     return isEmpty?.(data) ? <div className="text-muted">{empty}</div> : children(data);
   };
   return (
-    <section aria-label={title} className="min-w-0">
+    <div className="min-w-0">
       <Panel title={title}>
         {error && (
           <div className="mb-3 flex flex-col items-start gap-2">
@@ -32,6 +32,6 @@ export function Block<T>({ title, load, empty, isEmpty, children }: Props<T>) {
         )}
         {parsed()}
       </Panel>
-    </section>
+    </div>
   );
 }
