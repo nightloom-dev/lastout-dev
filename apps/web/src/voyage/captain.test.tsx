@@ -3,6 +3,7 @@ import { PASSENGERS_ABOARD, soundHorn, voyageAddress } from '@lastout/core/progr
 import { Keypair, PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { shorten } from '../shared/format';
 import { betray, fits } from './betrayal';
 import { BetrayalResult } from './betrayal-panel';
 import { sendCaptain, stakeUnits, voyageRef, whenWithdrawWorks } from './captain';
@@ -68,7 +69,8 @@ describe('Simulate Betrayal', () => {
     expect(sent.message.staticAccountKeys[0]!.toBase58()).toBe(owner.publicKey.toBase58());
     expect(calls.map((c) => c.name)).not.toContain('sendTransaction');
 
-    const html = renderToStaticMarkup(<BetrayalResult result={result} />);
+    const html = renderToStaticMarkup(<BetrayalResult result={result} screen={pda()} />);
+    expect(html).not.toContain('another');
     expect(html).toContain('PassengersAboard');
     expect(html).toContain('Program log:');
     expect(html).not.toContain('Recorded');
@@ -85,8 +87,11 @@ describe('Simulate Betrayal', () => {
       getAccountInfo: [mintAccount],
       simulateTransaction: [simulated(refusal)],
     });
-    expect((await betray(voyage({ hornAt: at(-1) }), now))!.voyage).toBe(pda());
+    const result = (await betray(voyage({ hornAt: at(-1) }), now))!;
+    expect(result.voyage).toBe(pda());
     expect(calls[0]!.name).toBe('/api/voyages');
+    const html = renderToStaticMarkup(<BetrayalResult result={result} screen="PdaOfThisScreen" />);
+    expect(html).toContain(`Simulated on another active voyage, not this one: ${shorten(pda())}`);
   });
 
   it('shows the earlier run as recorded, with its time, when no voyage fits', async () => {
@@ -96,8 +101,9 @@ describe('Simulate Betrayal', () => {
     await betray(voyage(), now);
     const later = (await betray(over, now + 86_400_000))!;
     expect(later).toMatchObject({ recorded: true, at: at(0), code: 'PassengersAboard' });
-    const html = renderToStaticMarkup(<BetrayalResult result={later} />);
-    expect(html).toContain('Recorded');
+    const html = renderToStaticMarkup(<BetrayalResult result={later} screen="PdaOfThisScreen" />);
+    expect(html).toContain(`Recorded on another voyage, not this one: ${shorten(pda())}`);
+    expect(html).toContain('Recorded ·');
     expect(html).toContain('02 Jan 2027 12:00:00 GMT');
   });
 });
@@ -183,6 +189,14 @@ describe('Horn Replay', () => {
       ['active', 'Pass…11et bought for $1.00'],
       ['horn', 'The horn sounded'],
       ['closed', 'The captain left'],
+    ]);
+  });
+
+  it('gives no phase to what the captain did before the lock', () => {
+    const before: TradeView = { ...trade, role: 'captain', at: at(-700) };
+    expect(replaySteps(done, [before]).slice(0, 2).map((s) => [s.phase, s.text])).toEqual([
+      [null, 'The captain bought for $1.00'],
+      ['active', 'The captain locked the position'],
     ]);
   });
 

@@ -7,7 +7,8 @@ const STEP_MS = 1_200;
 
 export interface Step {
   at: string;
-  phase: VoyagePhase;
+  /** Null before the lock existed: the captain buys first, and no phase applies yet. */
+  phase: VoyagePhase | null;
   text: string;
 }
 
@@ -29,7 +30,8 @@ export function replaySteps(voyage: VoyageView, trades: TradeView[]): Step[] {
     .map((e) => {
       const then = Date.parse(e.at);
       const closed = then >= Date.parse(voyage.closedAt!);
-      return { ...e, phase: phaseOf({ ...voyage, closedAt: closed ? voyage.closedAt : null }, then) };
+      const locked = then >= Date.parse(voyage.createdAt);
+      return { ...e, phase: locked ? phaseOf({ ...voyage, closedAt: closed ? voyage.closedAt : null }, then) : null };
     });
 }
 

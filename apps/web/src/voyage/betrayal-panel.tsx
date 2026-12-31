@@ -3,14 +3,21 @@
 import type { VoyageView } from '@lastout/core';
 import { useState } from 'react';
 import { Button, ErrorText } from '../shared/ui';
+import { shorten } from '../shared/format';
 import { betray, type Betrayal } from './betrayal';
 
 const account = (address: string) => `https://solscan.io/account/${address}`;
 
-export function BetrayalResult({ result }: { result: Betrayal }) {
+/** `screen` is the voyage the reader is looking at: a result of any other one says so. */
+export function BetrayalResult({ result, screen }: { result: Betrayal; screen: string }) {
   return (
     <section aria-label="Simulation result" className="flex min-w-0 flex-col gap-2 self-stretch">
       {result.recorded && <p>Recorded · {new Date(result.at).toUTCString()}</p>}
+      {result.voyage !== screen && (
+        <p>
+          {result.recorded ? 'Recorded on another voyage' : 'Simulated on another active voyage'}, not this one: {shorten(result.voyage)}
+        </p>
+      )}
       <p className="font-semibold">
         {result.code === 'PassengersAboard' ? '✕ The program refused the captain: PassengersAboard' : `Unexpected answer: ${result.code}`}
       </p>
@@ -44,7 +51,7 @@ export function BetrayalPanel({ voyage, now }: { voyage: VoyageView; now: number
       {busy && <p role="status">Simulating…</p>}
       {error && <ErrorText>{error}</ErrorText>}
       {result === null && <p>No voyage can be simulated right now, and there is no earlier run to show.</p>}
-      {result && <BetrayalResult result={result} />}
+      {result && <BetrayalResult result={result} screen={voyage.pda} />}
     </div>
   );
 }

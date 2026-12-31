@@ -31,7 +31,7 @@ export function ReplayPanel({ voyage }: { voyage: VoyageView }) {
         <ol aria-label="Replay" aria-live="polite" className="flex flex-col gap-1 text-sm">
           {steps.slice(0, shown).map((s, i) => (
             <li key={i}>
-              {new Date(s.at).toLocaleString('en-US')} · {PHASE_LABEL[s.phase]} · {s.text}
+              {new Date(s.at).toLocaleString('en-US')} · {s.phase ? PHASE_LABEL[s.phase] : 'Before the lock'} · {s.text}
             </li>
           ))}
         </ol>
