@@ -3,7 +3,7 @@ import { PASSENGERS_ABOARD, voyageAddress, withdraw, type VoyageRef } from '@las
 import { PublicKey, TransactionMessage, VersionedTransaction, type TransactionInstruction } from '@solana/web3.js';
 import { api } from '../shared/api';
 import { rpc, type Mint } from './chain';
-import { toUnits, type Sign } from './trade';
+import { toBase64, toUnits, type Sign } from './trade';
 
 /** How often the chain is asked whether the captain may leave: its clock can be behind ours. */
 const CHECK_MS = 5_000;
@@ -25,12 +25,10 @@ export function voyageRef(voyage: VoyageView, mint: Mint): VoyageRef {
 
 export const voyagePda = (ref: VoyageRef) => voyageAddress(ref.programId, ref.captain, ref.mint, ref.voyageId).toBase58();
 
-function transaction(instruction: TransactionInstruction, payer: PublicKey, recentBlockhash: string) {
+export function transaction(instruction: TransactionInstruction, payer: PublicKey, recentBlockhash: string) {
   const message = new TransactionMessage({ payerKey: payer, recentBlockhash, instructions: [instruction] });
   return new VersionedTransaction(message.compileToV0Message());
 }
-
-const base64 = (tx: VersionedTransaction) => btoa(String.fromCharCode(...tx.serialize()));
 
 export interface Simulation {
   /** Null when the program would accept the transaction. */
@@ -43,7 +41,7 @@ export async function simulateWithdraw(ref: VoyageRef): Promise<Simulation> {
   // The node puts its own blockhash in place of this one.
   const tx = transaction(withdraw(ref), ref.captain, PublicKey.default.toBase58());
   const { value } = await rpc<{ value: { err: unknown; logs: string[] | null } }>('simulateTransaction', [
-    base64(tx), { sigVerify: false, replaceRecentBlockhash: true, encoding: 'base64', commitment: 'confirmed' },
+    toBase64(tx.serialize()), { sigVerify: false, replaceRecentBlockhash: true, encoding: 'base64', commitment: 'confirmed' },
   ]);
   return { err: value.err, logs: value.logs ?? [] };
 }
@@ -72,11 +70,12 @@ export function whenWithdrawWorks(ref: VoyageRef, ready: () => void): () => void
 
 interface Status { err: unknown; confirmationStatus?: string }
 
-/** Signs one instruction of the program with the captain's wallet, sends it and waits until the chain confirms it. */
-export async function sendCaptain(instruction: TransactionInstruction, captain: PublicKey, sign: Sign): Promise<void> {
-  const { value } = await rpc<{ value: { blockhash: string } }>('getLatestBlockhash', [{ commitment: 'confirmed' }]);
-  const signed = await sign(transaction(instruction, captain, value.blockhash));
-  const signature = await rpc<string>('sendTransaction', [base64(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }]);
+/** Sends a signed transaction, waits until the chain confirms it and tells our server. */
+export async function sendSigned(signed: VersionedTransaction): Promise<void> {
+  const signature = await rpc<string>('sendTransaction', [
+    // What was confirmed a moment ago is not finalized yet: a check against the finalized state would not see it.
+    toBase64(signed.serialize()), { encoding: 'base64', preflightCommitment: 'confirmed' },
+  ]);
   for (let attempt = 0; attempt < STATUS_TRIES; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, STATUS_MS));
     // A status that cannot be read now is asked again: the transaction is already sent.
@@ -89,6 +88,12 @@ export async function sendCaptain(instruction: TransactionInstruction, captain: 
     }
   }
   throw new Error('The transaction is not confirmed. Check the wallet before trying again.');
+}
+
+/** Signs one instruction of the program with the captain's wallet and sends it. */
+export async function sendCaptain(instruction: TransactionInstruction, captain: PublicKey, sign: Sign): Promise<void> {
+  const { value } = await rpc<{ value: { blockhash: string } }>('getLatestBlockhash', [{ commitment: 'confirmed' }]);
+  await sendSigned(await sign(transaction(instruction, captain, value.blockhash)));
 }
 
 /** The typed amount as base units of the token; null unless it is positive and on the captain's wallet. */

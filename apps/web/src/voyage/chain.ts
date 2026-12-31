@@ -65,7 +65,7 @@ export async function readHoldings(mint: Mint, pda: string, captain: string, wal
 }
 
 /** Base units as the number on the screen. Exact unless the token is scaled. */
-export function tokens(units: string, { decimals, multiplier }: Mint): string {
+export function tokens(units: string, { decimals, multiplier }: Pick<Mint, 'decimals' | 'multiplier'>): string {
   if (multiplier !== 1) {
     return ((Number(units) / 10 ** decimals) * multiplier).toLocaleString('en-US', { maximumFractionDigits: decimals });
   }
