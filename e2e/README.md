@@ -23,3 +23,4 @@ rules of the chain are in `ledger.ts`) and the real worker. It creates the empty
 PostgreSQL server of `TEST_DATABASE_URL`, by default `localhost:5432`.
 
 `worker.ts` starts the real worker for the scenarios that need it. Give it only the variables of the loops under test.
+`ac-10` gives it a fake Telegram (`telegram-api.ts`) through `TELEGRAM_API_URL`.
