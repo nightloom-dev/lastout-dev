@@ -18,12 +18,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@lastout/core": "*",
     "@playwright/test": "^1.66.1",
+    "@solana/web3.js": "1.99.0",
     "@types/node": "^26.6.12",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",
     "jscpd": "^5.5.0",
     "knip": "^6.59.0",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
