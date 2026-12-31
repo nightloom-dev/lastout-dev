@@ -16,6 +16,8 @@ What the scenarios expect from the environment:
 - the browser has a wallet named `Test Wallet` that signs everything and counts its prompts in `window.testWallet.prompts`:
   a scenario gets it by importing `test` from `wallet.ts` instead of `@playwright/test`.
 
+`Leaving` (the horn has sounded, someone else is the captain, the test wallet holds its token) is only made by `seedVoyage`.
+
 A scenario that changes a voyage, or needs a fresh head start, begins with `seedVoyage(name)` from `stand.ts`: it adds a new voyage
 of that name, which the home page shows first, and resets what the wallet holds of its token. So a scenario can run twice.
 

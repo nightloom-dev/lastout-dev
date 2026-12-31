@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Builds the program reproducibly from the committed code and prints the hash of the binary. With a program address it
+# also reads the deployed program from an RPC and fails when the two hashes differ.
+#
+#   programs/captain_protocol/verify-build [<program address> [<rpc url>]]
+#
+# Needs Docker, Rust and git. Exit code: 0 the hashes match (or no address given), 1 they differ, anything else: the
+# check could not be made.
+set -euo pipefail
+
+VERSION=0.6.2
+# solanafoundation/solana-verifiable-build:3.1.8, the same Solana release as scripts/install-solana.
+IMAGE=solanafoundation/solana-verifiable-build@sha256:8faa93c144f595756148a20fb0e6151eff4d869726e52520119406a944994101
+
+program=${1-}
+rpc=${2-https://api.mainnet-beta.solana.com}
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+tools="$HOME/.local/share/solana-verify-$VERSION"
+verify="$tools/bin/solana-verify"
+
+fail() {
+  echo "verify-build: $1" >&2
+  exit 2
+}
+
+[ -x "$verify" ] || cargo install solana-verify --version "$VERSION" --locked --root "$tools" >&2 ||
+  fail "could not install solana-verify $VERSION"
+docker info >/dev/null 2>&1 || fail "Docker is not running"
+
+# A fresh copy of the commit: no earlier build output and no local edit can end up in the binary.
+source=$(mktemp -d)
+cleanup() {
+  # The container writes its output as root.
+  docker run --rm -v "$source:/source" "$IMAGE" rm -rf /source/target >/dev/null 2>&1 || true
+  rm -rf "$source"
+}
+trap cleanup EXIT
+git -C "$root" archive HEAD Cargo.toml Cargo.lock programs | tar -x -C "$source"
+"$verify" build --base-image "$IMAGE" --library-name captain_protocol "$source" >&2 || fail "the build failed"
+
+binary="$root/target/verifiable/captain_protocol.so"
+mkdir -p "$(dirname "$binary")"
+cp "$source/target/deploy/captain_protocol.so" "$binary"
+built=$("$verify" get-executable-hash "$binary") || fail "could not hash the binary"
+echo "commit:   $(git -C "$root" rev-parse HEAD)"
+echo "binary:   $binary"
+echo "built:    $built"
+[ -n "$program" ] || exit 0
+
+deployed=$("$verify" --url "$rpc" get-program-hash "$program") || fail "could not read the program $program from the RPC"
+echo "deployed: $deployed"
+if [ "$built" != "$deployed" ]; then
+  echo "MISMATCH: the deployed program is not the one built from this commit"
+  exit 1
+fi
+echo "MATCH"

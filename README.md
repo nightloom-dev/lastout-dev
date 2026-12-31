@@ -30,6 +30,25 @@ The Solana program needs Rust. The script installs the other tools (Linux x86_64
 scripts/program-check
 ```
 
+## Verify the program
+
+Anyone can rebuild the program and compare it with what runs on chain. You need Linux x86_64, Docker, Rust and git.
+
+```bash
+git clone <this repository> && cd <its folder>
+programs/captain_protocol/verify-build                                  # build and print the hash
+programs/captain_protocol/verify-build <program address> [<rpc url>]    # ... and compare with the deployed program
+```
+
+The script builds the checked out commit (local edits are left out) with `solana-verify` 0.6.2, which it installs on the
+first run, inside the official build image for Solana 3.1.8 pinned by its digest. The binary is written to
+`target/verifiable/captain_protocol.so`. Without an RPC url the public mainnet one is used.
+
+What must match: the `built:` and `deployed:` hashes. The script then prints `MATCH` and exits with 0; it exits with 1 and
+prints `MISMATCH` when they differ, and with 2 when the check could not be made. Check out the commit the program was
+deployed from: a later change of the program or of `Cargo.lock` gives another hash. A hash is that of the binary without
+its trailing zero bytes, so it is not what `sha256sum` prints.
+
 ## How it works
 
 - `programs/captain_protocol`: the Anchor program that holds the captain's position.

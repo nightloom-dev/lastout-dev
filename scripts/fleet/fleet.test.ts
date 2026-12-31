@@ -1,4 +1,5 @@
-import { MICRO_USDC, type VoyageView } from '@lastout/core';
+import { MICRO_USDC, USDC_MINT, type VoyageView } from '@lastout/core';
+import { tokenAddress } from '@lastout/core/program';
 import idl from '../../packages/core/src/idl.json' with { type: 'json' };
 import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,9 +20,16 @@ const NOW = new Date('2026-12-20T12:00:00Z');
  * A site and a node in memory. The node tells our instructions apart by the discriminators of the program and refuses
  * an early `withdraw` the way the program does.
  */
-function world({ balance = 0n, voyages = [] as Partial<VoyageView>[] } = {}) {
+function world({ balance = 0n, spends = usdc, purchaseErr = null as object | null, voyages = [] as Partial<VoyageView>[] } = {}) {
   const key = Keypair.generate();
   const sent: string[] = [];
+  const usdcAccount = tokenAddress(key.publicKey, new PublicKey(USDC_MINT), TOKEN_PROGRAM).toBase58();
+  const walletUsdc = 600n * MICRO_USDC;
+  const tokenData = (amount: bigint) => {
+    const data = Buffer.alloc(165);
+    data.writeBigUInt64LE(amount, 64);
+    return data;
+  };
   const posted: string[] = [];
   const lines: string[] = [];
   let unlockAt = Infinity;
@@ -32,13 +40,17 @@ function world({ balance = 0n, voyages = [] as Partial<VoyageView>[] } = {}) {
   const node = {
     getAccountInfo: async (address: PublicKey) => {
       if (address.toBase58() === mint) return { owner: TOKEN_PROGRAM };
-      if (!balance) return null;
-      const data = Buffer.alloc(165);
-      data.writeBigUInt64LE(balance, 64);
-      return { data };
+      if (address.toBase58() === usdcAccount) return { data: tokenData(walletUsdc) };
+      return balance ? { data: tokenData(balance) } : null;
     },
     getLatestBlockhash: async () => ({ blockhash: PublicKey.default.toBase58(), lastValidBlockHeight: 1 }),
-    simulateTransaction: async () => ({ value: { err: Date.now() < unlockAt ? { InstructionError: [0, { Custom: 6000 }] } : null } }),
+    simulateTransaction: async (tx: VersionedTransaction) => {
+      if (nameOf(tx) === 'purchase') {
+        const after = { data: [tokenData(walletUsdc - spends).toString('base64'), 'base64'] };
+        return { value: { err: purchaseErr, accounts: [after] } };
+      }
+      return { value: { err: Date.now() < unlockAt ? { InstructionError: [0, { Custom: 6000 }] } : null } };
+    },
     sendRawTransaction: async (bytes: Uint8Array) => {
       const name = nameOf(VersionedTransaction.deserialize(bytes));
       if (name === 'sound_horn') unlockAt = Date.now() + 60_000;
@@ -128,6 +140,18 @@ test('dust in the wallet does not replace the purchase', async () => {
   const w = world({ balance: 10n });
   await genesis(w.captain, { mints: [mint], usdc, yes: true });
   expect(w.posted).toContain('/api/trade/build');
+});
+
+test('a purchase that takes more than the stake, or fails in a simulation, is not signed', async () => {
+  for (const [options, error] of [
+    [{ spends: usdc + 1n }, 'more than the stake'],
+    [{ purchaseErr: { InstructionError: [0, 'Custom'] } }, 'fails in a simulation'],
+  ] as const) {
+    const w = world(options);
+    await expect(genesis(w.captain, { mints: [mint], usdc, yes: true })).rejects.toThrow(error);
+    expect(w.posted).not.toContain('/api/trade/submit');
+    expect(w.sent).toEqual([]);
+  }
 });
 
 test('the key comes from a file and neither the output nor an error shows it', async () => {
