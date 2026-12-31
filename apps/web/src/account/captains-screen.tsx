@@ -1,18 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { api } from '../shared/api';
 import { shorten } from '../shared/format';
-import { ErrorText, Panel } from '../shared/ui';
+import { Button, ErrorText, Panel } from '../shared/ui';
+import { useLoad, type Load } from '../shared/use-load';
 import type { CaptainProfile, CaptainView } from './captains';
 import type { VoyageLog } from './metrics';
 
-function useLoad<T>(path: string) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState('');
-  useEffect(() => { api<T>(path).then(setData, (e: Error) => setError(e.message)); }, [path]);
-  return { data, wait: error ? <ErrorText>{error}</ErrorText> : data ? null : <p role="status">Loading…</p> };
+// Our own routes answer in these shapes. Metrics move with trades, not with seconds, so a page reads them once.
+const parseDeck = (json: unknown) => (json as { captains: CaptainView[] }).captains;
+const parseProfile = (json: unknown) => json as CaptainProfile;
+
+function Wait({ load }: { load: Load<unknown> }) {
+  if (load.data !== undefined) return null;
+  if (!load.error) return <p role="status">Loading…</p>;
+  return <div className="flex flex-col items-start gap-2"><ErrorText>{load.error}</ErrorText><Button onClick={load.retry}>Retry</Button></div>;
 }
 
 const signed = (n: number | null) => (n === null ? 'no sales yet' : `${n > 0 ? '+' : ''}${n}%`);
@@ -37,15 +39,16 @@ const factsOf = (c: CaptainView): [string, string][] => [
 ];
 
 export function CaptainsScreen() {
-  const { data, wait } = useLoad<{ captains: CaptainView[] }>('/api/captains');
+  const load = useLoad('/api/captains', parseDeck, null);
+  const captains = load.data;
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Captains</h1>
       <p className="text-muted">Ranked by what their crews really made. A place needs three closed voyages.</p>
-      {wait}
-      {data?.captains.length === 0 && <p>No voyages yet. <Link className="underline" href="/launch">Launch the first one</Link></p>}
+      <Wait load={load} />
+      {captains?.length === 0 && <p>No voyages yet. <Link className="underline" href="/launch">Launch the first one</Link></p>}
       <ul className="flex flex-col gap-3">
-        {data?.captains.map((c) => (
+        {captains?.map((c) => (
           <li key={c.wallet} className="rounded-box border border-line bg-panel p-4">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <Link className="font-semibold underline" href={`/c/${c.handle ? `@${c.handle}` : c.wallet}`}>{nameOf(c)}</Link><Badges c={c} />
@@ -64,8 +67,17 @@ const EXIT: Record<NonNullable<VoyageLog['exit']>, string> = {
 const PHASE: Record<VoyageLog['phase'], string> = { active: 'Boarding', horn: 'Horn sounded', unlocked: 'Captain is free to leave', closed: 'Closed' };
 
 export function CaptainScreen({ handle }: { handle: string }) {
-  const { data: c, wait } = useLoad<CaptainProfile>(`/api/captains/${encodeURIComponent(handle)}`);
-  if (!c) return wait;
+  const load = useLoad(`/api/captains/${encodeURIComponent(handle)}`, parseProfile, null);
+  const c = load.data;
+  if (!c) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <h1 className="text-2xl font-semibold">Captain</h1>
+        <Wait load={load} />
+        <Link className="underline" href="/captains">All captains</Link>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h1 className="text-2xl font-semibold">{nameOf(c)}</h1><Badges c={c} /></div>
