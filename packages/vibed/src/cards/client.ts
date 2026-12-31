@@ -43,10 +43,16 @@ const transaction = z.object({
   id: t.id, description: t.description, amount: t.amount_usd, status: t.status, declineReason: t.decline_reason, date: t.date,
 }));
 const payment = z.object({
-  id: z.string(), status: z.string(), pay_amount: micro, pay_address: z.string(), amount_usd: micro, expires_at: z.string(),
+  id: z.string(), status: z.string(), pay_amount: micro, pay_address: z.string(), pay_currency: z.literal('USDC'), pay_network: z.literal('solana'), amount_usd: micro, expires_at: z.string(),
 }).transform((p) => ({
   id: p.id, status: p.status, payAmount: p.pay_amount, payAddress: p.pay_address, amount: p.amount_usd, expiresAt: p.expires_at,
 }));
+
+// Rates are kept in millionths: 3.8% is 38,000.
+const topupPrice = z.object({ topup_fee_percent: z.number().min(0).max(50), topup_fixed_fee_usd: micro.default(0n) })
+  .transform((p) => ({ ratePpm: BigInt(Math.round(p.topup_fee_percent * 1e4)), fixed: p.topup_fixed_fee_usd }));
+const pricing = z.intersection(topupPrice, z.object({ online_card: topupPrice }))
+  .transform(({ online_card: online, ...standard }) => ({ standard: { ratePpm: standard.ratePpm, fixed: standard.fixed }, online }));
 
 export type CardsClient = ReturnType<typeof createCardsClient>;
 
@@ -101,6 +107,8 @@ export function createCardsClient(key: string, baseUrl = process.env.VIBED_API_U
     freeze: (id: string, frozen: boolean, idempotencyKey: string) =>
       call('POST', at(id, frozen ? '/freeze' : '/unfreeze'), z.unknown(), {}, idempotencyKey),
     balance: () => call('GET', '/balance', z.object({ balance_usd: micro })).then((r) => r.balance_usd),
+    /** What a top-up costs on each type of card, before our own fee. */
+    topupPrices: () => call('GET', '/pricing', pricing),
     createTopupPayment: (cardId: string, amount: bigint, clientRef: string, idempotencyKey: string) =>
       call('POST', '/payments', payment, { type: 'topup', card_id: cardId, amount_usd: toUsd(amount), client_ref: clientRef }, idempotencyKey),
     sandbox: {

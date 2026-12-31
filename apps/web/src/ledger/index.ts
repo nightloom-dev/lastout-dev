@@ -1,18 +1,13 @@
-import { ApiError, MIN_FIRST_STANDARD_PAYOUT, MIN_PAYOUT, payoutInput } from '@lastout/core';
+import { ApiError, payoutInput } from '@lastout/core';
 import { cards, ledger, payouts, trades, users } from '@lastout/core/db';
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { getDb, type Db } from '../shared/db';
 import { readBody } from '../shared/http';
+import { minTopup } from '../shared/payouts';
 import { requireWallet } from '../shared/session';
 import type { EarningsView } from './view';
 
 const CENT = 10_000n;
-type Card = Pick<typeof cards.$inferSelect, 'type' | 'activationPending'>;
-
-/** A new `standard` card is not active until its first top-up, which has a higher minimum. */
-const minimum = (card: Card) =>
-  card.type === 'standard' && card.activationPending ? MIN_FIRST_STANDARD_PAYOUT : MIN_PAYOUT[card.type];
-
 const liveCards = (wallet: string) => and(eq(cards.owner, wallet), eq(cards.mode, 'live'), ne(cards.status, 'failed'));
 
 async function balanceOf(db: Pick<Db, 'select'>, wallet: string) {
@@ -35,7 +30,7 @@ export async function earnings(req: Request) {
     balance: String(balance),
     shares: shares.map((s) => ({ ...s, amount: String(s.amount), fee: String(s.fee), at: s.at!.toISOString() })),
     payouts: sent.map((p) => ({ id: p.id, amount: String(p.amount), status: p.status, at: p.createdAt.toISOString() })),
-    cards: mine.map((c) => ({ id: c.id, type: c.type, last4: c.last4, minimum: String(minimum(c)) })),
+    cards: mine.map((c) => ({ id: c.id, type: c.type, last4: c.last4, minimum: String(minTopup(c)) })),
   } satisfies EarningsView, { headers: { 'cache-control': 'no-store' } });
 }
 
@@ -53,7 +48,7 @@ export async function requestPayout(req: Request) {
     if (open) throw new ApiError(409, 'PAYOUT_IN_PROGRESS', 'Your previous payout is still on its way.');
     const balance = await balanceOf(tx, wallet);
     const amount = balance - (balance % CENT); // a card is loaded in whole cents, the rest stays in the balance
-    if (amount < minimum(card)) throw new ApiError(409, 'PAYOUT_TOO_SMALL', `A payout to this card starts at $${minimum(card) / 1_000_000n}.`);
+    if (amount < minTopup(card)) throw new ApiError(409, 'PAYOUT_TOO_SMALL', `A payout to this card starts at $${minTopup(card) / 1_000_000n}.`);
 
     const [row] = await tx.insert(payouts).values({ wallet, cardId, amount }).returning();
     await tx.insert(ledger).values({ wallet, amount: -amount, kind: 'payout', ref: row!.id });

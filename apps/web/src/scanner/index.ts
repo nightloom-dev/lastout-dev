@@ -1,12 +1,12 @@
 import { ApiError, scanInput } from '@lastout/core';
 import { scans } from '@lastout/core/db';
+import { createTerminalClient } from '@lastout/vibed/terminal';
 import { Connection, PublicKey, type VersionedTransactionResponse } from '@solana/web3.js';
 import { and, eq, lt, ne, or, sql } from 'drizzle-orm';
-import { z } from 'zod';
 import { getDb } from '../shared/db';
 import { readBody } from '../shared/http';
 import { limit } from '../shared/rate-limit';
-import { analyze, type Candle, type ScanResult } from './analyze';
+import { analyze, type ScanResult } from './analyze';
 
 const MAX_TRANSACTIONS = 200;
 const PARALLEL = 5;
@@ -63,7 +63,7 @@ async function run(wallet: string, address: PublicKey) {
     getDb().update(scans).set({ status, result, updatedAt: sql`now()` }).where(eq(scans.wallet, wallet));
   try {
     const rpc = new Connection(process.env.RPC_URL!, 'confirmed');
-    await save('done', await analyze(await transactions(rpc, address), wallet, candles));
+    await save('done', await analyze(await transactions(rpc, address), wallet, (mint) => createTerminalClient().candles(mint, '1m')));
   } catch (e) {
     console.error('scan: failed', e instanceof Error ? e.name : '');
     await save('failed', null).catch(() => {});
@@ -80,14 +80,4 @@ async function transactions(rpc: Connection, address: PublicKey) {
     }
   }));
   return found;
-}
-
-const candleAnswer = z.object({ candles: z.array(z.object({ t: z.number(), c: z.number() })) });
-
-async function candles(mint: string): Promise<Candle[]> {
-  const base = process.env.VIBED_API_URL ?? 'https://vibed.cards/api/v1';
-  const res = await fetch(`${base}/terminal/tokens/${mint}/candles?tf=1m`, {
-    headers: { 'x-vibed-key': process.env.VIBED_TERMINAL_KEY ?? '' }, signal: AbortSignal.timeout(10_000),
-  });
-  return res.ok ? candleAnswer.parse(await res.json()).candles : [];
 }

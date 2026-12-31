@@ -1,7 +1,7 @@
 import { ApiError } from '@lastout/core';
 import { cards, webhookEvents } from '@lastout/core/db';
 import { readWebhook, type CardWebhook } from '@lastout/vibed/cards';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { getDb, type Db } from '../shared/db';
 import { returnCardPayouts, settleTopup } from '../shared/payouts';
 
@@ -30,12 +30,16 @@ export async function webhook(req: Request) {
 async function handle(tx: Tx, { type, cardId, status, amount }: CardWebhook) {
   if (type === 'balance.low') console.warn('cards: the balance of the Cards API is low, add funds');
   if (!cardId) return;
-  if (type === 'card.issued') await tx.update(cards).set({ status: status ?? 'active' }).where(eq(cards.id, cardId));
+  // Events come in any order: a cancelled card stays cancelled.
+  if (type === 'card.issued') await tx.update(cards).set({ status: status ?? 'active' }).where(and(eq(cards.id, cardId), ne(cards.status, 'failed')));
   if (type === 'card.failed') {
     await tx.update(cards).set({ status: 'failed', activationPending: false }).where(eq(cards.id, cardId));
     await returnCardPayouts(tx, cardId);
   }
-  if (type === 'topup.completed' || type === 'topup.failed') await settleTopup(tx, { cardId, amount, ok: type === 'topup.completed' });
+  if (type === 'topup.completed' || type === 'topup.failed') {
+    // The error rolls the event back, and Vibed sends it again in a minute.
+    if (!await settleTopup(tx, { cardId, amount, ok: type === 'topup.completed' })) throw new ApiError(503, 'PAYOUT_NOT_SENT', 'Send this event again later.');
+  }
   // Only the id travels: whoever listens reads the rest from the API for the owner of the card.
   if (type === 'card.otp') await tx.execute(sql`select pg_notify('card_otp', ${cardId})`);
   await tx.execute(sql`select pg_notify('card', ${cardId})`);

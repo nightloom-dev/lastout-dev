@@ -2,7 +2,7 @@
 
 import { MAX_IMPACT_BPS, WARN_IMPACT_BPS, type VoyageOutput, type VoyagePhase, type VoyageView } from '@lastout/core';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Block } from '../shared/block';
 import { BetrayalPanel } from './betrayal-panel';
 import { CaptainPanel } from './captain-panel';
@@ -95,7 +95,16 @@ export function VoyageScreen({ pda }: { pda: string }) {
   const wallet = useWallet().publicKey?.toBase58();
   const chain = useChain(load.data?.voyage, wallet);
   const balances = chain.reread;
-  useEffect(() => watchVoyage(pda, { reread: reload, balances, horn: setHorn }), [pda, reload, balances]);
+  const captain = load.data?.voyage.captain;
+  // Read through a ref: the stream is not opened anew when the wallet changes.
+  const holders = useRef<(string | undefined)[]>([]);
+  useEffect(() => {
+    holders.current = [wallet, captain];
+  }, [wallet, captain]);
+  useEffect(
+    () => watchVoyage(pda, { reread: reload, balances, holders: () => holders.current, horn: setHorn }),
+    [pda, reload, balances],
+  );
   const address = load.data?.voyage.mint;
   const token = market.data?.find((t) => t.mint === address);
 

@@ -24,8 +24,8 @@ export async function readAged(path: string): Promise<{ json: unknown; loadedAt:
   return { json, loadedAt: Date.now() - ageSecs * 1000, stale: ageSecs > STALE_AFTER_SECS };
 }
 
-/** Reads one of our routes and reads it again every `refreshMs`. */
-export function useLoad<T>(path: string, parse: (json: unknown) => T, refreshMs = 15_000): Load<T> {
+/** Reads one of our routes and reads it again every `refreshMs`; null reads it once. */
+export function useLoad<T>(path: string, parse: (json: unknown) => T, refreshMs: number | null = 15_000): Load<T> {
   const [state, setState] = useState<{ data?: T; error: string; loadedAt: number; stale?: boolean }>({ error: '', loadedAt: 0 });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -35,7 +35,7 @@ export function useLoad<T>(path: string, parse: (json: unknown) => T, refreshMs 
       (e: Error) => { if (live) setState((last) => ({ ...last, error: e.message })); },
     );
     void read();
-    const timer = setInterval(read, refreshMs);
+    const timer = refreshMs === null ? undefined : setInterval(read, refreshMs);
     return () => {
       live = false;
       clearInterval(timer);

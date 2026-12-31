@@ -10,8 +10,9 @@ export const FAKE_SECRETS = { number: '4242424242424242', cvv: '917', code: '482
 /**
  * A small server that answers like the Cards API (OpenAPI 2.1.0) and keeps everything in memory, for tests only.
  * `intercept` runs before a call: return an answer to replace it. `dropAnswers` does the work but cuts the connection.
+ * With `webhook` it also reports top-ups and purchases, as the sandbox does.
  */
-export async function fakeCardsApi() {
+export async function fakeCardsApi({ port = 0, webhook }: { port?: number; webhook?: { url: string; secret: string } } = {}) {
   const cards = new Map<string, FakeCard>();
   const byKey = new Map<string, Answer>();
   const state = {
@@ -19,8 +20,18 @@ export async function fakeCardsApi() {
     topups: [] as { card: string; amount: number; key: string }[],
     calls: [] as string[],
     keys: [] as string[],
+    /** Our own fee, set in the dashboard of Vibed. */
+    feePercent: 1,
+    payments: [] as { card: string; amount: number; pay: number; key: string }[],
     dropAnswers: 0,
     intercept: undefined as ((method: string, path: string, body: Record<string, unknown>) => Answer | undefined) | undefined,
+  };
+  const report = (type: string, data: object) => {
+    if (!webhook) return;
+    const { body, signature } = signedWebhook(webhook.secret, { id: randomUUID(), type, data });
+    // After the answer, as in life: the page first hears that the call was accepted.
+    setTimeout(() => fetch(webhook.url, { method: 'POST', body, headers: { 'x-vibed-signature': signature } })
+      .catch(() => console.error('fake cards: the webhook was not delivered')), 100);
   };
   const fail = (status: number, code: string): Answer => [status, { error: { code, message: code } }];
   const { number, cvv, code, walletLink } = FAKE_SECRETS;
@@ -44,10 +55,13 @@ export async function fakeCardsApi() {
       cards.set(card.id, card);
       return [201, { card: { ...card, activation_pending: undefined }, charged_usd: price, balance_usd: state.balance }];
     }
+    if (path === '/pricing') return [200, { card_issue_usd: 20.1, topup_fee_percent: 3, topup_fixed_fee_usd: 0, online_card: { card_issue_usd: 10.05, topup_fee_percent: 3.8, topup_fixed_fee_usd: 0.1, topup_min_usd: 5 } }];
     if (path === '/payments') {
       const amount = Number(body.amount_usd);
-      const pay = Number((amount * 1.048 + 0.1).toFixed(2));
-      return [200, { id: randomUUID(), status: 'waiting', card_id: body.card_id, amount_usd: amount, pay_amount: pay, pay_address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', expires_at: '2027-01-06T12:00:00.000Z' }];
+      const online = cards.get(String(body.card_id))?.type === 'online';
+      const pay = Number((amount * (1 + ((online ? 3.8 : 3) + state.feePercent) / 100) + (online ? 0.1 : 0)).toFixed(2));
+      state.payments.push({ card: String(body.card_id), amount, pay, key });
+      return [200, { id: randomUUID(), status: 'waiting', card_id: body.card_id, amount_usd: amount, pay_amount: pay, pay_currency: 'USDC', pay_network: 'solana', pay_address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', expires_at: new Date(Date.now() + 24 * 3600_000).toISOString() }];
     }
     const [, id = '', action = ''] = /^(?:\/sandbox)?\/cards\/([^/]+)\/?(.*)$/.exec(path) ?? [];
     const card = cards.get(decodeURIComponent(id));
@@ -63,6 +77,7 @@ export async function fakeCardsApi() {
         state.balance -= amount * 1.038;
         state.topups.push({ card: card.id, amount, key });
         card.balance_usd += amount;
+        report('topup.completed', { card_id: card.id, amount_usd: amount });
         return [202, { card_id: card.id, amount_usd: amount, status: 'processing' }];
       }
       case 'transactions': return [200, { data: card.transactions }];
@@ -78,6 +93,7 @@ export async function fakeCardsApi() {
         const approved = body.outcome === 'approved' && !card.frozen && Number(body.amount_usd) <= card.balance_usd;
         if (approved) card.balance_usd -= Number(body.amount_usd);
         card.transactions.unshift({ id: randomUUID(), description: body.merchant, amount_usd: -Number(body.amount_usd), status: approved ? 'success' : 'declined', decline_reason: approved ? null : 'DECLINED', date: '2027-01-02T12:00:00Z' });
+        report('card.transaction', { card_id: card.id });
         return [200, { ok: true }];
       }
       default: return fail(404, 'NOT_FOUND');
@@ -105,7 +121,7 @@ export async function fakeCardsApi() {
     }
     res.writeHead(result[0], { 'content-type': 'application/json' }).end(JSON.stringify(result[1]));
   });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  await new Promise<void>((done) => server.listen(port, '127.0.0.1', done));
   return {
     state,
     cards,
