@@ -6,8 +6,8 @@ primary_region = "fra"
 
 # Keep exactly one machine of each: the worker must not run twice, and web counts requests per IP in memory.
 [processes]
-  web = "npm start -w @lastout/web"
-  worker = "npm start -w @lastout/worker"
+  web = "node node_modules/next/dist/bin/next start apps/web"
+  worker = "node --import tsx apps/worker/src/main.ts"
 
 [http_service]
   processes = ["web"]
