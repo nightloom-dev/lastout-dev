@@ -12,6 +12,25 @@ test('voyages of one captain in one token have different addresses', () => {
   expect(voyageAddress(program, captain, mint, 2n ** 64n - 1n).equals(first)).toBe(false);
 });
 
+test('the builders work with a Buffer that has no 64-bit writers, as in the browser', () => {
+  const build = () => openVoyage(voyage, { amount: 5n, headstartSecs: 60, maxDurationSecs: 900 });
+  const expected = build();
+  const proto = Buffer.prototype as unknown as Record<string, unknown>;
+  const saved = ['writeBigUInt64LE', 'writeBigInt64LE'].map((name) => [name, proto[name]] as const);
+  try {
+    for (const [name] of saved) proto[name] = undefined;
+    expect(build()).toEqual(expected);
+  } finally {
+    for (const [name, writer] of saved) proto[name] = writer;
+  }
+});
+
+test('a number that does not fit in 64 bits is refused, not wrapped', () => {
+  expect(() => addStake(voyage, -1n)).toThrow(RangeError);
+  expect(() => addStake(voyage, 2n ** 64n)).toThrow(RangeError);
+  expect(() => openVoyage({ ...voyage, voyageId: -1n }, { amount: 1n, headstartSecs: 60, maxDurationSecs: 900 })).toThrow(RangeError);
+});
+
 test('the RPC proxy refuses a method outside the list', () => {
   const call = { jsonrpc: '2.0', id: 1, method: 'getProgramAccounts', params: [] };
   expect(rpcInput.safeParse(call).success).toBe(false);
