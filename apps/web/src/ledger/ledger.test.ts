@@ -1,5 +1,6 @@
 import { cards, ledger, payouts, trades, users } from '@lastout/core/db';
 import { describeDb, testDb } from '@lastout/core/testing';
+import { eq } from 'drizzle-orm';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { getDb } from '../shared/db';
 import { route } from '../shared/http';
@@ -53,15 +54,18 @@ describeDb('ledger', () => {
 
   test('a repeated webhook changes nothing, and a failed top-up returns the money once', async () => {
     const settle = (ok: boolean, amount?: bigint) => getDb().transaction((tx) => settleTopup(tx, { cardId: 'pp_1', ok, amount }));
+    const sent = () => getDb().update(payouts).set({ status: 'processing' }).where(eq(payouts.status, 'created'));
     await credit(6_000_000n);
     await pay();
+    await sent();
     await settle(true, 1n); // the amount of some other top-up
-    expect((await getDb().select().from(payouts))[0]!.status).toBe('created');
+    expect((await getDb().select().from(payouts))[0]!.status).toBe('processing');
     await Promise.all([settle(false), settle(false)]);
     await settle(true);
     expect([(await getDb().select().from(payouts))[0]!.status, await balance()]).toEqual(['failed', 6_000_000n]);
 
     await pay();
+    await sent();
     await settle(true, 6_000_000n);
     await settle(false);
     expect([(await getDb().select().from(payouts)).map((p) => p.status).sort(), await balance()]).toEqual([['completed', 'failed'], 0n]);
@@ -70,6 +74,7 @@ describeDb('ledger', () => {
   test('a cancelled card gives every payout back, once', async () => {
     await credit(6_000_000n);
     await pay();
+    await getDb().update(payouts).set({ status: 'processing' });
     await getDb().transaction((tx) => settleTopup(tx, { cardId: 'pp_1', ok: true }));
     for (let i = 0; i < 2; i++) await getDb().transaction((tx) => returnCardPayouts(tx, 'pp_1'));
     expect(await balance()).toBe(6_000_000n);
