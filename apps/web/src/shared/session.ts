@@ -1,4 +1,4 @@
-import { ApiError } from '@lastout/core';
+import { HttpError } from './http';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const COOKIE = 'lastout_session';
@@ -39,6 +39,6 @@ const sessionWallet = (req: Request) => readSignedCookie(req, COOKIE);
 
 export function requireWallet(req: Request): string {
   const wallet = sessionWallet(req);
-  if (!wallet) throw new ApiError(401, 'SIGN_IN_REQUIRED', 'Sign in with your wallet first.');
+  if (!wallet) throw new HttpError(401, 'UNAUTHORIZED', 'Sign in with your wallet first.');
   return wallet;
 }

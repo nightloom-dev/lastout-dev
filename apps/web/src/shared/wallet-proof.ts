@@ -1,12 +1,12 @@
-import { ApiError, APP_NAME, type noncePurpose } from '@lastout/core';
+import { APP_NAME } from '@lastout/core';
 import { authNonces } from '@lastout/core/db';
 import { PublicKey } from '@solana/web3.js';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { createPublicKey, randomBytes, verify } from 'node:crypto';
-import type { z } from 'zod';
 import type { Db } from './db';
+import { HttpError } from './http';
 
-type Purpose = z.infer<typeof noncePurpose>;
+type Purpose = typeof authNonces.$inferSelect.purpose;
 const NONCE_TTL_MS = 5 * 60_000;
 const PURPOSE_TEXT: Record<Purpose, string> = {
   login: 'Sign in.',
@@ -31,8 +31,8 @@ export async function checkProof(db: Db, purpose: Purpose, proof: { wallet: stri
     .where(and(eq(authNonces.nonce, proof.nonce), eq(authNonces.wallet, proof.wallet), eq(authNonces.purpose, purpose),
       isNull(authNonces.usedAt), gt(authNonces.expiresAt, sql`now()`)))
     .returning();
-  if (!row || !isSigned(message({ ...row, purpose }), proof.wallet, proof.signature)) {
-    throw new ApiError(401, 'BAD_SIGNATURE', 'The signature does not match or has expired. Sign again.');
+  if (!row || !isSigned(message(row), proof.wallet, proof.signature)) {
+    throw new HttpError(401, 'NONCE_INVALID', 'The signature does not match or has expired. Sign again.');
   }
 }
 

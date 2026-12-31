@@ -1,4 +1,4 @@
-import { ApiError } from '@lastout/core';
+import { HttpError } from './http';
 
 // In memory: there is one web process.
 const hits = new Map<string, { count: number; resetAt: number }>();
@@ -11,5 +11,5 @@ export function limit(req: Request, key: string, max: number, windowMs = 60_000)
   const id = `${key}:${req.headers.get('fly-client-ip') ?? 'local'}`;
   const hit = hits.get(id);
   if (!hit || hit.resetAt <= now) hits.set(id, { count: 1, resetAt: now + windowMs });
-  else if (++hit.count > max) throw new ApiError(429, 'RATE_LIMITED', 'Too many requests. Wait a minute.');
+  else if (++hit.count > max) throw new HttpError(429, 'RATE_LIMITED', 'Too many requests. Wait a minute.');
 }
