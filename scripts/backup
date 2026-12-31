@@ -31,9 +31,9 @@ def connection(variable):
     return {**os.environ, **{k: unquote(str(v)) for k, v in parts.items() if v}}
 
 
-def tool(env, *command):
+def tool(env, *command, given=None):
     try:
-        done = subprocess.run(command, env=env, stdout=subprocess.PIPE, text=True)
+        done = subprocess.run(command, env=env, input=given, stdout=subprocess.PIPE)
     except FileNotFoundError:
         sys.exit(f"{command[0]} is not installed")
     if done.returncode:
@@ -61,10 +61,14 @@ def restore(file):
     if not file.is_file():
         sys.exit(f"no such file: {file}")
     tables = tool(env, "psql", "-XAtc", "select count(*) from pg_tables where schemaname not in ('pg_catalog', 'information_schema')")
-    if tables.strip() != "0":
+    if tables.strip() != b"0":
         sys.exit("the database is not empty, nothing was changed")
+    script = tool(env, "pg_restore", "--no-owner", "--no-acl", "--file=-", str(file))
+    # Tools of version 17 and newer begin with a setting that an older server refuses. Only the head is changed, never the data.
+    head, rest = script[:2000], script[2000:]
+    script = head.replace(b"SET transaction_timeout = 0;\n", b"", 1) + rest
     # All or nothing: a failure leaves the database empty.
-    tool(env, "pg_restore", "--single-transaction", "--exit-on-error", "--no-owner", "--no-acl", f"--dbname={env['PGDATABASE']}", str(file))
+    tool(env, "psql", "-Xq", "--single-transaction", "--set=ON_ERROR_STOP=1", given=script)
     print("restored")
 
 
