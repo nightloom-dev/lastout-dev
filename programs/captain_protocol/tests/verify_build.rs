@@ -5,7 +5,7 @@ use std::{env, fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 /// Builds "the binary" out of the manifest it was given; the RPC address chooses the hash of the deployed program.
 const SOLANA_VERIFY: &str = r#"#!/usr/bin/env bash
 case "$*" in
-  build*) mkdir -p "${@: -1}/target/deploy" && cp "${@: -1}/Cargo.toml" "${@: -1}/target/deploy/captain_protocol.so" ;;
+  build*) [ -z "${NO_BINARY-}" ] || exit 0; mkdir -p "${@: -1}/target/deploy" && cp "${@: -1}/Cargo.toml" "${@: -1}/target/deploy/captain_protocol.so" ;;
   get-executable-hash*) echo aaaa ;;
   "--url same "*) echo aaaa ;;
   "--url other "*) echo bbbb ;;
@@ -45,11 +45,12 @@ fn exit_code_and_output_follow_the_comparison() {
     git(&repo, &["commit", "-qm", "init"]);
     fs::write(repo.join("Cargo.toml"), "local edit").unwrap();
 
-    let run = |args: &[&str]| {
+    let run_with = |args: &[&str], envs: &[(&str, &str)]| {
         let path = format!("{}:{}", root.join("bin").display(), env::var("PATH").unwrap());
-        let out = Command::new(&script).args(args).env("HOME", root.join("home")).env("PATH", path).output().unwrap();
+        let out = Command::new(&script).args(args).env("HOME", root.join("home")).env("PATH", path).envs(envs.iter().copied()).output().unwrap();
         (out.status.code().unwrap(), String::from_utf8(out.stdout).unwrap())
     };
+    let run = |args: &[&str]| run_with(args, &[]);
 
     let (code, out) = run(&[]);
     assert_eq!(code, 0);
@@ -67,4 +68,10 @@ fn exit_code_and_output_follow_the_comparison() {
     let (code, out) = run(&["address", "down"]);
     assert_eq!(code, 2);
     assert!(!out.contains("MATCH"), "{out}");
+
+    // The build left no binary, then there is no place to put one: the check was not made, so this is not a mismatch.
+    assert_eq!(run_with(&["address", "same"], &[("NO_BINARY", "1")]).0, 2);
+    fs::remove_dir_all(repo.join("target")).unwrap();
+    fs::write(repo.join("target"), "").unwrap();
+    assert_eq!(run(&["address", "same"]).0, 2);
 }
