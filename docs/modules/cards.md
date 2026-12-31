@@ -20,3 +20,7 @@ resets the sandbox, which removes the cards of all guests.
 **Hub.** `GET /api/cards/stream` sends the id of an own card when something happens to it, and the page reads the card again.
 Only sandbox cards take simulated money; a live card is loaded by a payout. For a local run set `VIBED_API_URL` to the fake
 server from `packages/vibed/src/cards/testing.ts`.
+
+**Payment for a sale.** `POST /api/cards/payment` takes `cardPaymentInput` and a header `Idempotency-Key` (8-64 characters, one
+per sale, the same for a repeat). It answers with the largest top-up that `maxPay` covers with all fees. The client sends exactly
+`payAmount` to `payAddress`, after the sale is confirmed. Only an own live card: a sandbox address would swallow real USDC.

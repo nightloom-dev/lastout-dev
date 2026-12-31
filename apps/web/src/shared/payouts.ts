@@ -1,6 +1,11 @@
-import { ledger, payouts } from '@lastout/core/db';
+import { MIN_FIRST_STANDARD_PAYOUT, MIN_PAYOUT } from '@lastout/core';
+import { type cards, ledger, payouts } from '@lastout/core/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from './db';
+
+/** A new `standard` card is not active until its first top-up, which has a higher minimum. */
+export const minTopup = (card: Pick<typeof cards.$inferSelect, 'type' | 'activationPending'>) =>
+  card.type === 'standard' && card.activationPending ? MIN_FIRST_STANDARD_PAYOUT : MIN_PAYOUT[card.type];
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 

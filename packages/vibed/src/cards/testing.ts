@@ -19,6 +19,9 @@ export async function fakeCardsApi() {
     topups: [] as { card: string; amount: number; key: string }[],
     calls: [] as string[],
     keys: [] as string[],
+    /** Our own fee, set in the dashboard of Vibed. */
+    feePercent: 1,
+    payments: [] as { card: string; amount: number; pay: number; key: string }[],
     dropAnswers: 0,
     intercept: undefined as ((method: string, path: string, body: Record<string, unknown>) => Answer | undefined) | undefined,
   };
@@ -44,10 +47,13 @@ export async function fakeCardsApi() {
       cards.set(card.id, card);
       return [201, { card: { ...card, activation_pending: undefined }, charged_usd: price, balance_usd: state.balance }];
     }
+    if (path === '/pricing') return [200, { card_issue_usd: 20.1, topup_fee_percent: 3, topup_fixed_fee_usd: 0, online_card: { card_issue_usd: 10.05, topup_fee_percent: 3.8, topup_fixed_fee_usd: 0.1, topup_min_usd: 5 } }];
     if (path === '/payments') {
       const amount = Number(body.amount_usd);
-      const pay = Number((amount * 1.048 + 0.1).toFixed(2));
-      return [200, { id: randomUUID(), status: 'waiting', card_id: body.card_id, amount_usd: amount, pay_amount: pay, pay_address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', expires_at: '2027-01-06T12:00:00.000Z' }];
+      const online = cards.get(String(body.card_id))?.type === 'online';
+      const pay = Number((amount * (1 + ((online ? 3.8 : 3) + state.feePercent) / 100) + (online ? 0.1 : 0)).toFixed(2));
+      state.payments.push({ card: String(body.card_id), amount, pay, key });
+      return [200, { id: randomUUID(), status: 'waiting', card_id: body.card_id, amount_usd: amount, pay_amount: pay, pay_currency: 'USDC', pay_network: 'solana', pay_address: '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', expires_at: new Date(Date.now() + 24 * 3600_000).toISOString() }];
     }
     const [, id = '', action = ''] = /^(?:\/sandbox)?\/cards\/([^/]+)\/?(.*)$/.exec(path) ?? [];
     const card = cards.get(decodeURIComponent(id));
