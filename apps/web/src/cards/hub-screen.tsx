@@ -2,13 +2,22 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared/api';
-import { ErrorText, Panel } from '../shared/ui';
+import { Button, ErrorText, Panel } from '../shared/ui';
 import { SignIn, useSession } from '../shared/wallet';
 import { CardPanel } from './card-panel';
 import { IssueForm } from './issue-form';
 import type { CardRow } from './view';
 
 export function CardHub() {
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-semibold">Virtual Card Hub</h1>
+      <Hub />
+    </div>
+  );
+}
+
+function Hub() {
   const { me } = useSession();
   const [list, setList] = useState<CardRow[]>();
   const [error, setError] = useState('');
@@ -27,16 +36,15 @@ export function CardHub() {
     return () => source.close();
   }, [some, me?.wallet]);
 
-  if (!list) return error ? <ErrorText>{error}</ErrorText> : <p role="status">Loading…</p>;
+  const failed = error && <div className="flex flex-wrap items-center gap-3"><ErrorText>{error}</ErrorText><Button onClick={() => void load()}>Try again</Button></div>;
+  if (!list) return failed || <p role="status">Loading…</p>;
   const of = (mode: CardRow['mode']) => list.filter((c) => c.mode === mode && c.status !== 'failed')
     .map((c) => <CardPanel key={c.id} card={c} news={news[c.id] ?? 0} gone={load} />);
   const live = of('live');
   const sandbox = of('sandbox');
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Virtual Card Hub</h1>
-      {error && <ErrorText>{error}</ErrorText>}
-
+    <>
+      {failed}
       <h2 className="text-xl font-semibold">Your virtual card</h2>
       {live}
       {!live.length && (
@@ -50,7 +58,8 @@ export function CardHub() {
       <h2 className="text-xl font-semibold">Sandbox</h2>
       <p className="text-muted">Play cards with play money, no wallet needed. Nothing here can pay in a shop.</p>
       {sandbox}
-      {sandbox.length < 3 && <Panel title="New sandbox card"><IssueForm mode="sandbox" done={load} /></Panel>}
-    </div>
+      {sandbox.length < 3 ? <Panel title="New sandbox card"><IssueForm mode="sandbox" done={load} /></Panel>
+        : <p className="text-muted">Three sandbox cards are the most for one guest.</p>}
+    </>
   );
 }
