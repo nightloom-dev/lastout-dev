@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""A snapshot of the database and its return into an empty one. Needs pg_dump, pg_restore and psql, not older than the server.
+
+  DATABASE_URL=...  scripts/backup [directory]       writes lastout-<UTC time>.dump, by default into backups/
+  RESTORE_URL=...   scripts/backup restore <file>    fills an empty database; a database with tables is refused
+
+The addresses come from the environment only, and the password is never put into a command line, where `ps` shows it.
+"""
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+
+def connection(variable):
+    """The environment for the PostgreSQL tools, from an address in `variable`."""
+    raw = os.environ.get(variable, "")
+    if not raw:
+        sys.exit(f"{variable} is not set")
+    try:
+        url = urlsplit(raw)
+        parts = {"PGHOST": url.hostname, "PGPORT": url.port, "PGUSER": url.username, "PGPASSWORD": url.password,
+                 "PGDATABASE": url.path.lstrip("/")}
+        parts["PGSSLMODE"] = dict(parse_qsl(url.query)).get("sslmode")
+    except ValueError:
+        sys.exit(f"{variable} is not a PostgreSQL address")
+    if url.scheme not in ("postgres", "postgresql") or not parts["PGHOST"] or not parts["PGDATABASE"]:
+        sys.exit(f"{variable} is not a PostgreSQL address")
+    return {**os.environ, **{k: unquote(str(v)) for k, v in parts.items() if v}}
+
+
+def tool(env, *command, given=None):
+    try:
+        done = subprocess.run(command, env=env, input=given, stdout=subprocess.PIPE)
+    except FileNotFoundError:
+        sys.exit(f"{command[0]} is not installed")
+    if done.returncode:
+        sys.exit(f"{command[0]} failed, see above")
+    return done.stdout
+
+
+def dump(directory):
+    env = connection("DATABASE_URL")
+    os.umask(0o077)  # the snapshot holds the wallets and chats of users: only its owner may read it
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"lastout-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.dump"
+    part = target.with_suffix(".part")
+    try:
+        tool(env, "pg_dump", "--format=custom", "--no-owner", "--no-acl", f"--file={part}")
+        tool(env, "pg_restore", "--list", str(part))  # the file can be read back
+        part.rename(target)  # so a file named .dump is always a whole one
+    finally:
+        part.unlink(missing_ok=True)
+    print(target)
+
+
+def restore(file):
+    env = connection("RESTORE_URL")
+    if not file.is_file():
+        sys.exit(f"no such file: {file}")
+    tables = tool(env, "psql", "-XAtc", "select count(*) from pg_tables where schemaname not in ('pg_catalog', 'information_schema')")
+    if tables.strip() != b"0":
+        sys.exit("the database is not empty, nothing was changed")
+    script = tool(env, "pg_restore", "--no-owner", "--no-acl", "--file=-", str(file))
+    # Tools of version 17 and newer begin with a setting that an older server refuses. Only the head is changed, never the data.
+    head, rest = script[:2000], script[2000:]
+    script = head.replace(b"SET transaction_timeout = 0;\n", b"", 1) + rest
+    # All or nothing: a failure leaves the database empty.
+    tool(env, "psql", "-Xq", "--single-transaction", "--set=ON_ERROR_STOP=1", given=script)
+    print("restored")
+
+
+match sys.argv[1:]:
+    case ["restore", file]:
+        restore(Path(file))
+    case [] | [_] if sys.argv[1:] not in (["restore"], ["-h"], ["--help"]):
+        dump(Path(*sys.argv[1:] or ["backups"]))
+    case _:
+        sys.exit(__doc__)

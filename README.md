@@ -21,6 +21,9 @@ npm run start:worker   # the background worker, health check on :8081
 npm test               # unit tests
 ```
 
+`DATABASE_URL=... scripts/backup` writes a snapshot of the database, `RESTORE_URL=... scripts/backup restore <file>` fills an
+empty database from it.
+
 The Solana program needs Rust. The script installs the other tools (Linux x86_64), builds the program and runs its tests:
 
 ```bash
