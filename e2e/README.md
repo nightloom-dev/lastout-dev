@@ -16,3 +16,5 @@ What the scenarios expect from the environment:
 
 Playwright starts the fake Cards API (`cards-api.ts`) and creates the empty database `lastout_e2e` (`prepare-db.ts`) on the
 PostgreSQL server of `TEST_DATABASE_URL`, by default `localhost:5432`.
+
+`ac-10` starts a worker of its own and gives it a fake Telegram (`telegram-api.ts`) through `TELEGRAM_API_URL`.

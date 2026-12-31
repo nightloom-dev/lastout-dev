@@ -13,7 +13,7 @@ import { startPayouts, startTrades } from './trades';
 const server = startHealthServer(Number(process.env.WORKER_PORT) || 8081);
 
 const {
-  DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, FEE_WALLET, TELEGRAM_BOT_TOKEN, VIBED_LIVE_KEY, VIBED_TEST_KEY,
+  DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, FEE_WALLET, TELEGRAM_BOT_TOKEN, TELEGRAM_API_URL, VIBED_LIVE_KEY, VIBED_TEST_KEY,
   NEXT_PUBLIC_PROGRAM_ID, NEXT_PUBLIC_SITE_URL,
 } = process.env;
 const stops: (() => Promise<void>)[] = [];
@@ -32,7 +32,8 @@ if (databaseUrl) {
   else console.warn('trades: off, RPC_URL or FEE_WALLET is not set');
   const live = VIBED_LIVE_KEY ? createCardsClient(VIBED_LIVE_KEY) : undefined;
   if (TELEGRAM_BOT_TOKEN && NEXT_PUBLIC_SITE_URL) {
-    stops.push(startBot({ db, databaseUrl, token: TELEGRAM_BOT_TOKEN, siteUrl: NEXT_PUBLIC_SITE_URL, cardsApi: live }));
+    const botConfig = TELEGRAM_API_URL ? { client: { apiRoot: TELEGRAM_API_URL } } : undefined; // the fake Telegram of the scenarios
+    stops.push(startBot({ db, databaseUrl, token: TELEGRAM_BOT_TOKEN, siteUrl: NEXT_PUBLIC_SITE_URL, cardsApi: live, botConfig }));
   } else console.warn('bot: off, TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_SITE_URL is not set');
   const sandbox = VIBED_TEST_KEY ? createCardsClient(VIBED_TEST_KEY) : undefined;
   if (live || sandbox) stops.push(startCards({ db, live, sandbox }));
