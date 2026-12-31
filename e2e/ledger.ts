@@ -2,13 +2,17 @@ import { USDC_MINT } from '@lastout/core';
 import { tokenAddress } from '@lastout/core/program';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { createPublicKey, verify } from 'node:crypto';
+import stocks from '../packages/core/fixtures/stock-mints.json' with { type: 'json' };
 import idl from '../packages/core/src/idl.json' with { type: 'json' };
 import { FEE_WALLET, PROGRAM_ID, type ChainState, type VoyageFields } from './stand';
 import { voyageBytes } from './voyage-bytes';
 
 // The state of the fake chain and the rules of our program over it. The program itself is covered by its own tests;
 // here are only the checks that a person can meet on the site.
-export const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+/** The recorded answer of mainnet for a stock, or nothing for the tokens we made up. */
+export const stockMint = (mint: string) => stocks[mint as keyof typeof stocks] as typeof stocks[keyof typeof stocks] | undefined;
+export const programOf = (mint: string) => new PublicKey(stockMint(mint)?.owner ?? TOKEN_PROGRAM);
 /** A purchase or a sale of the fake market is one instruction of this program, with the numbers in its data. */
 export const MARKET_PROGRAM = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 export interface Swap {
@@ -52,7 +56,7 @@ let state: State = { voyages: new Map(), tokens: new Map() };
 export const receipts: Receipt[] = [];
 export const seconds = () => Math.floor(Date.now() / 1000);
 
-const tokenAccount = (owner: string, mint: string) => tokenAddress(new PublicKey(owner), new PublicKey(mint), TOKEN_PROGRAM).toBase58();
+const tokenAccount = (owner: string, mint: string) => tokenAddress(new PublicKey(owner), new PublicKey(mint), programOf(mint)).toBase58();
 
 export function put({ voyages = {}, balances = [] }: ChainState): void {
   // A new state, not a change of the old one: the receipts keep the balances they were made with.
@@ -66,7 +70,7 @@ export const tokenHolding = (address: string) => state.tokens.get(address);
 
 export function voyageAccount(address: string): Buffer | undefined {
   const voyage = state.voyages.get(address);
-  return voyage && voyageBytes({ ...voyage, token_program: TOKEN_PROGRAM, bump: 255 });
+  return voyage && voyageBytes({ ...voyage, token_program: programOf(voyage.mint!), bump: 255 });
 }
 
 function transfer(next: State, from: string, to: { owner: string; mint: string }, amount: bigint): void {

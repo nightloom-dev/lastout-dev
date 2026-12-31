@@ -1,12 +1,15 @@
 import { STOCK_MINTS, USDC_MINT, type VoyageOutput } from '@lastout/core';
 import { trades, voyageEvents, voyages } from '@lastout/core/db';
-import { openVoyage, soundHorn, voyageAddress, withdraw } from '@lastout/core/program';
-import { expect, test } from '@playwright/test';
+import { openVoyage as lockVoyage, soundHorn, voyageAddress, withdraw } from '@lastout/core/program';
+import { expect } from '@playwright/test';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { asc, eq } from 'drizzle-orm';
 import mints from '../packages/core/fixtures/stock-mints.json' with { type: 'json' };
 import { fakeChain } from './chain';
 import { withDb } from './db';
+import { seedVoyage } from './stand';
+import { connectWallet, openVoyage } from './support';
+import { test } from './wallet';
 import { startWorker } from './worker';
 
 const NOTICE = 'Tokenized stocks are not available to US residents and may not give shareholder rights.';
@@ -33,6 +36,7 @@ test('a voyage on a stock goes from the lock to the exit of the captain', async 
     const held = holdings.map((amount) => ({ lamports: 1, data: { parsed: { info: { tokenAmount: { amount } } } } }));
     return route.fulfill({ json: { jsonrpc: '2.0', id: 1, result: { value: method === 'getAccountInfo' ? account : held } } });
   });
+  await page.route('**/api/market/tokens*', (route) => route.fulfill({ status: 502, json: { error: { code: 'MARKET_UNAVAILABLE', message: 'Market data is not available right now' } } }));
   const chain = await fakeChain(programId, address);
   const stopWorker = await startWorker({
     RPC_URL: chain.url, RPC_WS_URL: 'ws://127.0.0.1:9', NEXT_PUBLIC_PROGRAM_ID: programId.toBase58(), FEE_WALLET: feeWallet.toBase58(),
@@ -52,12 +56,12 @@ test('a voyage on a stock goes from the lock to the exit of the captain', async 
         return route.fulfill({ json });
       });
 
-      chain.send(`1-${pda}`, openVoyage(voyage, { amount: 100_000_000n, headstartSecs: 60, maxDurationSecs: 7200 }), locked);
+      chain.send(`1-${pda}`, lockVoyage(voyage, { amount: 100_000_000n, headstartSecs: 60, maxDurationSecs: 7200 }), locked);
       await expect.poll(async () => (await row())?.mode, { timeout: 15_000 }).toBe('conviction');
 
       await page.goto(`/v/${pda}`);
       await expect(page.getByTestId('voyage-phase')).toHaveText('Active');
-      // The market does not answer here, and the notice must not depend on it.
+      // The market is down, and the notice must not depend on it.
       await expect(page.getByText(NOTICE)).toBeVisible();
       await expect(page.getByTestId('vault-balance')).toHaveText('100.791292');
       await expect(page.getByText('Outside the lock, on the captain’s wallet: 2.519782')).toBeVisible();
@@ -95,5 +99,23 @@ test('a voyage on a stock goes from the lock to the exit of the captain', async 
   }
 });
 
-// Needs the test wallet and the market of the seeded scenarios.
-test.fixme('a passenger boards and leaves a stock with a wallet', async () => {});
+test('a passenger boards and leaves a stock with a wallet', async ({ page }) => {
+  const pda = await seedVoyage('NKE');
+  await openVoyage(page, 'NKE');
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  await connectWallet(page);
+
+  // $5 without the fee buy 495 tokens in base units; people see them times 1.0079129237116689.
+  await page.getByLabel('Amount, USDC').fill('5');
+  await expect(page.getByText('You get about 498.916897,')).toBeVisible();
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  const list = page.getByRole('list', { name: 'Your trades' });
+  await expect(list).toContainText('Bought 498.916897 for $5.00 · ✓ Confirmed', { timeout: 20_000 });
+  await expect(page.getByTestId('your-balance')).toHaveText('498.916897');
+
+  await page.getByRole('button', { name: 'Evacuate' }).click();
+  await expect(list).toContainText('Sold 498.916897 for $4.90 · ✓ Confirmed', { timeout: 20_000 });
+  await expect(page.getByTestId('your-balance')).toHaveText('0');
+  // The number on the screen never goes into a trade: both are in base units.
+  await withDb(async (db) => expect((await db.select().from(trades).where(eq(trades.pda, pda))).map((t) => t.tokenAmount)).toEqual(['495000000', '495000000']));
+});

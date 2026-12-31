@@ -2,7 +2,7 @@ import { USDC_MINT } from '@lastout/core';
 import { Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { createServer } from 'node:http';
 import {
-  base58, MARKET_PROGRAM, put, receipts, seconds, send, simulate, tokenHolding, TOKEN_PROGRAM, voyageAccount, type Receipt, type Swap,
+  base58, MARKET_PROGRAM, programOf, put, receipts, seconds, send, simulate, stockMint, tokenHolding, voyageAccount, type Receipt, type Swap,
 } from './ledger';
 import { mintOf, PROGRAM_ID, TEST_WALLET, TOKENS, type ChainState, type TokenName } from './stand';
 
@@ -47,12 +47,11 @@ function account(address: string, encoding?: string) {
     lamports: address === TEST_WALLET.publicKey.toBase58() ? 1_000_000_000 : 2_039_280, owner, executable: false, rentEpoch: 0, space: bytes.length,
     data: encoding === 'jsonParsed' && info ? { program: 'spl-token', space: bytes.length, parsed: { type, info } } : [bytes.toString('base64'), 'base64'],
   });
-  const tokenProgram = TOKEN_PROGRAM.toBase58();
   if (address === CLOCK) return make('Sysvar1111111111111111111111111111111111111', clockBytes());
   if (address === TEST_WALLET.publicKey.toBase58()) return make('11111111111111111111111111111111', Buffer.alloc(0));
-  if (mints.has(address)) return make(tokenProgram, mintBytes(), 'mint', { decimals: 6, freezeAuthority: null, mintAuthority: null, isInitialized: true, supply: String(10n ** 15n) });
+  if (mints.has(address)) return stockMint(address) ?? make(programOf(address).toBase58(), mintBytes(), 'mint', { decimals: 6, freezeAuthority: null, mintAuthority: null, isInitialized: true, supply: String(10n ** 15n) });
   const holding = tokenHolding(address);
-  if (holding) return make(tokenProgram, tokenBytes(holding), 'account', { mint: holding.mint, owner: holding.owner, state: 'initialized', isNative: false, tokenAmount: uiAmount(holding.amount) });
+  if (holding) return make(programOf(holding.mint).toBase58(), tokenBytes(holding), 'account', { mint: holding.mint, owner: holding.owner, state: 'initialized', isNative: false, tokenAmount: uiAmount(holding.amount) });
   const voyage = voyageAccount(address);
   return voyage ? make(PROGRAM_ID.toBase58(), voyage) : null;
 }
@@ -64,7 +63,7 @@ function describe({ signature, slot, blockTime, tx, before, after, logs }: Recei
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter((k) => before.get(k)?.amount !== after.get(k)?.amount);
   const balances = (of: Receipt['before']) => changed.flatMap((k, accountIndex) => {
     const holding = of.get(k);
-    return holding ? [{ accountIndex, owner: holding.owner, mint: holding.mint, programId: TOKEN_PROGRAM.toBase58(), uiTokenAmount: uiAmount(holding.amount) }] : [];
+    return holding ? [{ accountIndex, owner: holding.owner, mint: holding.mint, programId: programOf(holding.mint).toBase58(), uiTokenAmount: uiAmount(holding.amount) }] : [];
   });
   const lamports = accountKeys.map(() => 1_000_000_000);
   return {
@@ -128,7 +127,7 @@ function rpc({ id, method, params }: { id: unknown; method: string; params?: unk
 
 const token = (name: TokenName) => ({
   mint: mintOf(name), symbol: name, name: `${name} token`, logo: null, decimals: 6, price: PRICE, change24h: 1.5, mcap: 10_000_000, liquidity: 500_000,
-  volume24h: 120_000, holders: 1200, trendingRank: names.indexOf(name) + 1, stock: false, listedAt: '2026-01-01T00:00:00Z', spark: [PRICE, PRICE],
+  volume24h: 120_000, holders: 1200, trendingRank: names.indexOf(name) + 1, stock: stockMint(mintOf(name)) !== undefined, listedAt: '2026-01-01T00:00:00Z', spark: [PRICE, PRICE],
 });
 
 interface Order { wallet: string; mint: string; side: 'buy' | 'sell'; usd?: number; amount?: string }
