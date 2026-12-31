@@ -10,8 +10,10 @@ A rule without an automated check does not belong here. Line format:
 - **INV-3** Every dependency in the manifests is in deps.allow with an existing ADR. check: verify:deps-allowlist
 - **INV-4** AGENTS.md is at most 150 lines, docs stay within the character limits of `[limits]`. check: verify:size-limits
 - **INV-5** The number of tests does not drop against the base branch. check: verify:test-count
-- **INV-6** A module imports another module only through src/contracts. check: depcruise:no-cross-module
-- **INV-7** Contracts do not depend on modules. check: depcruise:contracts-are-leaves
+- **INV-6** A module imports another module only through packages/core; `shared` and `packages/vibed` are open to all. check: depcruise:no-cross-module
+- **INV-7** packages/core does not depend on our other code. check: depcruise:contracts-are-leaves
 - **INV-8** There are no circular dependencies. check: depcruise:no-circular
 - **INV-9** Production code does not import tests. check: depcruise:no-test-imports-in-src
 - **INV-10** Commits are in English and follow Conventional Commits. check: verify:commits
+- **INV-11** Web and worker do not import each other. check: depcruise:web-and-worker-are-separate
+- **INV-12** Shared web code and Vibed clients do not depend on modules. check: depcruise:shared-is-a-leaf

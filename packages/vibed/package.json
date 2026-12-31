@@ -1,0 +1,10 @@
+{
+  "name": "@lastout/vibed",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./terminal": "./src/terminal/index.ts",
+    "./cards": "./src/cards/index.ts"
+  }
+}
