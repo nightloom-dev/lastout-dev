@@ -1,2 +1,11 @@
 @import 'tailwindcss';
 @import './tokens.css';
+
+/* A finger needs 44 px. Links that stand alone ask for it themselves; a link inside a sentence stays a part of its line. */
+@layer base {
+  button, select, input:not([type='radio'], [type='checkbox']), label:has(> input[type='radio']), [role='option'] {
+    min-height: 2.75rem;
+  }
+  /* The logo the chart library puts on its chart. */
+  a#tv-attr-logo { min-width: 2.75rem; min-height: 2.75rem; }
+}

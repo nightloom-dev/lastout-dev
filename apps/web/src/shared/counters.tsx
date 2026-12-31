@@ -29,7 +29,7 @@ export function Counter<T>({ name, load, children }: { name: string; load: Load<
 export function ProtocolFigures({ voyages, passengers, volumeUsdc, program }: Stats & { program?: string }) {
   const text = `${usd(volumeUsdc)} traded · voyages: ${voyages} · passengers: ${passengers}`;
   if (!program) return <>{text}</>;
-  return <a className="underline" href={`https://solscan.io/account/${program}`} target="_blank" rel="noreferrer">{text}</a>;
+  return <a className="inline-flex min-h-11 min-w-11 items-center underline" href={`https://solscan.io/account/${program}`} target="_blank" rel="noreferrer">{text}</a>;
 }
 
 /** The market and our protocol are counted apart: the big number is never passed off as ours. */

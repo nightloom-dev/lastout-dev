@@ -1,4 +1,4 @@
-import { USDC_MINT, type BuildOutput, type VoyageView } from '@lastout/core';
+import { USDC_MINT, type BuildOutput } from '@lastout/core';
 import { Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readHoldings, tokens, type Mint } from './chain';
@@ -6,15 +6,9 @@ import { placeMarks } from './chart';
 import { afterHorn, startClock, watchVoyage } from './live';
 import { exitSale, keepExitReady, prepareExit, sendTrade, toMicroUsdc, type Order, type Ready } from './trade';
 import { countdown, hornedAt, isBoardingOpen, phaseOf, tradeState } from './view';
+import { at, now, voyage } from './voyage.fixture';
 import { capacityText } from './voyage-screen';
 
-const now = Date.parse('2027-01-02T12:00:00.000Z');
-const at = (secs: number) => new Date(now + secs * 1000).toISOString();
-const voyage: VoyageView = {
-  pda: 'PdaOne', voyageId: '1', captain: 'Capta1n', captainHandle: null, isGenesis: false, mint: 'Mint', mode: 'blitz',
-  initialAmount: '1', totalStaked: '1', headstartSecs: 60, createdAt: at(-600), maxExpiryAt: at(3660), hornAt: null,
-  autoHornAt: at(3600), closedAt: null, entryPrice: null, impactBps: null, boardingOpen: true,
-};
 const built: BuildOutput = {
   transaction: '', fingerprint: 'f', quote: { amountIn: '1', amountOut: '1', minAmountOut: '1', feeOut: '0', partnerFee: '0' },
 };

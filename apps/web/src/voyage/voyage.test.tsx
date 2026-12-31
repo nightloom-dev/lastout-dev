@@ -71,7 +71,7 @@ describe('voyage phases on the home page', () => {
 describe('buttons of a passenger', () => {
   const panel = (over: Partial<VoyageView>) => renderToStaticMarkup(
     <TradePanel
-      voyage={voyage(over)} {...tradeState(voyage(over), now)} trades={[]} changed={() => {}}
+      voyage={voyage(over)} {...tradeState(voyage(over), now)} unlock="" trades={[]} changed={() => {}}
       mint={{ address: 'MintAaaaBbbb', program: 'Token', decimals: 6, multiplier: 1 }}
       holdings={{ vault: '1', captain: '0', own: '500' }}
     />,
