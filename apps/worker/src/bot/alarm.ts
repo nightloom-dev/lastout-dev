@@ -3,7 +3,7 @@ import { follows, trades, users, voyageEvents, voyages } from '@lastout/core/db'
 import { InlineKeyboard, type Api } from 'grammy';
 import { and, eq, gt, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from './commands';
-import type { createQueue } from './queue';
+import type { createQueue, Signal } from './queue';
 
 /** A horn found late is still worth a message for this long after the captain became free. */
 const LATE_MS = 5 * 60_000;
@@ -49,7 +49,10 @@ export function createAlarm(db: Db, api: Api, queue: ReturnType<typeof createQue
         if (sent.has(key)) continue;
         sent.add(key);
         // The text is made when the message leaves, so the time in it is right after a wait too.
-        queue.push(id, true, () => api.sendMessage(String(id), alarmText(voyage, auto, Date.now()), { reply_markup: alarmButtons(siteUrl, voyage.pda) }));
+        queue.push(id, true, (chat, signal) => {
+          sent.add(`${voyage.pda}:${chat}`); // a group may have got a new id on the way
+          return api.sendMessage(chat, alarmText(voyage, auto, Date.now()), { reply_markup: alarmButtons(siteUrl, voyage.pda) }, signal as Signal);
+        }, unlockTime(voyage).getTime() + LATE_MS);
       }
     }
   };

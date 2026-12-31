@@ -5,7 +5,7 @@ import { Bot, type BotConfig, type Context } from 'grammy';
 import { eq } from 'drizzle-orm';
 import { createAlarm } from './alarm';
 import { addCommands, type BotCards, type Db } from './commands';
-import { createQueue } from './queue';
+import { createQueue, type Signal } from './queue';
 
 const POLL_MS = 5_000;
 
@@ -17,9 +17,15 @@ export function createBot({ db, databaseUrl, token, siteUrl, cardsApi, botConfig
   // An update can hold a one-time link and an answer can hold a code, so only the kind of the error is logged.
   bot.catch(({ error }) => console.error('bot: command failed', error instanceof Error ? error.name : ''));
 
-  const queue = createQueue(async (chatId) => {
-    await db.delete(follows).where(eq(follows.chatId, chatId));
-    await db.update(users).set({ tgChatId: null }).where(eq(users.tgChatId, chatId));
+  const queue = createQueue({
+    onGone: async (chatId) => {
+      await db.delete(follows).where(eq(follows.chatId, chatId));
+      await db.update(users).set({ tgChatId: null }).where(eq(users.tgChatId, chatId));
+    },
+    onMoved: async (from, to) => {
+      const rows = await db.delete(follows).where(eq(follows.chatId, from)).returning();
+      if (rows.length) await db.insert(follows).values(rows.map((r) => ({ ...r, chatId: to }))).onConflictDoNothing();
+    },
   });
   const alarm = createAlarm(db, bot.api, queue, siteUrl);
   // One look at a time: two at once would both find the same new horn.
@@ -32,7 +38,9 @@ export function createBot({ db, databaseUrl, token, siteUrl, cardsApi, botConfig
     const [owner] = await db.select({ chatId: users.tgChatId }).from(cards).innerJoin(users, eq(users.wallet, cards.owner)).where(eq(cards.id, cardId));
     if (!owner?.chatId) return;
     const newest = (await cardsApi.codes(cardId)).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
-    if (newest) queue.push(owner.chatId, false, () => bot.api.sendMessage(String(owner.chatId), `Your payment code: ${newest.code}`, { protect_content: true }));
+    if (newest) {
+      queue.push(owner.chatId, false, (chat, signal) => bot.api.sendMessage(chat, `Your payment code: ${newest.code}`, { protect_content: true }, signal as Signal));
+    }
   };
 
   const timer = setInterval(look, POLL_MS);
