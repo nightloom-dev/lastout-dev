@@ -3,15 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenInPhantom } from './phantom-link';
 import { TradePanel } from './trade-panel';
+import { at, now, voyage } from './voyage.fixture';
 import { VoyageScreen } from './voyage-screen';
-
-const now = Date.parse('2027-01-02T12:00:00.000Z');
-const at = (secs: number) => new Date(now + secs * 1000).toISOString();
-const voyage: VoyageView = {
-  pda: 'PdaOne', voyageId: '1', captain: 'Capta1n', captainHandle: null, isGenesis: false, mint: 'Mint', mode: 'blitz',
-  initialAmount: '1', totalStaked: '1', headstartSecs: 60, createdAt: at(-600), maxExpiryAt: at(3660), hornAt: null,
-  autoHornAt: at(3600), closedAt: null, entryPrice: null, impactBps: null, boardingOpen: true,
-};
 
 // The wallet extension and our own server are outside the screen.
 const page = vi.hoisted(() => ({ voyage: undefined as unknown }));
