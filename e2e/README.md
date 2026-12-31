@@ -18,3 +18,4 @@ Playwright starts the fake Cards API (`cards-api.ts`) and creates the empty data
 PostgreSQL server of `TEST_DATABASE_URL`, by default `localhost:5432`.
 
 `worker.ts` starts the real worker for the scenarios that need it. Give it only the variables of the loops under test.
+`ac-10` gives it a fake Telegram (`telegram-api.ts`) through `TELEGRAM_API_URL`.
