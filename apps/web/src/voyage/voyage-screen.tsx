@@ -11,7 +11,7 @@ import { useLoad } from '../shared/use-load';
 import { Chart, parseCandles, type Mark } from './chart';
 import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chain';
 import { afterHorn, useChainNow, watchVoyage } from './live';
-import { LockLimits, STOCK_NOTICE } from './lock-limits';
+import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { ReplayPanel } from './replay-panel';
 import { TradePanel } from './trade-panel';
 import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
@@ -116,7 +116,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
           ▲ The horn has sounded. Boarding is closed, leave before the captain can.
         </p>
       )}
-      {token?.stock && <p className="text-sm text-muted">{STOCK_NOTICE}</p>}
+      {isStock(load.data?.voyage.mode, token) && <p className="text-sm text-muted">{STOCK_NOTICE}</p>}
       {/* One column on a phone: the lock and the buttons come before the chart. */}
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="flex min-w-0 flex-col gap-4 lg:order-2">
