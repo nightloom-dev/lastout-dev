@@ -1,4 +1,4 @@
-# Architecture of lastout
+# Architecture of LastOut
 
 > Fixed in M0 and approved at the M0 demo. `arch-auditor` resolves differences between this file and the code.
 

@@ -1,4 +1,4 @@
-# lastout
+# LastOut
 
 <!-- TODO: one sentence: what it does and for whom. Then a screenshot or a link to the demo. -->
 
