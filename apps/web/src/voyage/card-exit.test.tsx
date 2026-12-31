@@ -212,7 +212,7 @@ describe('the choice on the screen', () => {
   ])('leaves only Evacuate %s', (_, me) => {
     Object.assign(outside, { me, wallet: 'PassengerWa11et' });
     const html = renderToStaticMarkup(
-      <TradePanel voyage={voyage} mint={mint} holdings={{ vault: '1', captain: '0', own: '500' }} open leaving={false} trades={[]} changed={() => {}}>
+      <TradePanel voyage={voyage} mint={mint} holdings={{ vault: '1', captain: '0', own: '500' }} open leaving={false} unlock="" trades={[]} changed={() => {}}>
         <CardExit voyage={voyage} mint={mint} changed={() => {}} />
       </TradePanel>,
     );

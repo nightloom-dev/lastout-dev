@@ -108,6 +108,42 @@ export function VoyageScreen({ pda }: { pda: string }) {
   );
   const address = load.data?.voyage.mint;
   const token = market.data?.find((t) => t.mint === address);
+  const trading = seen && tradeState(seen.voyage, seen.now);
+
+  const lock = (
+    <Block key="lock" title="Lock" load={load}>
+      {() => <Lock voyage={seen!.voyage} now={seen!.now} mint={chain.mint} holdings={chain.holdings} />}
+    </Block>
+  );
+  const bridge = chain.mint && seen && wallet === seen.voyage.captain && (
+    <Block key="captain" title="Captain" load={load}>
+      {() => (
+        <CaptainPanel
+          key={`${seen.voyage.pda} ${wallet}`} voyage={seen.voyage} phase={phaseOf(seen.voyage, seen.now)}
+          mint={chain.mint!} holdings={chain.holdings} changed={() => { reload(); chain.reread(); }}
+        />
+      )}
+    </Block>
+  );
+  const capacity = <Block key="capacity" title="Capacity" load={load}>{({ voyage }) => <p>{capacityText(voyage.impactBps)}</p>}</Block>;
+  const boarding = (
+    <Block key="trade" title="Board or leave" load={{ ...load, data: chain.mint && load.data, error: load.error || chain.error, retry: () => { reload(); chain.reread(); } }}>
+      {({ trades }) => (
+        <TradePanel
+          voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
+          {...trading!} unlock={countdown(seen!.voyage, seen!.now)}
+          changed={() => { reload(); chain.reread(); }}
+        >
+          <CardExit
+            key={`${seen!.voyage.pda} ${wallet}`} voyage={seen!.voyage} mint={chain.mint!}
+            changed={() => { reload(); chain.reread(); }}
+          />
+        </TradePanel>
+      )}
+    </Block>
+  );
+  // After the horn a passenger came to leave: the exit goes up, to be seen on a phone without scrolling.
+  const passengerLeaving = trading?.leaving && wallet !== captain;
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,34 +157,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
       {/* One column on a phone: the lock and the buttons come before the chart. */}
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="flex min-w-0 flex-col gap-4 lg:order-2">
-          <Block title="Lock" load={load}>
-            {() => <Lock voyage={seen!.voyage} now={seen!.now} mint={chain.mint} holdings={chain.holdings} />}
-          </Block>
-          {chain.mint && seen && wallet === seen.voyage.captain && (
-            <Block title="Captain" load={load}>
-              {() => (
-                <CaptainPanel
-                  key={`${seen.voyage.pda} ${wallet}`} voyage={seen.voyage} phase={phaseOf(seen.voyage, seen.now)}
-                  mint={chain.mint!} holdings={chain.holdings} changed={() => { reload(); chain.reread(); }}
-                />
-              )}
-            </Block>
-          )}
-          <Block title="Capacity" load={load}>{({ voyage }) => <p>{capacityText(voyage.impactBps)}</p>}</Block>
-          <Block title="Board or leave" load={{ ...load, data: chain.mint && load.data, error: load.error || chain.error, retry: () => { reload(); chain.reread(); } }}>
-            {({ trades }) => (
-              <TradePanel
-                voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
-                {...tradeState(seen!.voyage, seen!.now)}
-                changed={() => { reload(); chain.reread(); }}
-              >
-                <CardExit
-                  key={`${seen!.voyage.pda} ${wallet}`} voyage={seen!.voyage} mint={chain.mint!}
-                  changed={() => { reload(); chain.reread(); }}
-                />
-              </TradePanel>
-            )}
-          </Block>
+          {passengerLeaving ? [boarding, lock, bridge, capacity] : [lock, bridge, capacity, boarding]}
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:order-1">
           {load.data && <PriceChart voyage={seen!.voyage} now={seen!.now} trades={load.data.trades} wallet={wallet} />}

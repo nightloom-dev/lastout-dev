@@ -23,8 +23,8 @@ export function BetrayalResult({ result, screen }: { result: Betrayal; screen: s
       </p>
       <pre className="overflow-x-auto rounded-box border border-line p-2 text-xs">{result.logs.join('\n')}</pre>
       <p className="flex flex-wrap gap-4 text-sm">
-        <a className="underline" href={account(result.program)} target="_blank" rel="noreferrer">Program on Solscan</a>
-        <a className="underline" href={account(result.voyage)} target="_blank" rel="noreferrer">Voyage on Solscan</a>
+        <a className="inline-flex min-h-11 min-w-11 items-center underline" href={account(result.program)} target="_blank" rel="noreferrer">Program on Solscan</a>
+        <a className="inline-flex min-h-11 min-w-11 items-center underline" href={account(result.voyage)} target="_blank" rel="noreferrer">Voyage on Solscan</a>
       </p>
     </section>
   );
