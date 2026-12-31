@@ -52,7 +52,6 @@ describe('terminal client', () => {
     const sent = answer({ quote: { ...quote, route: ['Raydium'] } });
     expect(await client.quote({ side: 'buy', wallet, mint, usdc: '25500000' })).toEqual(quote);
     expect(sent()).toMatchObject({ url: `${base}/quote`, method: 'POST', body: { wallet, mint, side: 'buy', usd: 25.5 } });
-
   });
 
   it('builds a transaction from an answer that repeats only the amount out', async () => {
