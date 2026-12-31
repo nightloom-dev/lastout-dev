@@ -1,7 +1,7 @@
 'use client';
 
 import { MIN_PAYOUT } from '@lastout/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../shared/api';
 import { shorten, usd } from '../shared/format';
 import { Button, ErrorText, Panel } from '../shared/ui';
@@ -26,6 +26,17 @@ export function MeScreen() {
   );
 }
 
+/** A link or a date, what happened, the amount. On a phone the text goes below, and the amounts stay in one column. */
+function Row({ first, text, amount }: { first: ReactNode; text: string; amount: string }) {
+  return (
+    <li className="grid grid-cols-[1fr_auto] gap-x-4 sm:grid-cols-[1fr_1fr_auto]">
+      <span>{first}</span>
+      <span className="order-last col-span-2 text-muted sm:order-none sm:col-span-1">{text}</span>
+      <span className="text-right">{amount}</span>
+    </li>
+  );
+}
+
 function Earnings() {
   const [data, setData] = useState<EarningsView>();
   const [error, setError] = useState('');
@@ -45,11 +56,8 @@ function Earnings() {
         {data.shares.length ? (
           <ul className="flex flex-col gap-2">
             {data.shares.map((s) => (
-              <li key={s.signature} className="flex flex-wrap justify-between gap-2">
-                <a className="underline" href={`https://solscan.io/tx/${s.signature}`} target="_blank" rel="noreferrer">{shorten(s.signature)}</a>
-                <span className="text-muted">80% of the {micro(s.fee)} fee</span>
-                <span>{micro(s.amount)}</span>
-              </li>
+              <Row key={s.signature} text={`80% of the ${micro(s.fee)} fee`} amount={micro(s.amount)}
+                first={<a className="underline" href={`https://solscan.io/tx/${s.signature}`} target="_blank" rel="noreferrer">{shorten(s.signature)}</a>} />
             ))}
           </ul>
         ) : <p className="text-muted">Nothing yet. You earn when passengers of your voyage trade.</p>}
@@ -58,9 +66,7 @@ function Earnings() {
         <Panel title="Payouts">
           <ul className="flex flex-col gap-2">
             {data.payouts.map((p) => (
-              <li key={p.id} className="flex flex-wrap justify-between gap-2">
-                <time dateTime={p.at}>{p.at.slice(0, 10)}</time><span className="text-muted">{PAYOUT_STATUS[p.status]}</span><span>{usd(p.amount)}</span>
-              </li>
+              <Row key={p.id} first={<time dateTime={p.at}>{p.at.slice(0, 10)}</time>} text={PAYOUT_STATUS[p.status]} amount={usd(p.amount)} />
             ))}
           </ul>
         </Panel>
@@ -71,6 +77,9 @@ function Earnings() {
 
 /** One share may be less than a cent, so the list shows all six digits, as the explorer does. */
 const micro = (amount: string) => `$${amount.padStart(7, '0').replace(/(\d{6})$/, '.$1')}`;
+
+/** The browser paints a bar in its own colors until it is told otherwise. */
+const BAR = 'appearance-none overflow-hidden rounded-box bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent';
 
 function Balance({ data, reload }: { data: EarningsView; reload: () => Promise<void> }) {
   const [message, setMessage] = useState('');
@@ -92,8 +101,8 @@ function Balance({ data, reload }: { data: EarningsView; reload: () => Promise<v
     <Panel title="Balance">
       <p className="text-3xl font-semibold">{usd(data.balance)}</p>
       <label className="mt-3 block text-muted">
-        {percent < 100 ? `${usd(goal - balance)} more to the next payout of ${usd(goal)}` : 'Ready for a payout'}
-        <progress className="mt-1 block w-full accent-accent" max={100} value={percent}>{percent}%</progress>
+        {percent < 100 ? `${usd(goal - balance)} more to the next payout of ${usd(goal)}` : open ? 'The next payout opens when this one arrives' : 'Ready for a payout'}
+        <progress className={`mt-1 block h-2 w-full ${BAR}`} max={100} value={percent}>{percent}%</progress>
       </label>
       <div className="mt-4 flex flex-col items-start gap-2">
         {card ? (

@@ -10,6 +10,7 @@ import type { ScanResult } from './analyze';
 import type { ScanView } from './index';
 
 const ASK_MS = 2_000;
+const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export function ScanScreen({ wallet }: { wallet?: string }) {
   const router = useRouter();
@@ -30,7 +31,7 @@ export function ScanScreen({ wallet }: { wallet?: string }) {
         </label>
         <Button type="submit">Scan</Button>
       </form>
-      {wallet && <Scan key={wallet} wallet={wallet} />}
+      {wallet && (ADDRESS.test(wallet) ? <Scan key={wallet} wallet={wallet} /> : <ErrorText>This is not a Solana address. Check that it was copied in full.</ErrorText>)}
     </div>
   );
 }
@@ -61,6 +62,10 @@ const duration = (secs: number) => (secs < 60 ? `${Math.round(secs)} s` : secs <
   : secs < 86_400 ? `${(secs / 3600).toFixed(1)} h` : `${(secs / 86_400).toFixed(1)} days`);
 
 function Result({ wallet, at, r }: { wallet: string; at: string; r: ScanResult }) {
+  const title = `Estimate for ${shorten(wallet)}`;
+  if (!r.trades) {
+    return <Panel title={title}><p>No trades in the recent transactions of this wallet, so there is nothing to estimate.</p></Panel>;
+  }
   const rows = [
     ['Median time in a position', r.medianHoldSecs === null ? 'no closed positions' : duration(r.medianHoldSecs)],
     ['Closed within 5 minutes', r.closedWithin5MinPercent === null ? 'no closed positions' : `${r.closedWithin5MinPercent}% of ${r.closed}`],
@@ -68,10 +73,10 @@ function Result({ wallet, at, r }: { wallet: string; at: string; r: ScanResult }
     ['Median change 2 minutes after the exit', r.medianChangePercent === null ? 'no price data' : `${r.medianChangePercent > 0 ? '+' : ''}${r.medianChangePercent}%`],
   ];
   return (
-    <Panel title={`Estimate for ${shorten(wallet)}`}>
+    <Panel title={title}>
       <dl className="flex flex-col gap-2">
         {rows.map(([name, value]) => (
-          <div key={name} className="flex flex-wrap justify-between gap-2"><dt className="text-muted">{name}</dt><dd className="font-semibold">{value}</dd></div>
+          <div key={name} className="flex justify-between gap-4"><dt className="text-muted">{name}</dt><dd className="text-right font-semibold">{value}</dd></div>
         ))}
       </dl>
       <p className="mt-4 text-muted">
