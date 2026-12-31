@@ -1,0 +1,56 @@
+import { STOCK_MINTS, unlockTime } from '@lastout/core';
+import { follows, trades, users, voyageEvents, voyages } from '@lastout/core/db';
+import { InlineKeyboard, type Api } from 'grammy';
+import { and, eq, gt, isNotNull, sql } from 'drizzle-orm';
+import type { Db } from './commands';
+import type { createQueue } from './queue';
+
+/** A horn found late is still worth a message for this long after the captain became free. */
+const LATE_MS = 5 * 60_000;
+
+/** In a browser inside Telegram there is no wallet, so the first button opens the voyage inside Phantom. */
+function alarmButtons(siteUrl: string, pda: string) {
+  const page = `${new URL(siteUrl).origin}/v/${pda}`;
+  return new InlineKeyboard()
+    .url('Leave in Phantom', `https://phantom.app/ul/browse/${encodeURIComponent(page)}?ref=${encodeURIComponent(new URL(siteUrl).origin)}`).row()
+    .url('Other wallets', page);
+}
+
+function alarmText(voyage: typeof voyages.$inferSelect, auto: boolean, now: number) {
+  const stock = Object.entries(STOCK_MINTS).find(([, mint]) => mint === voyage.mint)?.[0];
+  const token = stock ?? `${voyage.mint.slice(0, 4)}…${voyage.mint.slice(-4)}`;
+  const unlock = unlockTime(voyage);
+  const left = Math.ceil((unlock.getTime() - now) / 1000);
+  const time = `${unlock.toISOString().slice(11, 19)} UTC`;
+  return `${auto ? 'AUTO-HORN' : 'HORN'}: ${token}\n${left > 0
+    ? `The captain can leave in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}, at ${time}.`
+    : `The captain is free to leave since ${time}.`}`;
+}
+
+/**
+ * Sends each horn once to every chat that follows the voyage and to passengers with a linked chat. What was sent is kept in
+ * memory only: after a restart inside the headstart an alarm may repeat, which is better than no alarm.
+ */
+export function createAlarm(db: Db, api: Api, queue: ReturnType<typeof createQueue>, siteUrl: string) {
+  const sent = new Set<string>();
+  return async () => {
+    const now = Date.now();
+    const horns = await db.select().from(voyageEvents).innerJoin(voyages, eq(voyages.pda, voyageEvents.pda))
+      // The longest headstart is 10 minutes, so an older horn is history.
+      .where(and(eq(voyageEvents.type, 'horn'), gt(voyageEvents.blockTime, sql`now() - interval '20 minutes'`)));
+    for (const { voyages: voyage, voyage_events: event } of horns) {
+      if (unlockTime(voyage).getTime() + LATE_MS < now) continue;
+      const chats = await db.select({ id: follows.chatId }).from(follows).where(eq(follows.pda, voyage.pda)).union(
+        db.select({ id: sql<bigint>`${users.tgChatId}`.mapWith(users.tgChatId).as('chat_id') }).from(users).innerJoin(trades, eq(trades.wallet, users.wallet))
+          .where(and(eq(trades.pda, voyage.pda), eq(trades.status, 'confirmed'), isNotNull(users.tgChatId))));
+      const auto = (event.data as { auto?: boolean }).auto === true;
+      for (const { id } of chats) {
+        const key = `${voyage.pda}:${id}`;
+        if (sent.has(key)) continue;
+        sent.add(key);
+        // The text is made when the message leaves, so the time in it is right after a wait too.
+        queue.push(id, true, () => api.sendMessage(String(id), alarmText(voyage, auto, Date.now()), { reply_markup: alarmButtons(siteUrl, voyage.pda) }));
+      }
+    }
+  };
+}

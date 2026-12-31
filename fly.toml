@@ -1,0 +1,33 @@
+app = "lastout"
+primary_region = "fra"
+
+[deploy]
+  release_command = "npm run migrate"
+
+# Keep exactly one machine of each: the worker must not run twice, and web counts requests per IP in memory.
+[processes]
+  web = "npm start -w @lastout/web"
+  worker = "npm start -w @lastout/worker"
+
+[http_service]
+  processes = ["web"]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+  # Every open tab holds a stream.
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 800
+    hard_limit = 1000
+
+  [[http_service.checks]]
+    path = "/api/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

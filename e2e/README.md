@@ -1,0 +1,13 @@
+# e2e
+
+End-to-end scenarios of the whole app, one file per scenario.
+
+A scenario marked `test.fixme` waits for its screens. Enable it, by removing the mark, once they are merged.
+The scenarios run against a local database and recorded answers of the market and the chain: no real money moves.
+
+What the scenarios expect from the environment:
+
+- the database holds three voyages, found on the home page by name: `Steady` (active, more than an hour before unlock,
+  someone else is the captain), `Horn` (the horn has sounded, the head start is running) and `Ashore` (the head start is
+  over); the captain of the last two is the test wallet;
+- the browser has a wallet named `Test Wallet` that signs everything and counts its prompts in `window.testWallet.prompts`.

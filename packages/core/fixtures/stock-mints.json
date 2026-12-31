@@ -1,0 +1,254 @@
+{
+  "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg": {
+    "data": {
+      "parsed": {
+        "info": {
+          "decimals": 6,
+          "extensions": [
+            {
+              "extension": "metadataPointer",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "metadataAddress": "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg"
+              }
+            },
+            {
+              "extension": "permanentDelegate",
+              "state": {
+                "delegate": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a"
+              }
+            },
+            {
+              "extension": "defaultAccountState",
+              "state": {
+                "accountState": "initialized"
+              }
+            },
+            {
+              "extension": "pausableConfig",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "paused": false
+              }
+            },
+            {
+              "extension": "confidentialTransferMint",
+              "state": {
+                "auditorElgamalPubkey": null,
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "autoApproveNewAccounts": false
+              }
+            },
+            {
+              "extension": "transferHook",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "programId": null
+              }
+            },
+            {
+              "extension": "scaledUiAmountConfig",
+              "state": {
+                "authority": "5tPguepcKacsBPHrbWXr8Zo8A3osVKzLG65y697SvKTh",
+                "multiplier": "1.0079129237116689",
+                "newMultiplier": "1.0079129237116689",
+                "newMultiplierEffectiveTimestamp": 0
+              }
+            },
+            {
+              "extension": "tokenMetadata",
+              "state": {
+                "additionalMetadata": [],
+                "mint": "NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg",
+                "name": "NIKE - Backpack Securities",
+                "symbol": "NKE",
+                "updateAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "uri": "https://metadata.backpack.exchange/stocks/nke.us.json"
+              }
+            }
+          ],
+          "freezeAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+          "isInitialized": true,
+          "mintAuthority": "5tPguepcKacsBPHrbWXr8Zo8A3osVKzLG65y697SvKTh",
+          "supply": "6102564204"
+        },
+        "type": "mint"
+      },
+      "program": "spl-token-2022",
+      "space": 675
+    },
+    "executable": false,
+    "lamports": 15644560,
+    "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "rentEpoch": 18446744073709551615,
+    "space": 675
+  },
+  "GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5": {
+    "data": {
+      "parsed": {
+        "info": {
+          "decimals": 6,
+          "extensions": [
+            {
+              "extension": "metadataPointer",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "metadataAddress": "GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5"
+              }
+            },
+            {
+              "extension": "permanentDelegate",
+              "state": {
+                "delegate": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a"
+              }
+            },
+            {
+              "extension": "defaultAccountState",
+              "state": {
+                "accountState": "initialized"
+              }
+            },
+            {
+              "extension": "pausableConfig",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "paused": false
+              }
+            },
+            {
+              "extension": "confidentialTransferMint",
+              "state": {
+                "auditorElgamalPubkey": null,
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "autoApproveNewAccounts": false
+              }
+            },
+            {
+              "extension": "transferHook",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "programId": null
+              }
+            },
+            {
+              "extension": "scaledUiAmountConfig",
+              "state": {
+                "authority": "5F2gKYeRMwZQ1cvUo4NRedUY5CBs9znanVVgj98UQ5nQ",
+                "multiplier": "1.0005396975822636",
+                "newMultiplier": "1.0005396975822636",
+                "newMultiplierEffectiveTimestamp": 0
+              }
+            },
+            {
+              "extension": "tokenMetadata",
+              "state": {
+                "additionalMetadata": [],
+                "mint": "GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5",
+                "name": "Alphabet - Backpack Securities",
+                "symbol": "GOOGL",
+                "updateAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "uri": "https://trek-labs.github.io/heart-metadata/stocks/googl.us.json"
+              }
+            }
+          ],
+          "freezeAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+          "isInitialized": true,
+          "mintAuthority": "5F2gKYeRMwZQ1cvUo4NRedUY5CBs9znanVVgj98UQ5nQ",
+          "supply": "1446679141"
+        },
+        "type": "mint"
+      },
+      "program": "spl-token-2022",
+      "space": 691
+    },
+    "executable": false,
+    "lamports": 5755920,
+    "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "rentEpoch": 18446744073709551615,
+    "space": 691
+  },
+  "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8": {
+    "data": {
+      "parsed": {
+        "info": {
+          "decimals": 6,
+          "extensions": [
+            {
+              "extension": "metadataPointer",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "metadataAddress": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8"
+              }
+            },
+            {
+              "extension": "permanentDelegate",
+              "state": {
+                "delegate": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a"
+              }
+            },
+            {
+              "extension": "defaultAccountState",
+              "state": {
+                "accountState": "initialized"
+              }
+            },
+            {
+              "extension": "pausableConfig",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "paused": false
+              }
+            },
+            {
+              "extension": "confidentialTransferMint",
+              "state": {
+                "auditorElgamalPubkey": null,
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "autoApproveNewAccounts": false
+              }
+            },
+            {
+              "extension": "transferHook",
+              "state": {
+                "authority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "programId": null
+              }
+            },
+            {
+              "extension": "scaledUiAmountConfig",
+              "state": {
+                "authority": "GAe134qhHiFRKJRR78KXZjqDeMSqHREiA52a2HWfcFSA",
+                "multiplier": "1.0005320674722622",
+                "newMultiplier": "1.0005320674722622",
+                "newMultiplierEffectiveTimestamp": 0
+              }
+            },
+            {
+              "extension": "tokenMetadata",
+              "state": {
+                "additionalMetadata": [],
+                "mint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+                "name": "Apple - Backpack Securities",
+                "symbol": "AAPL",
+                "updateAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+                "uri": "https://trek-labs.github.io/heart-metadata/stocks/aapl.us.json"
+              }
+            }
+          ],
+          "freezeAuthority": "2cVYpagTt7ZGc3mmTXBa7fAznUtx5DUu6aCq8uVDaf4a",
+          "isInitialized": true,
+          "mintAuthority": "GAe134qhHiFRKJRR78KXZjqDeMSqHREiA52a2HWfcFSA",
+          "supply": "458614729"
+        },
+        "type": "mint"
+      },
+      "program": "spl-token-2022",
+      "space": 686
+    },
+    "executable": false,
+    "lamports": 15714160,
+    "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "rentEpoch": 18446744073709551615,
+    "space": 686
+  }
+}

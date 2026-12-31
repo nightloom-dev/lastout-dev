@@ -1,0 +1,14 @@
+/* The only file with colors, fonts, radii and spacing. Components use these names and never raw values. */
+@theme {
+  --color-page: #020617;
+  --color-panel: #0f172a;
+  --color-line: #334155;
+  --color-ink: #f1f5f9;
+  --color-muted: #a3b1c6;
+  --color-accent: #7dd3fc;
+  --color-on-accent: #082f49;
+  --color-ok: #86efac;
+  --color-warn: #fde047;
+  --color-danger: #fca5a5;
+  --radius-box: 8px;
+}
