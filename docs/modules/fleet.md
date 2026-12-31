@@ -1,7 +1,5 @@
 # fleet
 
-> Not in the code yet: planned for M1.
-
 Owner: naezo. Paths: `scripts/genesis.ts`, `scripts/smoke.ts`, `scripts/fleet/`.
 
 **Purpose.** Opens and prolongs the team's Genesis voyages, checks the full cycle in mainnet.
@@ -12,3 +10,5 @@ Both need `RPC_URL`, `NEXT_PUBLIC_PROGRAM_ID`, `NEXT_PUBLIC_SITE_URL` and a Sola
 
 - `npx tsx scripts/smoke.ts --key <file> --mint <address> [--usdc 10] [--yes]`
 - `npx tsx scripts/genesis.ts --key <file> [--usdc 10] [--yes] <mint>...`: run at least daily until the winners are announced.
+
+The scripts do not give the team wallet its `Genesis Captain` mark (`users.is_genesis`): set it in the database separately.
