@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Builds the Solana program and runs its tests on an in-process chain.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export PATH="$HOME/.local/share/solana-release/bin:$PATH"
+command -v cargo-build-sbf >/dev/null || scripts/install-solana
+cargo build-sbf --manifest-path programs/captain_protocol/Cargo.toml -- --locked
+cargo test --locked

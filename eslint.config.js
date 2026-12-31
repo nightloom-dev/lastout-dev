@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['node_modules/', 'dist/', '.*/', 'test-results/', 'playwright-report/'] },
+  { ignores: ['node_modules/', '**/dist/', '**/.next/', '**/next-env.d.ts', 'target/', '.*/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -4,7 +4,7 @@
 # `needs_env` — шаг без этой переменной не запускается и попадает в «не прогнано». Env шагов:
 # $LONGHAUL_BASE_SHA, $LONGHAUL_MODULE, $LONGHAUL_PATHS (пути модуля ветки воркера из OWNERS).
 # Пути, которые ветка воркера не меняет (в дополнение к базовым из scripts/lhlib.py).
-worker_protected = ["src/contracts/", ".dependency-cruiser.cjs", "eslint.config.js", "tsconfig.json", "playwright.config.ts", "vitest.config.ts", "knip.json", ".gitleaks.toml", ".gitleaksignore"]
+worker_protected = ["packages/core/", ".dependency-cruiser.cjs", "eslint.config.js", "tsconfig.json", "playwright.config.ts", "vitest.config.ts", "knip.json", ".gitleaks.toml", ".gitleaksignore"]
 
 [[step]]
 name = "build"
@@ -28,7 +28,7 @@ fast = "npx vitest run --passWithNoTests $LONGHAUL_PATHS"
 # Дубли кода (L27): новый клон в строках ветки — красный.
 [[step]]
 name = "duplicates"
-run = "npx jscpd --silent --absolute --reporters json --output .longhaul/tmp/jscpd src"
+run = "npx jscpd --silent --absolute --reporters json --output .longhaul/tmp/jscpd apps packages"
 report = ".longhaul/tmp/jscpd/jscpd-report.json"
 format = "jscpd"
 
@@ -38,6 +38,13 @@ name = "deadcode"
 run = "npx knip --reporter json --no-exit-code"
 report = "-"
 format = "knip"
+
+# Программа Solana: сборка SBF и тесты LiteSVM, только если ветка её меняла. CI ставит инструменты сам, в --fast шаг
+# пропущен, пока их нет (`scripts/install-solana`).
+[[step]]
+name = "program"
+run = """if [ -n "$LONGHAUL_BASE_SHA" ] && git diff --quiet "$LONGHAUL_BASE_SHA" -- programs Cargo.toml Cargo.lock scripts/program-check scripts/install-solana; then echo 'longhaul:skip программа не менялась'; else scripts/program-check; fi"""
+fast = """if [ -n "$LONGHAUL_BASE_SHA" ] && git diff --quiet "$LONGHAUL_BASE_SHA" -- programs Cargo.toml Cargo.lock scripts/program-check scripts/install-solana; then echo 'longhaul:skip программа не менялась'; elif [ -x "$HOME/.local/share/solana-release/bin/cargo-build-sbf" ] || command -v cargo-build-sbf >/dev/null; then scripts/program-check; else echo 'longhaul:skip нет cargo-build-sbf (scripts/install-solana) — проверит CI'; fi"""
 
 # Секреты в коммитах ветки; без gitleaks локально — «не прогнано», в CI обязателен.
 [[step]]
@@ -66,7 +73,7 @@ gates = false         # хакатон: вехи без гейтов людей,
 state_chars = 4000    # лимит STATE машины в bd
 verify = "ci"         # ci: воркер — verify --fast и push, полный verify — CI на SHA; local: CI не стартует (биллинг)
 neighbor_timeout = 4  # ч: сосед молчит дольше — вопрос уходит людям (to:human)
-contracts = ["src/contracts/"]  # правка — только с peer_approve соседа (scripts/land)
+contracts = ["packages/core/"]  # правка — только с peer_approve соседа (scripts/land)
 
 # Тяжёлое — только в CI (при verify = "ci"): хук guard отказывает Bash-командам Claude вне CI ($CI пуст), если
 # команда или тело npm-скрипта, который она запускает (`npm test`, `npm run e2e`), совпала с шаблоном из `deny`

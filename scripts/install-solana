@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Installs the pinned Solana tools (cargo build-sbf, solana) into ~/.local/share/solana-release. Linux x86_64.
+set -euo pipefail
+
+VERSION=v3.1.8
+SHA256=e951bb8127c57460bc3ebca1671952e9b164e249d713fcebe2c125f70b8791e8
+DEST="$HOME/.local/share/solana-release"
+
+[ -x "$DEST/bin/cargo-build-sbf" ] && exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -sSfL --retry 3 -o "$tmp/solana.tbz2" \
+  "https://github.com/anza-xyz/agave/releases/download/$VERSION/solana-release-x86_64-unknown-linux-gnu.tar.bz2"
+echo "$SHA256  $tmp/solana.tbz2" | sha256sum -c -
+tar -xjf "$tmp/solana.tbz2" -C "$tmp"
+mkdir -p "$(dirname "$DEST")"
+mv "$tmp/solana-release" "$DEST"
+echo "Installed. Add to PATH: $DEST/bin"
