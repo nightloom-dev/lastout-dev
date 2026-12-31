@@ -142,7 +142,8 @@ describeDb('payouts', () => {
     expect([(await read()).status, api.keys]).toEqual(['processing', [key, key]]);
   });
 
-  test('a final refusal returns the money once; an unclear one does not', async () => {
+  // `CARD_NOT_READY` is a closed card: repeated forever, it would block the next payout.
+  test.each(['CARD_NOT_FOUND', 'CARD_NOT_READY'])('the refusal %s returns the money once; an unclear one does not', async (code) => {
     const { db, api, read, send } = await setup();
     for (const refuse of [{ status: 500, code: 'INTERNAL' }, { status: 502, code: 'TOPUP_FAILED' }, { status: 429, code: 'RATE_LIMITED' }]) {
       api.refuse = refuse;
@@ -150,7 +151,7 @@ describeDb('payouts', () => {
       expect((await read()).status).toBe('created');
     }
     const before = await read();
-    api.refuse = { status: 404, code: 'CARD_NOT_FOUND' };
+    api.refuse = { status: 409, code };
     await Promise.all([sendPayout(db, api.topup, before), sendPayout(db, api.topup, before)]);
     expect((await read()).status).toBe('failed');
     expect((await db.select().from(ledger)).reduce((n, r) => n + r.amount, 0n)).toBe(0n);
