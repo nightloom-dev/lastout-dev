@@ -22,7 +22,7 @@ export function HowScreen() {
         </p>
         <p className="mt-3 text-muted">{STOCK_NOTICE}</p>
       </Panel>
-      <p><Link href="/" className="underline">Back to the voyages</Link></p>
+      <p><Link href="/" className="inline-flex min-h-11 min-w-11 items-center underline">Back to the voyages</Link></p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { shorten } from '../shared/format';
 import { Button } from '../shared/ui';
 import { SignIn, useSession } from '../shared/wallet';
+import { PhantomLink } from './phantom-link';
 
 /** Connecting asks the wallet for nothing; signing in is a separate step the user chooses. */
 export function WalletMenu() {
@@ -14,7 +15,10 @@ export function WalletMenu() {
   const label = publicKey ? `Wallet ${shorten(publicKey.toBase58())}` : 'Connect wallet';
   return (
     <div className="flex flex-col items-end gap-2">
-      <Button aria-expanded={open} disabled={connecting} onClick={() => setOpen(!open)}>{label}</Button>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <PhantomLink />
+        <Button aria-expanded={open} disabled={connecting} onClick={() => setOpen(!open)}>{label}</Button>
+      </div>
       {open && (
         <div className="flex flex-col items-end gap-2 rounded-box border border-line bg-panel p-3">
           {!publicKey && wallets.map(({ adapter }) => (
