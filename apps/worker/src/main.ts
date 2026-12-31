@@ -30,9 +30,10 @@ if (databaseUrl) {
   // Without the wallet every fee would be read as zero, so nothing is read at all.
   if (rpc && FEE_WALLET) stops.push(startTrades({ db, rpc, feeWallet: FEE_WALLET }));
   else console.warn('trades: off, RPC_URL or FEE_WALLET is not set');
-  if (TELEGRAM_BOT_TOKEN && NEXT_PUBLIC_SITE_URL) stops.push(startBot({ db, databaseUrl, token: TELEGRAM_BOT_TOKEN, siteUrl: NEXT_PUBLIC_SITE_URL }));
-  else console.warn('bot: off, TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_SITE_URL is not set');
   const live = VIBED_LIVE_KEY ? createCardsClient(VIBED_LIVE_KEY) : undefined;
+  if (TELEGRAM_BOT_TOKEN && NEXT_PUBLIC_SITE_URL) {
+    stops.push(startBot({ db, databaseUrl, token: TELEGRAM_BOT_TOKEN, siteUrl: NEXT_PUBLIC_SITE_URL, cardsApi: live }));
+  } else console.warn('bot: off, TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_SITE_URL is not set');
   const sandbox = VIBED_TEST_KEY ? createCardsClient(VIBED_TEST_KEY) : undefined;
   if (live || sandbox) stops.push(startCards({ db, live, sandbox }));
   if (live) stops.push(startPayouts({ db, topup: live.topup, databaseUrl }));
