@@ -11,3 +11,6 @@ What the scenarios expect from the environment:
   someone else is the captain), `Horn` (the horn has sounded, the head start is running) and `Ashore` (the head start is
   over); the captain of the last two is the test wallet;
 - the browser has a wallet named `Test Wallet` that signs everything and counts its prompts in `window.testWallet.prompts`.
+
+Playwright starts the fake Cards API (`cards-api.ts`) and creates the empty database `lastout_e2e` (`prepare-db.ts`) on the
+PostgreSQL server of `TEST_DATABASE_URL`, by default `localhost:5432`.
