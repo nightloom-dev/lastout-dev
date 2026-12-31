@@ -16,3 +16,7 @@ code itself is never sent: the listener reads it from the API.
 
 **Worker.** Every 30 seconds it asks about cards that are not settled, because no webhook says that a card is on. Below $100 it
 resets the sandbox, which removes the cards of all guests.
+
+**Hub.** `GET /api/cards/stream` sends the id of an own card when something happens to it, and the page reads the card again.
+Only sandbox cards take simulated money; a live card is loaded by a payout. For a local run set `VIBED_API_URL` to the fake
+server from `packages/vibed/src/cards/testing.ts`.

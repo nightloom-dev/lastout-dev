@@ -50,8 +50,11 @@ const payment = z.object({
 
 export type CardsClient = ReturnType<typeof createCardsClient>;
 
-/** `key` is `vbd_live_…` or `vbd_test_…`; every call that changes something takes an idempotency key. */
-export function createCardsClient(key: string, baseUrl = 'https://vibed.cards/api/v1') {
+/**
+ * `key` is `vbd_live_…` or `vbd_test_…`; every call that changes something takes an idempotency key. `VIBED_API_URL` points a
+ * local run at the fake server.
+ */
+export function createCardsClient(key: string, baseUrl = process.env.VIBED_API_URL || 'https://vibed.cards/api/v1') {
   async function call<T extends z.ZodType>(method: 'GET' | 'POST', path: string, answer: T, body?: object, idempotencyKey?: string): Promise<z.output<T>> {
     let res: Response;
     let json: unknown;
