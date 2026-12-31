@@ -115,8 +115,10 @@ describeDb('bot', () => {
     const { pool, out, link, addCard } = await setup();
     await link();
     await addCard();
-    await pool.query(`select pg_notify('card_otp', 'pp_1')`);
-    await vi.waitFor(() => expect(out.at(-1)).toMatchObject({ chat: '100', text: `Your payment code: ${CODE}`, protect_content: true }), 2000);
+    await vi.waitFor(async () => {
+      await pool.query(`select pg_notify('card_otp', 'pp_1')`); // repeated, because the bot may still be connecting
+      expect(out.at(-1)).toMatchObject({ chat: '100', text: `Your payment code: ${CODE}`, protect_content: true });
+    }, 3000);
   });
 });
 
