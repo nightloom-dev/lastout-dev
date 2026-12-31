@@ -1,0 +1,12 @@
+# market
+
+Owner: naezo. Paths: `packages/vibed/src/terminal/`, `apps/web/src/market/`, `/api/market`, `/api/trade`, `/api/rpc`,
+`/api/voyages` (reads).
+
+**Purpose.** The only door to the Terminal API and the RPC node. Keeps the keys on the server, caches, limits by IP.
+
+**Public API.** The routes above and the `terminal` client (`tokens`, `search`, `token`, `candles`, `trades`, `quote`, `build`,
+`submit`), which capacity also uses.
+
+**Rules.** The transaction from `/build` is passed on byte for byte. A `buy` for a voyage is refused with `BOARDING_CLOSED` when
+the phase is not `active` or boarding is closed; a `sell` is never refused by us. On 429 the last data is served with its age.

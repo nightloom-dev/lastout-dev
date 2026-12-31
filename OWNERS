@@ -1,6 +1,17 @@
 # Who owns which module. Filled in during M0, changed only by people.
 # Format: <module> <machine> <path> [<path>...]   (a directory ends with /)
 # A worker branch <module>/<id> may change only paths of its own machine and shared ones (not listed here).
-#
-# api   naezo  src/modules/api/ tests/api/
-# web   artem  src/modules/web/ tests/web/
+# naezo is half A (the voyage), artem is half B (the crew and the money).
+
+program   naezo  programs/captain_protocol/
+market    naezo  packages/vibed/src/terminal/ apps/web/src/market/ apps/web/app/api/market/ apps/web/app/api/trade/ apps/web/app/api/rpc/ apps/web/app/api/voyages/route.ts apps/web/app/api/voyages/[pda]/
+voyage    naezo  apps/web/src/voyage/ apps/web/app/(trade)/
+capacity  naezo  apps/worker/src/capacity/
+fleet     naezo  scripts/genesis.ts scripts/smoke.ts scripts/fleet/
+
+account   artem  apps/web/src/account/ apps/web/app/(crew)/captains/ apps/web/app/(crew)/c/ apps/web/app/api/auth/ apps/web/app/api/captains/ apps/web/app/api/me/route.ts apps/web/app/api/stats/
+listener  artem  apps/worker/src/listener/ apps/web/src/stream/ apps/web/app/api/stream/ apps/web/app/api/voyages/sync/
+ledger    artem  apps/worker/src/trades/ apps/web/src/ledger/ apps/web/app/(crew)/me/ apps/web/app/api/me/earnings/ apps/web/app/api/me/payout/
+cards     artem  packages/vibed/src/cards/ apps/worker/src/cards/ apps/web/src/cards/ apps/web/app/(crew)/cards/ apps/web/app/api/cards/ apps/web/app/api/webhooks/
+bot       artem  apps/worker/src/bot/ apps/web/src/telegram/ apps/web/app/api/telegram/
+scanner   artem  apps/web/src/scanner/ apps/web/app/(crew)/scan/ apps/web/app/api/scan/
