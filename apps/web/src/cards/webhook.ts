@@ -36,7 +36,10 @@ async function handle(tx: Tx, { type, cardId, status, amount }: CardWebhook) {
     await tx.update(cards).set({ status: 'failed', activationPending: false }).where(eq(cards.id, cardId));
     await returnCardPayouts(tx, cardId);
   }
-  if (type === 'topup.completed' || type === 'topup.failed') await settleTopup(tx, { cardId, amount, ok: type === 'topup.completed' });
+  if (type === 'topup.completed' || type === 'topup.failed') {
+    // The error rolls the event back, and Vibed sends it again in a minute.
+    if (!await settleTopup(tx, { cardId, amount, ok: type === 'topup.completed' })) throw new ApiError(503, 'PAYOUT_NOT_SENT', 'Send this event again later.');
+  }
   // Only the id travels: whoever listens reads the rest from the API for the owner of the card.
   if (type === 'card.otp') await tx.execute(sql`select pg_notify('card_otp', ${cardId})`);
   await tx.execute(sql`select pg_notify('card', ${cardId})`);
