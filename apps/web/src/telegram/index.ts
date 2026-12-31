@@ -12,7 +12,7 @@ export async function createLink(req: Request) {
   const wallet = requireWallet(req);
   limit(req, 'telegram-link', 10);
   const bot = process.env.TELEGRAM_BOT_NAME;
-  if (!bot) throw new ApiError(503, 'BOT_OFF', 'The Telegram bot is not running yet.');
+  if (!bot) throw new ApiError(503, 'BOT_OFF', 'The Telegram bot is not running yet. Until then keep the page of your voyage open: the horn appears there at once.');
   const nonce = randomBytes(24).toString('base64url');
   await getDb().insert(authNonces).values({ nonce, wallet, purpose: 'telegram', expiresAt: new Date(Date.now() + TTL_MS) });
   return Response.json({ url: `https://t.me/${bot}?start=${nonce}` }, { headers: { 'cache-control': 'no-store' } });

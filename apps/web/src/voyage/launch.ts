@@ -7,7 +7,7 @@ import { sendSigned, transaction, voyagePda } from './captain';
 import { readMint, rpc, tokens } from './chain';
 import { fromBase64, toBase64 } from './trade';
 
-const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+export const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 /** Network fees and the rent of the accounts: the captain's token account, the voyage and its vault. */
 export const LAUNCH_LAMPORTS = 10_000_000n;
 /** After the purchase only the voyage and the vault are left to pay for. */

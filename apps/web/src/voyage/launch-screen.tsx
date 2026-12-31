@@ -47,7 +47,7 @@ function TokenPicker({ list, onPick }: { list: MarketToken[]; onPick: (token: Ma
         <ul id="launch-tokens" role="listbox" aria-label="Tokens" className="rounded-box border border-line">
           {found.map((t) => (
             <li
-              key={t.mint} role="option" aria-selected={false} tabIndex={0} className="cursor-pointer px-3 py-1 hover:text-accent"
+              key={t.mint} role="option" aria-selected={false} tabIndex={0} className="flex cursor-pointer items-center px-3 hover:text-accent"
               onClick={() => pick(t)} onKeyDown={(e) => { if (e.key === 'Enter') pick(t); }}
             >
               {t.symbol}{t.stock && ' · stock'}

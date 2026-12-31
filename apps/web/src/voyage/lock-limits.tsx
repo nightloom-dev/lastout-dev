@@ -1,3 +1,6 @@
+import type { VoyageView } from '@lastout/core';
+import type { MarketToken } from '../shared/market';
+
 /** What the lock does not protect from. It stands next to every lock we show. */
 export function LockLimits() {
   return (
@@ -9,5 +12,8 @@ export function LockLimits() {
     </ul>
   );
 }
+
+/** The voyage knows a listed stock by itself, so the notice stays when the market does not answer. */
+export const isStock = (mode: VoyageView['mode'] | undefined, token: MarketToken | undefined) => mode === 'conviction' || token?.stock === true;
 
 export const STOCK_NOTICE = 'Tokenized stocks are not available to US residents and may not give shareholder rights.';

@@ -1,6 +1,7 @@
 'use client';
 
 import { MIN_PAYOUT } from '@lastout/core';
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../shared/api';
 import { shorten, usd } from '../shared/format';
@@ -21,7 +22,12 @@ export function MeScreen() {
         <h1 className="text-2xl font-semibold">My earnings</h1>
         {me && <button type="button" className="text-muted underline" onClick={() => void signOut()}>Sign out {shorten(me.wallet)}</button>}
       </div>
-      {me === undefined ? <p role="status">Loading…</p> : me ? <Earnings /> : <SignIn />}
+      {me === undefined ? <p role="status">Loading…</p> : me ? <Earnings /> : (
+        <>
+          <p>Connect the wallet you launch voyages with to see your share of the trading fees and to take it to a virtual card.</p>
+          <SignIn />
+        </>
+      )}
     </div>
   );
 }
@@ -60,7 +66,7 @@ function Earnings() {
                 first={<a className="underline" href={`https://solscan.io/tx/${s.signature}`} target="_blank" rel="noreferrer">{shorten(s.signature)}</a>} />
             ))}
           </ul>
-        ) : <p className="text-muted">Nothing yet. You earn when passengers of your voyage trade.</p>}
+        ) : <p className="text-muted">Nothing yet. You earn when passengers of your voyage trade. <Link className="underline" href="/launch">Launch a voyage</Link></p>}
       </Panel>
       {data.payouts.length > 0 && (
         <Panel title="Payouts">

@@ -9,8 +9,12 @@ import { readSignedCookie, sessionWallet, signedCookie } from '../shared/session
 export type Card = typeof cards.$inferSelect;
 const GUEST_COOKIE = 'lastout_guest';
 
+const keyOf = (mode: Card['mode']) => (mode === 'live' ? process.env.VIBED_LIVE_KEY : process.env.VIBED_TEST_KEY);
+/** Whether cards of each kind can be issued at all: without a key every order would fail. */
+export const openModes = () => ({ live: Boolean(keyOf('live')), sandbox: Boolean(keyOf('sandbox')) });
+
 export function clientFor(mode: Card['mode']): CardsClient {
-  const key = mode === 'live' ? process.env.VIBED_LIVE_KEY : process.env.VIBED_TEST_KEY;
+  const key = keyOf(mode);
   if (!key) throw new ApiError(503, 'CARDS_OFF', mode === 'live' ? 'Live cards are not open yet.' : 'The sandbox is not open yet.');
   return createCardsClient(key);
 }

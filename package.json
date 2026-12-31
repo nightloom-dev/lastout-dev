@@ -14,10 +14,13 @@
     "test": "vitest run --passWithNoTests",
     "test:program": "cargo test --locked",
     "e2e": "playwright test",
-    "migrate": "npm run db:migrate -w @lastout/core"
+    "migrate": "npm run db:migrate -w @lastout/core",
+    "genesis": "tsx scripts/genesis.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@lastout/core": "*",
     "@playwright/test": "^1.66.1",
     "@solana/web3.js": "1.99.0",
     "@types/node": "^26.6.12",
@@ -28,6 +31,7 @@
     "jscpd": "^5.5.0",
     "knip": "^6.59.0",
     "pg": "^8.23.1",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"

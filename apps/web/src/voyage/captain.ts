@@ -76,16 +76,19 @@ export async function sendSigned(signed: VersionedTransaction): Promise<void> {
     // What was confirmed a moment ago is not finalized yet: a check against the finalized state would not see it.
     toBase64(signed.serialize()), { encoding: 'base64', preflightCommitment: 'confirmed' },
   ]);
+  await confirmed(signature);
+  // The listener finds the event anyway; this only spares the wait for it.
+  await api('/api/voyages/sync', 'POST', { signature }).catch(() => {});
+}
+
+/** Waits until the chain confirms a sent transaction; throws if it refuses it or does not show it in time. */
+export async function confirmed(signature: string): Promise<void> {
   for (let attempt = 0; attempt < STATUS_TRIES; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, STATUS_MS));
     // A status that cannot be read now is asked again: the transaction is already sent.
     const status = await rpc<{ value: (Status | null)[] }>('getSignatureStatuses', [[signature]]).then((s) => s.value[0], () => null);
     if (status?.err) throw new Error('The chain refused the transaction.');
-    if (status && status.confirmationStatus !== 'processed') {
-      // The listener finds the event anyway; this only spares the wait for it.
-      await api('/api/voyages/sync', 'POST', { signature }).catch(() => {});
-      return;
-    }
+    if (status && status.confirmationStatus !== 'processed') return;
   }
   throw new Error('The transaction is not confirmed. Check the wallet before trying again.');
 }

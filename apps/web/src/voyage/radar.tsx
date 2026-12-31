@@ -9,12 +9,12 @@ export function Radar({ tokens }: { tokens: MarketToken[] }) {
     <>
       <ul className="flex flex-col gap-2">
         {shown.map((t) => (
-          <li key={t.mint} className="flex flex-wrap items-baseline justify-between gap-2">
+          <li key={t.mint} className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">{t.symbol}{t.stock && <span className="text-muted"> · Stock</span>}</span>
             {typeof t.change24h === 'number' && (
               <span className={t.change24h < 0 ? 'text-danger' : 'text-ok'}>{change(t.change24h)}</span>
             )}
-            <Link href={`/launch?mint=${encodeURIComponent(t.mint)}`} className="text-sm underline" aria-label={`Launch ${t.symbol}`}>Launch</Link>
+            <Link href={`/launch?mint=${encodeURIComponent(t.mint)}`} className="inline-flex min-h-11 min-w-11 items-center text-sm underline" aria-label={`Launch ${t.symbol}`}>Launch</Link>
           </li>
         ))}
       </ul>
