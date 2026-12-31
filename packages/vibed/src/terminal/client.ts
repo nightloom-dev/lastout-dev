@@ -10,6 +10,8 @@ const TIMEOUT_MS = 10_000;
 /** `/submit` answers only after the transaction is confirmed. */
 const SUBMIT_TIMEOUT_MS = 60_000;
 
+const errorCode = z.object({ error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/) }) });
+
 const num = z.number().nullish();
 const token = z.object({
   mint: z.string(), symbol: z.string(), name: z.string().nullish(), logo: z.string().nullish(), decimals: num, price: num,
@@ -55,8 +57,8 @@ export function createTerminalClient(key = process.env.VIBED_TERMINAL_KEY, baseU
       throw new VibedError(0, 'NO_ANSWER');
     }
     if (!res.ok) {
-      const error = z.object({ error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/) }) }).safeParse(json);
-      throw new VibedError(res.status, error.data?.error.code ?? 'UNKNOWN', Number(res.headers.get('retry-after')) || undefined);
+      const wait = Number(res.headers.get('retry-after')) || undefined;
+      throw new VibedError(res.status, errorCode.safeParse(json).data?.error.code ?? 'UNKNOWN', wait);
     }
     const parsed = answer.safeParse(json);
     if (!parsed.success) throw new VibedError(0, 'BAD_ANSWER');
