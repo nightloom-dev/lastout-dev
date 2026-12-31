@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { getDb, type Db } from '../shared/db';
 import { readBody } from '../shared/http';
 import { requireWallet } from '../shared/session';
+import type { EarningsView } from './view';
 
 const CENT = 10_000n;
 type Card = Pick<typeof cards.$inferSelect, 'type' | 'activationPending'>;
@@ -32,10 +33,10 @@ export async function earnings(req: Request) {
   ]);
   return Response.json({
     balance: String(balance),
-    shares: shares.map((s) => ({ ...s, amount: String(s.amount), fee: String(s.fee) })),
-    payouts: sent.map((p) => ({ id: p.id, amount: String(p.amount), status: p.status, at: p.createdAt })),
+    shares: shares.map((s) => ({ ...s, amount: String(s.amount), fee: String(s.fee), at: s.at!.toISOString() })),
+    payouts: sent.map((p) => ({ id: p.id, amount: String(p.amount), status: p.status, at: p.createdAt.toISOString() })),
     cards: mine.map((c) => ({ id: c.id, type: c.type, last4: c.last4, minimum: String(minimum(c)) })),
-  }, { headers: { 'cache-control': 'no-store' } });
+  } satisfies EarningsView, { headers: { 'cache-control': 'no-store' } });
 }
 
 /** Pays out the whole balance. Only the debit happens here; the worker sends the money and repeats it until it is clear. */
