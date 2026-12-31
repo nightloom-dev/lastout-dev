@@ -1,8 +1,30 @@
+import * as schema from '@lastout/core/db';
+import { Connection, PublicKey } from '@solana/web3.js';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
 import { startHealthServer } from './health.ts';
+import { startListener } from './listener';
 
 // Each loop of the worker is started here by one line; a loop never throws out of its own interval.
 const server = startHealthServer(Number(process.env.WORKER_PORT) || 8081);
 
+const { DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, NEXT_PUBLIC_PROGRAM_ID } = process.env;
+const stops: (() => Promise<void>)[] = [];
+
+if (databaseUrl) {
+  const pool = new pg.Pool({ connectionString: databaseUrl });
+  // Without a listener a dropped idle connection would stop the process.
+  pool.on('error', (e) => console.error('db: idle connection lost', e.name));
+  const db = drizzle(pool, { schema });
+  if (RPC_URL && NEXT_PUBLIC_PROGRAM_ID) {
+    const rpc = new Connection(RPC_URL, { commitment: 'confirmed', wsEndpoint: RPC_WS_URL });
+    stops.push(startListener({ db, rpc, programId: new PublicKey(NEXT_PUBLIC_PROGRAM_ID), databaseUrl }));
+  } else console.warn('listener: off, RPC_URL or NEXT_PUBLIC_PROGRAM_ID is not set');
+} else console.warn('worker: DATABASE_URL is not set, only the health check runs');
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => server.close(() => process.exit(0)));
+  process.once(signal, async () => {
+    await Promise.allSettled(stops.map((stop) => stop()));
+    server.close(() => process.exit(0));
+  });
 }
