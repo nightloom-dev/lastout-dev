@@ -52,6 +52,19 @@ export async function fakeChain(programId: PublicKey, pda: PublicKey) {
         } },
       } });
     },
+    /** Confirms a trade: `wallet` signed it, and these balances of tokens changed. */
+    trade(signature: string, wallet: PublicKey, moves: { owner: string; mint: string; before: string; after: string; decimals: number }[]) {
+      const side = (key: 'before' | 'after') => moves.map((m, accountIndex) => (
+        { accountIndex, owner: m.owner, mint: m.mint, uiTokenAmount: { amount: m[key], decimals: m.decimals, uiAmount: null } }));
+      sent.push({ signature, result: {
+        slot: 1, blockTime: Math.floor(Date.now() / 1000), version: 'legacy',
+        meta: { err: null, fee: 5000, preBalances: [], postBalances: [], innerInstructions: [], preTokenBalances: side('before'), postTokenBalances: side('after') },
+        transaction: { signatures: [signature], message: {
+          accountKeys: [wallet.toBase58()], header: { numRequiredSignatures: 1, numReadonlySignedAccounts: 0, numReadonlyUnsignedAccounts: 0 },
+          instructions: [], recentBlockhash: pda.toBase58(),
+        } },
+      } });
+    },
     close: () => new Promise((done) => { server.close(done); server.closeAllConnections(); }),
   };
 }
