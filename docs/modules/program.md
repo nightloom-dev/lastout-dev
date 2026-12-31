@@ -12,3 +12,7 @@ build instructions and addresses with `packages/core/src/program.ts`.
 
 **Rules.** No admin instruction, config or fee. All transfers are `transfer_checked`. `withdraw` creates the captain's token
 account if it is missing: a simulation must end with `PassengersAboard`, not with an Anchor account error.
+
+**Check of the deployed program.** `programs/captain_protocol/verify-build [<program address> [<rpc url>]]` builds the committed
+code reproducibly (Docker, Rust) and compares its hash with the deployed one: exit code 0 is a match, 1 a difference, anything
+else means that the check could not be made.
