@@ -4,11 +4,12 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { startHealthServer } from './health.ts';
 import { startListener } from './listener';
+import { startTrades } from './trades';
 
 // Each loop of the worker is started here by one line; a loop never throws out of its own interval.
 const server = startHealthServer(Number(process.env.WORKER_PORT) || 8081);
 
-const { DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, NEXT_PUBLIC_PROGRAM_ID } = process.env;
+const { DATABASE_URL: databaseUrl, RPC_URL, RPC_WS_URL, FEE_WALLET, NEXT_PUBLIC_PROGRAM_ID } = process.env;
 const stops: (() => Promise<void>)[] = [];
 
 if (databaseUrl) {
@@ -16,10 +17,13 @@ if (databaseUrl) {
   // Without a listener a dropped idle connection would stop the process.
   pool.on('error', (e) => console.error('db: idle connection lost', e.name));
   const db = drizzle(pool, { schema });
-  if (RPC_URL && NEXT_PUBLIC_PROGRAM_ID) {
-    const rpc = new Connection(RPC_URL, { commitment: 'confirmed', wsEndpoint: RPC_WS_URL });
+  const rpc = RPC_URL ? new Connection(RPC_URL, { commitment: 'confirmed', wsEndpoint: RPC_WS_URL }) : null;
+  if (rpc && NEXT_PUBLIC_PROGRAM_ID) {
     stops.push(startListener({ db, rpc, programId: new PublicKey(NEXT_PUBLIC_PROGRAM_ID), databaseUrl }));
   } else console.warn('listener: off, RPC_URL or NEXT_PUBLIC_PROGRAM_ID is not set');
+  // Without the wallet every fee would be read as zero, so nothing is read at all.
+  if (rpc && FEE_WALLET) stops.push(startTrades({ db, rpc, feeWallet: FEE_WALLET }));
+  else console.warn('trades: off, RPC_URL or FEE_WALLET is not set');
 } else console.warn('worker: DATABASE_URL is not set, only the health check runs');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
