@@ -89,7 +89,14 @@ const sign = vi.fn(async (transactions: VersionedTransaction[]) => {
 const captain: Captain = { programId, wallet: wallet.publicKey, sign };
 const run = (over: Partial<typeof terms> = {}) => launch(captain, { ...terms, ...over }, () => {});
 
+/** Lets the launch wait for the status of the lock without waiting for real. */
+async function confirmed<T>(work: Promise<T>): Promise<T> {
+  await vi.advanceTimersByTimeAsync(2_000);
+  return work;
+}
+
 beforeEach(() => {
+  vi.useFakeTimers();
   chain = { sol: 50_000_000, usdc: 100_000_000n, held: 0n, multiplier: '1', mintAuthority: 0, voyage: false, cut: false };
   sent = [];
   bodies = {};
@@ -102,7 +109,10 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', server);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('a launch', () => {
   it('signs the untouched purchase and the lock of the least amount in one prompt', async () => {
@@ -111,7 +121,7 @@ describe('a launch', () => {
       given = transactions.map((t) => base64(t.serialize()));
       return transactions;
     });
-    const pda = await run();
+    const pda = await confirmed(run());
 
     expect(sign).toHaveBeenCalledTimes(1);
     expect(given).toHaveLength(2);
@@ -142,7 +152,7 @@ describe('a launch', () => {
 
     chain.cut = false;
     sent = [];
-    await lockPosition(captain, pending);
+    await confirmed(lockPosition(captain, pending));
     expect(sent).toEqual(['lock', '/api/voyages/sync']);
     expect(loadPending(wallet.publicKey)).toBeNull();
   });
@@ -186,7 +196,7 @@ describe('a launch', () => {
     });
     await expect(run()).rejects.toThrow('No connection.');
     sent = [];
-    await lockPosition(captain, loadPending(wallet.publicKey)!);
+    await confirmed(lockPosition(captain, loadPending(wallet.publicKey)!));
     expect(sent).toEqual(['lock', '/api/voyages/sync']);
   });
 
@@ -216,7 +226,7 @@ describe('a launch', () => {
     expect(sent).toEqual([]);
     expect(sign).not.toHaveBeenCalled();
     // A listed stock is accepted with the powers of its issuer.
-    await run({ mint: STOCK_MINTS.AAPL });
+    await confirmed(run({ mint: STOCK_MINTS.AAPL }));
   });
 
   it('sends nothing when the wallet refuses, and remembers no purchase', async () => {
