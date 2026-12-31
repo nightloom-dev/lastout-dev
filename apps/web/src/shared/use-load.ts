@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { ErrorBody } from '@lastout/core';
+import { api } from './api';
 
 export interface Load<T> {
   data?: T;
@@ -19,11 +19,8 @@ const STALE_AFTER_SECS = 15;
 
 /** Like `api`, but also reads the `Age` header, which says how old the data of a successful answer is. */
 export async function readAged(path: string): Promise<{ json: unknown; loadedAt: number; stale: boolean }> {
-  const res = await fetch(path).catch(() => null);
-  if (!res) throw new Error('No connection. Try again.');
-  const json: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error((json as ErrorBody | null)?.error.message ?? 'Something went wrong. Try again.');
-  const ageSecs = Number(res.headers.get('age') ?? 0) || 0;
+  let ageSecs = 0;
+  const json = await api<unknown>(path, 'GET', undefined, (res) => { ageSecs = Number(res.headers.get('age')) || 0; });
   return { json, loadedAt: Date.now() - ageSecs * 1000, stale: ageSecs > STALE_AFTER_SECS };
 }
 
