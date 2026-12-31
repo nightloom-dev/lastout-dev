@@ -5,10 +5,20 @@
   "exports": {
     ".": "./src/index.ts",
     "./db": "./src/schema.ts",
-    "./fixtures/*": "./fixtures/*"
+    "./fixtures/*": "./fixtures/*",
+    "./program": "./src/program.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@solana/web3.js": "1.99.0"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "pg": "^8.23.1"
   }
 }

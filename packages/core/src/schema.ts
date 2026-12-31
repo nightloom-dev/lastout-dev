@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
+  bigint, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 
 // Money: bigint in micro-USDC. Tokens: base units in numeric(20,0), a string in TypeScript.
@@ -102,7 +102,11 @@ export const ledger = pgTable('ledger', {
   kind: ledgerKind().notNull(),
   /** The trade signature for `fee_share`, the payout id for the other kinds. */
   ref: text().notNull(),
-}, (t) => [unique('ledger_kind_ref').on(t.kind, t.ref), index('ledger_wallet').on(t.wallet)]);
+}, (t) => [
+  unique('ledger_kind_ref').on(t.kind, t.ref),
+  index('ledger_wallet').on(t.wallet),
+  check('ledger_sign', sql`(${t.kind} = 'payout') = (${t.amount} < 0)`),
+]);
 
 export const payouts = pgTable('payouts', {
   /** Random, not a counter: it is the idempotency key at Vibed and must not repeat after a database reset. */
