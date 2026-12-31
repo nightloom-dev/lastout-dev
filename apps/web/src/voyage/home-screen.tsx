@@ -2,10 +2,10 @@
 
 import { APP_NAME, type VoyageListOutput } from '@lastout/core';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { Block } from '../shared/block';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
 import { useLoad } from '../shared/use-load';
+import { useChainNow } from './live';
 import { Radar } from './radar';
 import { FeaturedVoyage, ShipList } from './ships';
 import { useFeed } from './use-feed';
@@ -16,16 +16,6 @@ const parseVoyages = (json: unknown) => {
   const list = json as VoyageListOutput;
   return { voyages: list.voyages, skew: Date.parse(list.chainTime) - Date.now() };
 };
-
-/** The time of the chain, ticking every second. */
-function useChainNow(skew: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return now + skew;
-}
 
 const NoShips = () => (
   <p>
