@@ -1,8 +1,9 @@
 import { STAKE, STOCK_MINTS, USDC_MINT, type BuildOutput } from '@lastout/core';
 import { openVoyage, tokenAddress, voyageAddress, type VoyageRef } from '@lastout/core/program';
-import { PublicKey, TransactionMessage, VersionedTransaction, type TransactionInstruction } from '@solana/web3.js';
+import { PublicKey, VersionedTransaction, type TransactionInstruction } from '@solana/web3.js';
 import { api } from '../shared/api';
 import { usd } from '../shared/format';
+import { sendSigned, transaction, voyagePda } from './captain';
 import { readMint, rpc, tokens } from './chain';
 import { fromBase64, toBase64 } from './trade';
 
@@ -11,8 +12,6 @@ const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA
 export const LAUNCH_LAMPORTS = 10_000_000n;
 /** After the purchase only the voyage and the vault are left to pay for. */
 const LOCK_LAMPORTS = 5_000_000n;
-const CONFIRM_TRIES = 30;
-const CONFIRM_EVERY_MS = 2_000;
 
 export interface Terms { mint: string; usdc: bigint; headstartSecs: number; maxDurationSecs: number }
 export interface Captain {
@@ -81,8 +80,7 @@ function requireSol(wallet: Account | null | undefined, lamports: bigint) {
 
 async function compile(payer: PublicKey, instruction: TransactionInstruction): Promise<VersionedTransaction> {
   const { value } = await rpc<{ value: { blockhash: string } }>('getLatestBlockhash', [{ commitment: 'confirmed' }]);
-  const message = new TransactionMessage({ payerKey: payer, recentBlockhash: value.blockhash, instructions: [instruction] });
-  return new VersionedTransaction(message.compileToV0Message());
+  return transaction(instruction, payer, value.blockhash);
 }
 
 const voyageRef = ({ programId, wallet }: Captain, p: Pending): VoyageRef => ({
@@ -92,7 +90,6 @@ const voyageRef = ({ programId, wallet }: Captain, p: Pending): VoyageRef => ({
   tokenProgram: new PublicKey(p.tokenProgram),
   voyageId: BigInt(p.voyageId),
 });
-const pdaOf = (v: VoyageRef) => voyageAddress(v.programId, v.captain, v.mint, v.voyageId);
 const lockInstruction = (v: VoyageRef, p: Pending) =>
   openVoyage(v, { amount: BigInt(p.amount), headstartSecs: p.headstartSecs, maxDurationSecs: p.maxDurationSecs });
 
@@ -104,25 +101,11 @@ async function sign(captain: Captain, transactions: VersionedTransaction[]) {
   }
 }
 
-/** Sends the signed lock, waits for the network and tells our server. Returns the address of the voyage. */
+/** Sends the signed lock and forgets the purchase once it is confirmed. Returns the address of the voyage. */
 async function sendLock(captain: Captain, pending: Pending, lock: VersionedTransaction): Promise<string> {
-  const signature = await rpc<string>('sendTransaction', [
-    // The purchase is only confirmed by now: a check against the finalized state would not see the tokens yet.
-    toBase64(lock.serialize()), { encoding: 'base64', preflightCommitment: 'confirmed' },
-  ]);
-  for (let attempt = 0; attempt < CONFIRM_TRIES; attempt++) {
-    const { value } = await rpc<{ value: ({ err: unknown; confirmationStatus: string } | null)[] }>('getSignatureStatuses', [[signature]]);
-    const status = value[0];
-    if (status?.err) throw new Error('The network rejected the lock.');
-    if (status && status.confirmationStatus !== 'processed') {
-      dropPending(captain.wallet);
-      // Only a shortcut: the listener finds the transaction on the chain by itself.
-      await api('/api/voyages/sync', 'POST', { signature }).catch(() => {});
-      return pdaOf(voyageRef(captain, pending)).toBase58();
-    }
-    await new Promise((resolve) => setTimeout(resolve, CONFIRM_EVERY_MS));
-  }
-  throw new Error('The network has not confirmed the lock yet. Try again.');
+  await sendSigned(lock);
+  dropPending(captain.wallet);
+  return voyagePda(voyageRef(captain, pending));
 }
 
 /** Buys the token and locks it: one prompt of the wallet for both transactions. */
@@ -174,12 +157,12 @@ export async function launch(captain: Captain, terms: Terms, onSign: (atLeast: s
 /** Locks what an interrupted launch has bought, with a signature of its own. It never buys. */
 export async function lockPosition(captain: Captain, pending: Pending): Promise<string> {
   const v = voyageRef(captain, pending);
-  const pda = pdaOf(v);
-  const [voyage, token, owner] = await accounts(pda, tokenAddress(v.captain, v.mint, v.tokenProgram), v.captain);
+  const pda = voyagePda(v);
+  const [voyage, token, owner] = await accounts(new PublicKey(pda), tokenAddress(v.captain, v.mint, v.tokenProgram), v.captain);
   if (voyage) {
     // The lock had landed, only its confirmation was lost.
     dropPending(captain.wallet);
-    return pda.toBase58();
+    return pda;
   }
   if (held(token) < BigInt(pending.before) + BigInt(pending.amount)) {
     throw new NotBought('The purchased tokens are not in your wallet. If the purchase is still on its way, try again in a minute.');
