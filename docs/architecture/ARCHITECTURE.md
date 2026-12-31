@@ -6,18 +6,19 @@
 
 npm workspaces, TypeScript, Node 24. Next.js 16 and React 19 (`apps/web`), a long-living Node process (`apps/worker`, run by
 `tsx`), PostgreSQL with Drizzle, an Anchor 1.0.2 program tested with LiteSVM. Pinned on purpose: `@solana/web3.js` 1.99.0
-and `@anchor-lang/core` 1.0.2 (ADR-0003). Hosting: Fly.io, one image, processes `web` and `worker`.
+(ADR-0003). `@anchor-lang/core` 1.0.2 is allowed by the same ADR but not installed: `packages/core/src/program.ts` builds the
+instructions from the IDL by hand. Hosting: Fly.io, one image, processes `web` and `worker`.
 
 ## Layout
 
 | Path | What | Who |
 | --- | --- | --- |
 | `programs/captain_protocol/` | the on-chain program and its LiteSVM tests | naezo |
-| `packages/core/` | **the contract**: DB schema, types, zod schemas, IDL, constants, `voyagePhase`, fixtures | both, by consent |
+| `packages/core/` | **the contract**: DB schema, types, zod schemas, IDL, instruction builders (`program.ts`), constants, `voyagePhase`, `LISTEN` helper, fixtures, a DB per test (`testing.ts`) | both, by consent |
 | `packages/vibed/src/{terminal,cards}/` | HTTP clients of Vibed, used by web and worker | naezo / artem |
 | `apps/web/app/` | routes only: a page or a handler calls its module in `apps/web/src/` | by `OWNERS` |
 | `apps/web/src/<module>/` | logic and components of a web module | by `OWNERS` |
-| `apps/web/src/shared/` | layout, UI primitives, DB pool, session, error responses | shared |
+| `apps/web/src/shared/` | layout, UI primitives, DB pool, session, wallet session and proof, rate limit, counters, `use-load`, error responses; `payouts.ts`, where ledger and cards meet | shared |
 | `apps/worker/src/<module>/` | worker loops; `apps/worker/src/main.ts` starts them | by `OWNERS` |
 
 ## Modules
@@ -40,7 +41,19 @@ and `@anchor-lang/core` 1.0.2 (ADR-0003). Hosting: Fly.io, one image, processes 
 
 Modules know each other only through `packages/core` and the database: a module never imports another one (INV-6). The rules
 of the contract — tables, routes, events, who writes what — are in `contracts/README.md`. `web` and `worker` never call each
-other: the only link is PostgreSQL (`NOTIFY voyage, '<pda>'`).
+other: the only link is PostgreSQL. A `NOTIFY` carries an id, the receiver reads the row:
+
+| Channel | Payload | From → to |
+| --- | --- | --- |
+| `voyage` | voyage PDA | worker → web (SSE), bot |
+| `sync` | transaction signature | web → listener |
+| `payout` | payout id | web → ledger, both → web (SSE) |
+| `card` | card id | card webhook → web (cards stream) |
+| `card_otp` | card id | card webhook → bot |
+
+## Not in the code yet
+
+Designed but not merged: `fleet` (M1) and `capacity` (M2).
 
 ## Data flows
 

@@ -1,5 +1,7 @@
 # capacity
 
+> Not in the code yet: planned for M2.
+
 Owner: naezo. Path: `apps/worker/src/capacity/`.
 
 **Purpose.** Every 30 seconds estimates how far the price falls if the whole ship leaves, and closes boarding above 5%.
