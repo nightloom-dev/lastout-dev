@@ -13,3 +13,7 @@ the phase is not `active` or boarding is closed; a `sell` is never refused by us
 
 **Proxy.** Token pictures are served by `GET /api/market/:mint/logo`: the `logo` of a token in our answers points there.
 Every data answer has an `Age` header in seconds. Errors of the clients are `VibedError` of `packages/vibed/src/cards`.
+
+**Trades.** `/api/trade/build` notes who builds what in `trade_intents`; `/api/trade/submit` sends only a transaction noted
+for that wallet and writes a `pending` trade, whose amounts are read from the chain later. One address gets 60 calls a minute
+over the three routes.
