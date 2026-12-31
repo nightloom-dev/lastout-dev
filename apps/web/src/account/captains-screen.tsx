@@ -69,7 +69,15 @@ const PHASE: Record<VoyageLog['phase'], string> = { active: 'Boarding', horn: 'H
 export function CaptainScreen({ handle }: { handle: string }) {
   const load = useLoad(`/api/captains/${encodeURIComponent(handle)}`, parseProfile, null);
   const c = load.data;
-  if (!c) return <Wait load={load} />;
+  if (!c) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <h1 className="text-2xl font-semibold">Captain</h1>
+        <Wait load={load} />
+        <Link className="underline" href="/captains">All captains</Link>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h1 className="text-2xl font-semibold">{nameOf(c)}</h1><Badges c={c} /></div>
