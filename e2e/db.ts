@@ -21,6 +21,3 @@ export function ownDatabase(suffix: string): string {
   execFileSync('npx', ['tsx', 'e2e/prepare-db.ts'], { env: { ...process.env, DATABASE_URL: url.href } });
   return url.href;
 }
-
-/** The address of the voyage that is open in the tab. */
-export const pdaOf = (url: string) => new URL(url).pathname.split('/').at(-1)!;

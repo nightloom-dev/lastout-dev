@@ -1,19 +1,21 @@
 import { USDC_MINT } from '@lastout/core';
 import { ledger, trades, voyages } from '@lastout/core/db';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { Keypair, type Connection } from '@solana/web3.js';
 import { eq } from 'drizzle-orm';
 import { settleTrade } from '../apps/worker/src/trades/settle';
-import { pdaOf, withDb } from './db';
-import { connectWallet, openVoyage } from './support';
+import { withDb } from './db';
+import { seedVoyage } from './stand';
+import { connectWallet } from './support';
+import { test } from './wallet';
 
 /** What reached the fee wallet, in micro-USDC. 80% of it is 8005.6, so the rounding is visible. */
 const FEE = 10_007n;
 
-test.fixme('the captain gets 80% of the fee that arrived, rounded down, once', async ({ page }) => {
-  await openVoyage(page, 'Horn');
+test('the captain gets 80% of the fee that arrived, rounded down, once', async ({ page }) => {
+  const pda = await seedVoyage('Horn');
+  await page.goto(`/v/${pda}`);
   await connectWallet(page);
-  const pda = pdaOf(page.url());
 
   await withDb(async (db) => {
     const [voyage] = await db.select().from(voyages).where(eq(voyages.pda, pda));
