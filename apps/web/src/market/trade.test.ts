@@ -182,6 +182,63 @@ describeDb('/api/trade', () => {
     expect(await outcome(await buy(passenger, '10000000'))).toEqual([400, 'BAD_REQUEST']);
   });
 
+  // The ship carries 900,000 base units and the purchase brings 100,000 more. All of them sold at once bring `whole`;
+  // before any impact one base unit brings 100 micro-USDC.
+  function market(whole: string, terminalQuotes = true, jupiterQuotes = true) {
+    const price = (amount: string) => (amount === '1000000' ? whole : String(BigInt(amount) * 100n));
+    upstream.mockImplementation(async (url, init) => {
+      const { pathname, searchParams, hostname } = new URL(String(url));
+      if (hostname.endsWith('jup.ag')) {
+        return jupiterQuotes ? Response.json({ outAmount: price(searchParams.get('amount')!) }) : new Response(null, { status: 503 });
+      }
+      if (pathname.endsWith('/build')) return Response.json({ transaction, fingerprint: 'print', quote: { ...quote, amountOut: '100000' } });
+      if (!terminalQuotes) return Response.json({ error: { code: 'INSUFFICIENT_BALANCE' } }, { status: 400 });
+      const { amount } = JSON.parse(String(init!.body)) as { amount: string };
+      return Response.json({ quote: { ...quote, amountOut: price(amount) } });
+    });
+  }
+  const loaded = () => database({ totalStaked: '900000' });
+
+  test.each([
+    ['2% by the Terminal API', '98000000', true, 200],
+    ['exactly 5% by the Terminal API', '95000000', true, 200],
+    ['exactly 5% by Jupiter', '95000000', false, 200],
+    ['6% by Jupiter', '94000000', false, 409],
+  ])('answers a passenger purchase at %s', async (_, whole, terminalQuotes, status) => {
+    await loaded();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    market(whole, terminalQuotes);
+    expect((await buy(passenger, '10000000')).status).toBe(status);
+  });
+
+  test('refuses a purchase that would push the exit of the ship above 5%, but not a sale', async () => {
+    await loaded();
+    market('94000000');
+    expect(await outcome(await buy(passenger, '10000000'))).toEqual([409, 'BOARDING_CLOSED']);
+    expect(await db.select().from(tradeIntents)).toEqual([]);
+    upstream.mockClear();
+    expect((await sell()).status).toBe(200);
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not measure a purchase of the captain', async () => {
+    await loaded();
+    market('50000000');
+    expect((await buy(captain, '10000000', 'captain')).status).toBe(200);
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  test('goes by the last state of the boarding when no source can price the exit', async () => {
+    await loaded();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    market('50000000', false, false);
+    expect((await buy(passenger, '10000000')).status).toBe(200);
+    expect(logged.mock.calls).toEqual([['price impact not measured', '503 REFUSED']]);
+    await db.update(voyages).set({ boardingOpen: false });
+    expect(await outcome(await buy(passenger, '10000000'))).toEqual([409, 'BOARDING_CLOSED']);
+  });
+
   test('allows one address sixty calls a minute', async () => {
     const ask = () => api.quote(post({ side: 'sell', wallet: passenger, mint, amount: '1' }));
     for (let i = 0; i < 60; i++) expect((await ask()).status).toBe(200);

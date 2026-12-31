@@ -1,7 +1,8 @@
-import { ApiError, buildInput, MICRO_USDC, MIN_BOARDING, quoteInput, STAKE, submitInput, voyagePhase, type BuildOutput, type TradeQuote } from '@lastout/core';
+import { ApiError, buildInput, MAX_IMPACT_BPS, MICRO_USDC, MIN_BOARDING, quoteInput, STAKE, submitInput, voyagePhase, type BuildOutput, type TradeQuote } from '@lastout/core';
 import { tradeIntents, trades, voyages } from '@lastout/core/db';
+import { voyageVolume } from '@lastout/core/volume';
 import { VibedError } from '@lastout/vibed/cards';
-import { createTerminalClient, type TerminalClient } from '@lastout/vibed/terminal';
+import { createTerminalClient, sellImpactBps, type TerminalClient } from '@lastout/vibed/terminal';
 import { and, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import { getDb } from '../shared/db';
@@ -65,6 +66,22 @@ async function quoteOf(terminal: TerminalClient, order: Order, built: Partial<Tr
   }
 }
 
+/**
+ * Refuses a passenger whose purchase would make the exit of the whole ship move the price too far. When the impact cannot
+ * be measured, the last `boardingOpen` of the voyage has already decided: a failure of a price source blocks nobody.
+ */
+async function keepRoom(terminal: TerminalClient, order: Order, bought: string) {
+  const volume = await voyageVolume(getDb(), order.pda);
+  let impact: bigint;
+  try {
+    impact = await sellImpactBps(terminal, { wallet: order.wallet, mint: order.mint, amount: volume + BigInt(bought) });
+  } catch (error) {
+    console.error('price impact not measured', error instanceof VibedError ? `${error.status} ${error.code}` : error);
+    return;
+  }
+  if (impact > BigInt(MAX_IMPACT_BPS)) throw boardingClosed();
+}
+
 /** The handlers of `/api/trade`. */
 export function createTrade(terminal: TerminalClient = createTerminalClient()) {
   const answer = (handle: (req: Request) => Promise<unknown>, failed = fromVibed) =>
@@ -87,6 +104,7 @@ export function createTrade(terminal: TerminalClient = createTerminalClient()) {
       const order = await readBody(req, buildInput);
       const role = await roleOf(order);
       const { transaction, fingerprint, quote } = await terminal.build(order);
+      if (order.side === 'buy' && role === 'passenger') await keepRoom(terminal, order, quote.amountOut);
       const full = await quoteOf(terminal, order, quote);
       const { pda, wallet, side } = order;
       await getDb().insert(tradeIntents).values({ fingerprint, pda, wallet, side, role }).onConflictDoNothing();
