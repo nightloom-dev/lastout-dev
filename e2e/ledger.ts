@@ -54,6 +54,8 @@ export const seconds = () => Math.floor(Date.now() / 1000);
 const tokenAccount = (owner: string, mint: string) => tokenAddress(new PublicKey(owner), new PublicKey(mint), TOKEN_PROGRAM).toBase58();
 
 export function put({ voyages = {}, balances = [] }: ChainState): void {
+  // A new state, not a change of the old one: the receipts keep the balances they were made with.
+  state = { voyages: new Map(state.voyages), tokens: new Map(state.tokens) };
   for (const [pda, fields] of Object.entries(voyages)) state.voyages.set(pda, fields);
   for (const { owner, mint, amount } of balances) state.tokens.set(tokenAccount(owner, mint), { owner, mint, amount: BigInt(amount) });
 }
