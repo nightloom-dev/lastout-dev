@@ -92,6 +92,21 @@ describeDb('GET /api/voyages', () => {
     expect((await listAll()).status).toBe(200);
   });
 
+  test('keeps the newer answer when an older call fails late', async () => {
+    await seeded();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let fail = () => {};
+    node.mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(new Error('timeout')))));
+    const slow = listAll();
+    await vi.waitFor(() => expect(node).toHaveBeenCalledOnce());
+    vi.advanceTimersByTime(2_000);
+    expect((await listAll()).status).toBe(200);
+    fail();
+    expect((await slow).status).toBe(502);
+    await listAll();
+    expect(node).toHaveBeenCalledTimes(2);
+  });
+
   test('returns one voyage with its confirmed trades only, oldest first', async () => {
     await seeded();
     const body = await (await read('open')).json();

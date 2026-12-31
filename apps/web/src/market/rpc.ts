@@ -3,8 +3,8 @@ import { readBody } from '../shared/http';
 import { limit } from '../shared/rate-limit';
 import { callNode } from './node';
 
-/** A launch or an exit takes a dozen calls plus status polling; this leaves room for both. */
-export const RPC_CALLS_PER_MINUTE = 120;
+/** One call a second on average from one address, status polling included. */
+export const RPC_CALLS_PER_MINUTE = 60;
 
 /** The browser's door to the node: one allowed method per request. */
 export async function proxyRpc(req: Request): Promise<Response> {

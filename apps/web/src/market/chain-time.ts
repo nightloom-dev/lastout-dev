@@ -22,6 +22,7 @@ export function chainTime(): Promise<string> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.time;
   const time = readClock();
   cached = { at: Date.now(), time };
-  time.catch(() => (cached = undefined));
+  // A slow call may fail after a newer one has taken its place in the cache.
+  time.catch(() => { if (cached?.time === time) cached = undefined; });
   return time;
 }
