@@ -1,4 +1,4 @@
-import { authNonces, cards, follows, trades, users, voyageEvents, voyages } from '@lastout/core/db';
+import { alarms, authNonces, cards, follows, trades, users, voyageEvents, voyages } from '@lastout/core/db';
 import { describeDb, testDb } from '@lastout/core/testing';
 import { Keypair } from '@solana/web3.js';
 import { GrammyError } from 'grammy';
@@ -9,8 +9,9 @@ import { createQueue } from './queue';
 const [pda, captain, wallet] = Array.from({ length: 3 }, () => Keypair.generate().publicKey.toBase58()) as [string, string, string];
 const CODE = '482913';
 
-const setup = async () => {
-  const { db, pool, url } = await testDb();
+const setup = async (made?: Awaited<ReturnType<typeof testDb>>) => {
+  const database = made ?? await testDb();
+  const { db, pool, url } = database;
   const cardsApi = {
     freeze: vi.fn(async () => ({})),
     codes: vi.fn(async () => [{ code: '111111', kind: 'payment_3ds', receivedAt: '2027-01-02T12:00:00Z' }, { code: CODE, kind: 'payment_3ds', receivedAt: '2027-01-02T12:05:00Z' }]),
@@ -51,7 +52,7 @@ const setup = async () => {
     return say(`/start ${nonce}`, chat);
   };
   const addCard = () => db.insert(cards).values({ id: 'pp_1', owner: wallet, mode: 'live', type: 'online', status: 'active', last4: '4242' });
-  return { db, pool, bot, out, say, addVoyage, horn, link, addCard, cardsApi };
+  return { database, stop, db, pool, bot, out, say, addVoyage, horn, link, addCard, cardsApi };
 };
 
 describeDb('bot', () => {
@@ -88,6 +89,22 @@ describeDb('bot', () => {
     await pool.query(`select pg_notify('voyage', $1)`, [pda]);
     await new Promise((r) => setTimeout(r, 300));
     expect(out).toHaveLength(1);
+  });
+
+  test('a restart sends the alarm only where it has not arrived', async () => {
+    const first = await setup();
+    await first.addVoyage();
+    await first.db.insert(follows).values([{ pda, chatId: 100n }, { pda, chatId: 101n }]);
+    first.bot.api.config.use((prev, method, payload, signal) =>
+      (String((payload as { chat_id: string }).chat_id) === '101' ? Promise.reject(new Error('network')) : prev(method, payload, signal)));
+    await first.horn();
+    await vi.waitFor(async () => expect(await first.db.select().from(alarms)).toMatchObject([{ pda, chatId: 100n }]), 2000);
+    await first.stop();
+
+    const second = await setup(first.database);
+    await vi.waitFor(() => expect(second.out).toHaveLength(1), 2000);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(second.out.map((m) => m.chat)).toEqual(['101']);
   });
 
   test('an old horn is not news', async () => {

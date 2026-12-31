@@ -45,8 +45,10 @@ const orderBody = (order: Order) => ({
 
 export type TerminalClient = ReturnType<typeof createTerminalClient>;
 
-/** `key` is `pk_term_…`. Errors are `VibedError`: a status and a code, never a part of the request. */
-export function createTerminalClient(key = process.env.VIBED_TERMINAL_KEY, baseUrl = 'https://vibed.cards/api/v1/terminal') {
+/** `key` is `pk_term_…`; `VIBED_TERMINAL_URL` replaces the address in the end-to-end tests. Errors are `VibedError`: a status and a code, never a part of the request. */
+export function createTerminalClient(
+  key = process.env.VIBED_TERMINAL_KEY, baseUrl = process.env.VIBED_TERMINAL_URL || 'https://vibed.cards/api/v1/terminal',
+) {
   async function call<T extends z.ZodType>(path: string, answer: T, body?: object, timeout = TIMEOUT_MS): Promise<z.output<T>> {
     if (!key) throw new VibedError(0, 'NO_KEY');
     let res: Response;

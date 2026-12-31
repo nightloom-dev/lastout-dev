@@ -26,8 +26,9 @@ function view({ voyage: v, handle, isGenesis }: Row): VoyageView {
 
 /** Every voyage, open and closed, newest first. */
 export async function listVoyages(db: Db): Promise<VoyageListOutput> {
-  const [rows, time] = await Promise.all([selectVoyages(db).orderBy(desc(voyages.createdAt)), chainTime()]);
-  return { voyages: rows.map(view), chainTime: time };
+  const rows = await selectVoyages(db).orderBy(desc(voyages.createdAt));
+  // The time of the chain only corrects the timers of voyages: an empty list does not depend on the node.
+  return { voyages: rows.map(view), chainTime: rows.length ? await chainTime() : new Date().toISOString() };
 }
 
 /** One voyage with the trades the chain has confirmed, oldest first. */

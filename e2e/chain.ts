@@ -1,29 +1,23 @@
 import { type PublicKey, TransactionMessage, type TransactionInstruction } from '@solana/web3.js';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import idl from '../packages/core/src/idl.json' with { type: 'json' };
-
-type Fields = Record<string, PublicKey | bigint | number>;
-
-/** The bytes of a voyage account, in the field order of the program. */
-function voyageAccount(values: Fields): Buffer {
-  const parts = idl.types.find((t) => t.name === 'Voyage')!.type.fields.map(({ name, type }) => {
-    const value = values[name]!;
-    if (type === 'pubkey') return (value as PublicKey).toBuffer();
-    const bytes = Buffer.alloc(type === 'u8' ? 1 : 8);
-    if (type === 'u8') bytes.writeUInt8(Number(value));
-    else bytes.writeBigInt64LE(BigInt(value as bigint));
-    return bytes;
-  });
-  return Buffer.concat([Buffer.from(idl.accounts.find((a) => a.name === 'Voyage')!.discriminator), ...parts]);
-}
+import { voyageBytes, type Fields } from './voyage-bytes';
 
 /** A Solana node with one voyage: it knows the transactions that were `send` and the current state of the account. */
 export async function fakeChain(programId: PublicKey, pda: PublicKey) {
   const sent: { signature: string; result: object }[] = [];
   let account = '';
 
+  /** The block time as the network keeps it, and a plain token that nobody holds. */
+  const clock = () => {
+    const data = Buffer.alloc(40);
+    data.writeBigInt64LE(BigInt(Math.floor(Date.now() / 1000)), 32);
+    return { data: [data.toString('base64'), 'base64'] };
+  };
+  const mint = { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', data: { parsed: { info: { decimals: 6 } } } };
+
   const answers: Record<string, (params: unknown[]) => unknown> = {
+    getAccountInfo: ([key]) => ({ context: { slot: 1 }, value: String(key).startsWith('SysvarC1ock') ? clock() : mint }),
     getSignaturesForAddress: ([, options]) => {
       const until = sent.findIndex((t) => t.signature === (options as { until?: string }).until);
       return sent.slice(until + 1).reverse().map(({ signature }) => ({ signature, slot: 1, err: null, memo: null }));
@@ -49,7 +43,7 @@ export async function fakeChain(programId: PublicKey, pda: PublicKey) {
     send(signature: string, instruction: TransactionInstruction, after: Fields) {
       const payerKey = instruction.keys[0]!.pubkey;
       const message = new TransactionMessage({ payerKey, recentBlockhash: pda.toBase58(), instructions: [instruction] }).compileToLegacyMessage();
-      account = voyageAccount(after).toString('base64');
+      account = voyageBytes(after).toString('base64');
       sent.push({ signature, result: {
         slot: 1, blockTime: Math.floor(Date.now() / 1000), version: 'legacy',
         meta: { err: null, fee: 5000, preBalances: [], postBalances: [], innerInstructions: [] },

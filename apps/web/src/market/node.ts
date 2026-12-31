@@ -12,7 +12,8 @@ function secrets(url: URL): string[] {
  * carries the address of the node, so it is replaced and never reaches the client or the log.
  */
 export async function callNode(call: object): Promise<string> {
-  const url = new URL(process.env.RPC_URL ?? '');
+  if (!process.env.RPC_URL) throw new ApiError(503, 'RPC_OFF', 'The site is not connected to Solana yet. Come back later.');
+  const url = new URL(process.env.RPC_URL);
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

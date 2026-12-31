@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { openVoyage } from './support';
+import { test } from './wallet';
 
-test.fixme('a guest sees the program refuse the captain', async ({ page }) => {
+test('a guest sees the program refuse the captain', async ({ page }) => {
   await openVoyage(page, 'Steady');
   await page.getByRole('button', { name: 'Simulate Betrayal' }).click();
 
