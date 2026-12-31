@@ -12,5 +12,11 @@ next to the lock.
 
 **Exit to a virtual card.** Offered to the signed-in owner of a live card. One wallet prompt signs the sale and the transfer of
 USDC; the transfer is sent only after the chain has confirmed the sale. A transfer that was not confirmed can be repeated
-while the payment is valid and only in the open tab: it is not stored. `payAddress` of a payment is taken as a wallet
+while the payment is valid and only in the open tab: it is not stored. The repeat first makes
+sure that the earlier transfer can no longer arrive, so a card is never paid twice. `payAddress` of a payment is taken as a wallet
 address, and the USDC goes to its associated token account.
+
+**Sale.** After the horn a sale is prepared in advance and rebuilt every 30 seconds; one older than 45 seconds is not used.
+
+**Simulate Betrayal.** Runs on this voyage or on another one that fits; the last run that ended with `PassengersAboard` is
+kept in this browser and shown as recorded when no voyage fits.

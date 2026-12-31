@@ -17,4 +17,8 @@ Every data answer has an `Age` header in seconds. Errors of the clients are `Vib
 
 **Trades.** `/api/trade/build` notes who builds what in `trade_intents`; `/api/trade/submit` sends only a transaction noted
 for that wallet and writes a `pending` trade, whose amounts are read from the chain later. One address gets 60 calls a minute
-over the three routes.
+over the three routes, and separately 60 calls a minute to `/api/rpc`.
+
+**Refusals of a purchase.** `NOT_CAPTAIN` (403): a captain's purchase for someone else's voyage. `STAKE_LIMIT` (400): a stake
+outside the captain's limits. `BELOW_MINIMUM` (400): a passenger's purchase under the minimum. `TRADE_UNCONFIRMED` (502) from
+`/api/trade/submit` is not a refusal: the trade may have been sent, so the client must check before it repeats.

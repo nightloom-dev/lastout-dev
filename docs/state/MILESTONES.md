@@ -36,7 +36,32 @@
 - Сценарии: AC-1…AC-8
 - Куски для показа: программа и её тесты; рынок и экран рейса; гудок в браузере; карты и комиссии.
 - Критерии демо: сценарий целиком на живом сайте (открыть рейс, сесть, гудок, выйти, получить долю), e2e вехи зелёные.
-- Как запустить демо: —
+- Ждёт живой части: деплоя программы в mainnet и ключей Vibed. До них «живой сайт» не показать, поэтому веха не закрыта.
+- Как запустить демо на стендах (проверено руками 2026-12-31 на 9cd25c0; ключи не нужны, нужен пустой PostgreSQL). Каждый
+  запуск — в своём терминале с одним и тем же окружением:
+  1. `npm ci`, затем окружение:
+     ```bash
+     export DATABASE_URL=postgres://… RPC_URL=http://127.0.0.1:4801 RPC_WS_URL=ws://127.0.0.1:9
+     export NEXT_PUBLIC_PROGRAM_ID=7CtSFwvaun5DbnRmUz1cvYNDE1atMBJJwb4SdnQczznq
+     export FEE_WALLET=2KW2XRd9kwqet15Aha2oK3tYvd3nWbTFH1MBiRAv1BE1 SESSION_SECRET=$(openssl rand -base64 32)
+     export VIBED_API_URL=http://127.0.0.1:4802 VIBED_TEST_KEY=vbd_test_e2e VIBED_WEBHOOK_SECRET=e2e
+     export VIBED_TERMINAL_URL=http://127.0.0.1:4801/terminal VIBED_TERMINAL_KEY=pk_term_e2e
+     ```
+  2. Стенды узла Solana и карт: `NODE_PORT=4801 npx tsx e2e/node.ts` и
+     `CARDS_API_PORT=4802 WEBHOOK_URL=http://localhost:4800/api/webhooks/vibed npx tsx e2e/cards-api.ts`
+  3. `npm run build:web`, затем `npx tsx e2e/prepare-db.ts` и `npx tsx e2e/seed.ts`: миграции и четыре рейса.
+  4. `PORT=4800 npm run start:web` — http://localhost:4800: `/`, `/how`, `/launch`, `/captains`, `/cards`, `/me`, `/scan` и
+     страница рейса `/v/<адрес>`.
+  5. `VIBED_TEST_KEY= WORKER_PORT=4803 npm run start:worker` — `http://localhost:4803/health` отвечает `{"ok":true}`; `ws error`
+     в логе ожидаем: у стенда нет WebSocket.
+  6. Шаги с кошельком (открыть рейс, сесть, выйти) руками на стенде не пройти: тестовый кошелёк есть только в Playwright.
+     Их проходит e2e в CI; посмотреть глазами — `npm run e2e -- --headed` (этот запуск не проверен).
+- Отчёт арх-аудита (2026-12-31, 9cd25c0; чтением и `npm run arch`, без базы и живых API): нарушений границ 0, зависимости
+  разрешены, четыре находки M0 закрыты, новых инвариантов не нужно. Документы приведены к коду.
+  - Задача: свой опрос в `me-screen.tsx` рядом с `use-load` — lastout-dhl.14 (artem).
+  - Дубли без задач: разбор времён рейса (три места, общее место — `packages/core`, нужно согласие artem); запись
+    `payout_reversal` в web и worker; ссылка на Phantom; адреса программ токенов.
+  - Предложения: добавить `scripts` в `npm run arch`; вписать в `OWNERS` `scripts/cards-smoke.ts` и `scripts/backup`.
 
 ## M2: Финал — тревога, вместимость, акции, выплаты — status: active
 
@@ -46,6 +71,6 @@
 - Идёт вместе с M1, без паузы на демо: решение naezo от 2026-12-31. M1 ждёт живой части: деплоя программы и ключей Vibed.
 - Куски для показа: вместимость (рынок и worker); выход на карту; тревога и телефон; рейс на акции; проверяемая сборка.
 - Части naezo: влияние на цену и отказ в посадке (dhl.3), worker вместимости (dhl.4), выход на карту (dhl.5), телефон и Phantom
-  (dhl.6), экраны в дизайне (dhl.7), проверяемая сборка (dhl.8), сценарии AC-10 и AC-13 (dhl.9).
+  (dhl.6), экраны в дизайне (dhl.7), проверяемая сборка (dhl.8). Сценарии AC-10 и AC-13 (dhl.9) — artem.
 - Критерии демо: выплата на живую карту, тревога в Telegram ведёт к выходу с телефона, рейс на акции прошёл цикл.
 - Как запустить демо: —

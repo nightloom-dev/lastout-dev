@@ -20,6 +20,9 @@ instructions from the IDL by hand. Hosting: Fly.io, one image, processes `web` a
 | `apps/web/src/<module>/` | logic and components of a web module | by `OWNERS` |
 | `apps/web/src/shared/` | layout, UI primitives, DB pool, session, wallet session and proof, rate limit, counters, `use-load`, error responses; `payouts.ts`, where ledger and cards meet | shared |
 | `apps/worker/src/<module>/` | worker loops; `apps/worker/src/main.ts` starts them | by `OWNERS` |
+| `scripts/genesis.ts`, `scripts/smoke.ts`, `scripts/fleet/` | command line of `fleet`, run by people; talks to the site's API and the RPC node | naezo |
+| `scripts/cards-smoke.ts`, `scripts/backup` | live probe of the Cards API, database backup | shared |
+| `e2e/` | acceptance scenarios with local stands of Vibed, Telegram and the RPC node | shared |
 
 ## Modules
 
@@ -53,7 +56,7 @@ other: the only link is PostgreSQL. A `NOTIFY` carries an id, the receiver reads
 
 ## Not in the code yet
 
-Designed but not merged: `fleet` (M1) and `capacity` (M2).
+Designed but not merged: `capacity` (M2), and with it data flow 6.
 
 ## Data flows
 
@@ -65,7 +68,10 @@ Designed but not merged: `fleet` (M1) and `capacity` (M2).
    (`fee_share`, unique by signature) → `/me`.
 4. **Payout.** One DB transaction writes the debit and the `payouts` row → Vibed top-up with a permanent idempotency key →
    webhook completes or reverses it.
-5. **Capacity.** Every 30 s: balances + two quotes → `voyages.impact_bps`, `boarding_open` → `NOTIFY`.
+5. **Exit to a card.** `/api/trade/build` for the sale and `/api/cards/payment` for the address and the amount → the wallet
+   signs the sale and the USDC transfer together → the sale goes to `/api/trade/submit` → only after the chain confirms it the
+   transfer goes to the RPC proxy → the card webhook reports the top-up.
+6. **Capacity.** Every 30 s: balances + two quotes → `voyages.impact_bps`, `boarding_open` → `NOTIFY`.
 
 ## Trust
 
