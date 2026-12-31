@@ -7,6 +7,13 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
+    "@lastout/core": "*",
+    "@solana/web3.js": "1.99.0",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
     "tsx": "^4.23.18"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }
