@@ -19,7 +19,7 @@ const dollars = (micro: bigint) => `$${micro / MICRO_USDC}`;
 
 /**
  * Decides who is trading and whether a purchase may be built. A sale is never refused: a passenger can always leave.
- * A voyage that is not in the database yet is the one its captain is about to open.
+ * After the horn nobody buys, the captain included: the program takes no more stake. A voyage that is not in the database yet is the one its captain is about to open.
  */
 async function roleOf(order: Order): Promise<Order['role']> {
   const [voyage] = await getDb().select().from(voyages).where(eq(voyages.pda, order.pda));
@@ -30,6 +30,7 @@ async function roleOf(order: Order): Promise<Order['role']> {
   }
   if (voyage && voyage.mint !== order.mint) throw new ApiError(400, 'BAD_REQUEST', 'mint: not the token of this voyage');
 
+  if (voyage && voyagePhase(voyage, new Date()) !== 'active') throw boardingClosed();
   const usdc = BigInt(order.usdc);
   if (role === 'captain') {
     if (usdc < STAKE.min || usdc > STAKE.max) {
@@ -37,22 +38,31 @@ async function roleOf(order: Order): Promise<Order['role']> {
     }
     return role;
   }
-  if (!voyage || !voyage.boardingOpen || voyagePhase(voyage, new Date()) !== 'active') throw boardingClosed();
+  // Closing the boarding stops passengers only: the captain may still add to the stake.
+  if (!voyage?.boardingOpen) throw boardingClosed();
   if (usdc < MIN_BOARDING) throw new ApiError(400, 'BELOW_MINIMUM', `Boarding starts at ${dollars(MIN_BOARDING)}.`);
   return role;
 }
 
 /**
  * The answer to `/build` may repeat only the expected output of its quote. The missing numbers come from `/quote`, and the
- * minimum is lowered if the transaction expects less than that quote did: a captain locks this minimum.
+ * minimum is lowered if the transaction expects less than that quote did: a captain locks this minimum, so a purchase
+ * without it fails. A sale must not depend on a second call: without a usable quote its unknown numbers are zero.
  */
 async function quoteOf(terminal: TerminalClient, order: Order, built: Partial<TradeQuote> & { amountOut: string }) {
   const { amountIn, minAmountOut, feeOut, partnerFee } = built;
   if (amountIn && minAmountOut && feeOut && partnerFee) return { ...built, amountIn, minAmountOut, feeOut, partnerFee };
-  const quoted = await terminal.quote(order);
-  const scaled = BigInt(quoted.minAmountOut) * BigInt(built.amountOut) / BigInt(quoted.amountOut);
-  const lower = scaled < BigInt(quoted.minAmountOut) ? String(scaled) : quoted.minAmountOut;
-  return { ...quoted, ...built, minAmountOut: built.minAmountOut ?? lower };
+  try {
+    const quoted = await terminal.quote(order);
+    const [min, expected, actual] = [quoted.minAmountOut, quoted.amountOut, built.amountOut].map((n) => BigInt(n));
+    if (expected! <= 0n) throw new VibedError(0, 'BAD_ANSWER');
+    const scaled = min! * actual! / expected!;
+    return { ...quoted, ...built, minAmountOut: minAmountOut ?? String(scaled < min! ? scaled : min!) };
+  } catch (error) {
+    if (order.side === 'buy') throw error;
+    console.error('sale built without a quote', error instanceof VibedError ? error.code : error);
+    return { amountIn: order.amount, minAmountOut: '0', feeOut: '0', partnerFee: '0', ...built };
+  }
 }
 
 /** The handlers of `/api/trade`. */

@@ -81,6 +81,41 @@ describeDb('/api/trade', () => {
     expect(body.quote).toEqual({ ...quote, amountOut: '500', minAmountOut: '495' });
   });
 
+  test.each([
+    ['is refused', () => Response.json({}, { status: 429 })],
+    ['expects nothing', () => Response.json({ quote: { ...quote, amountOut: '0' } })],
+  ])('returns a sale even when the second quote %s', async (_, answer) => {
+    await database({ hornAt: new Date('2027-01-02T11:59:30Z') });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    upstream.mockImplementation(async (url) =>
+      String(url).endsWith('/quote') ? answer() : Response.json({ transaction, fingerprint: 'print', quote: { amountOut: '700' } }));
+    const res = await sell();
+    expect(await res.json()).toEqual({
+      transaction, fingerprint: 'print', quote: { amountIn: '500', amountOut: '700', minAmountOut: '0', feeOut: '0', partnerFee: '0' },
+    });
+    expect(await db.select().from(tradeIntents)).toMatchObject([{ fingerprint: 'print', side: 'sell' }]);
+  });
+
+  test('does not build a purchase from a quote that expects nothing', async () => {
+    await database({});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    upstream.mockImplementation(async (url) => Response.json(String(url).endsWith('/quote')
+      ? { quote: { ...quote, amountOut: '0' } }
+      : { transaction, fingerprint: 'print', quote: { amountOut: '700' } }));
+    expect(await outcome(await buy(passenger, '10000000'))).toEqual([502, 'MARKET_UNAVAILABLE']);
+    expect(await db.select().from(tradeIntents)).toEqual([]);
+  });
+
+  test.each([
+    ['the horn has sounded', { hornAt: new Date('2027-01-02T11:59:30Z') }],
+    ['the position is unlocked', { hornAt: new Date('2027-01-02T11:00:00Z') }],
+    ['the voyage is closed', { closedAt: new Date('2027-01-02T11:30:00Z') }],
+  ])('refuses a captain purchase when %s', async (_, voyage) => {
+    await database(voyage);
+    expect(await outcome(await buy(captain, '10000000', 'captain'))).toEqual([409, 'BOARDING_CLOSED']);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
   test('writes one pending trade however often it is submitted', async () => {
     await database({});
     await buy(passenger, '10000000');
