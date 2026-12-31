@@ -1,0 +1,171 @@
+import type { StreamEvent, VoyageView } from '@lastout/core';
+import events from '@lastout/core/fixtures/stream-events.json';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Block } from '../shared/block';
+import { Counter, ProtocolFigures } from '../shared/counters';
+import { marketVolume, parseTokens } from '../shared/market';
+import { readAged, type Load } from '../shared/use-load';
+import { HowScreen } from './how-screen';
+import { FeaturedVoyage, ShipList } from './ships';
+import { addEvent } from './use-feed';
+import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, trending } from './view';
+
+const now = Date.parse('2027-01-02T12:00:00.000Z');
+const at = (secs: number) => new Date(now + secs * 1000).toISOString();
+const voyage = (over: Partial<VoyageView> = {}): VoyageView => ({
+  pda: 'PdaOne', voyageId: '1', captain: 'Capta1nWa11et', captainHandle: null, isGenesis: false, mint: 'MintAaaaBbbb',
+  mode: 'blitz', initialAmount: '1', totalStaked: '1', headstartSecs: 60, createdAt: at(-600), maxExpiryAt: at(3660),
+  hornAt: null, autoHornAt: at(3600), closedAt: null, entryPrice: null, impactBps: null, boardingOpen: true, ...over,
+});
+
+describe('voyage phases on the home page', () => {
+  it('counts down to the next step of each phase', () => {
+    expect(countdown(voyage(), now)).toBe('Horn by itself in 1h 00m');
+    expect(countdown(voyage({ hornAt: at(-10) }), now)).toBe('Captain unlocks in 0m 50s');
+    expect(countdown(voyage({ hornAt: at(-60) }), now)).toBe('The captain can leave');
+    expect(countdown(voyage({ closedAt: at(-1) }), now)).toBe('The captain has left');
+    expect(phaseOf(voyage({ autoHornAt: at(0) }), now)).toBe('horn');
+  });
+
+  it('says boarding is closed after the horn, whatever the stored flag says', () => {
+    const shown = (over: Partial<VoyageView>) => renderToStaticMarkup(<FeaturedVoyage voyage={voyage(over)} now={now} />);
+    expect(shown({})).toContain('Boarding is open');
+    expect(shown({ boardingOpen: false })).toContain('Boarding is closed');
+    for (const over of [{ hornAt: at(-10) }, { autoHornAt: at(-10) }, { hornAt: at(-600) }]) {
+      expect(shown({ ...over, boardingOpen: true })).toContain('Boarding is closed');
+    }
+  });
+
+  it('formats long waits in days', () => {
+    expect(duration(90_061_000)).toBe('1d 1h');
+    expect(duration(-5)).toBe('0m 00s');
+  });
+
+  it('lists open voyages, locked ones first and the newest before older ones', () => {
+    const list = [
+      voyage({ pda: 'closed', closedAt: at(-1) }),
+      voyage({ pda: 'horn', hornAt: at(-1) }),
+      voyage({ pda: 'old', createdAt: at(-900) }),
+      voyage({ pda: 'new' }),
+    ];
+    expect(activeShips(list, now).map((v) => v.pda)).toEqual(['new', 'old', 'horn']);
+  });
+
+  it('links each voyage by its token name and says the status in words', () => {
+    const html = renderToStaticMarkup(
+      <ShipList ships={[voyage({ isGenesis: true })]} now={now} tokens={[{ mint: 'MintAaaaBbbb', symbol: 'Steady' }]} />,
+    );
+    expect(html).toContain('href="/v/PdaOne">Steady</a>');
+    expect(html).toContain('● Locked');
+    expect(html).toContain('Genesis Captain');
+  });
+});
+
+describe('market data', () => {
+  const tokens = parseTokens({ tokens: [
+    { mint: 'b', symbol: 'B', volume24h: 5, trendingRank: 2 },
+    { mint: 'a', symbol: 'A', volume24h: 7, trendingRank: 1, stock: true },
+    { mint: 'c', symbol: 'C' },
+  ] });
+
+  it('orders by trend and adds up only reported volume', () => {
+    expect(trending(tokens).map((t) => t.symbol)).toEqual(['A', 'B', 'C']);
+    expect(marketVolume(tokens)).toBe(12);
+    expect(marketVolume([{ mint: 'c', symbol: 'C' }])).toBeNull();
+    expect(tokenName('zzzzyyyyxxxx', tokens)).toBe('zzzz…xxxx');
+  });
+
+  it('refuses an answer in another shape', () => {
+    expect(() => parseTokens({ data: [] })).toThrow('cannot read');
+  });
+
+  it('marks the direction of a price change without color', () => {
+    expect([change(4.24), change(-1), change(0)]).toEqual(['▲ +4.2%', '▼ -1.0%', '0.0%']);
+  });
+});
+
+describe('event feed', () => {
+  it('takes every recorded event, newest first', () => {
+    const feed = events.reduce<StreamEvent[]>((list, e) => addEvent(list, JSON.stringify(e)), []);
+    expect(feed).toHaveLength(events.length);
+    expect(eventText(feed[0]!, '')).toBe('9hGk…Nx3K: $5.20 paid out to a card');
+    expect(eventText(feed[1]!, 'Horn')).toBe('Horn: automatic horn');
+  });
+
+  it('drops what is not an event and keeps the list short', () => {
+    const line = JSON.stringify(events[0]);
+    expect(addEvent([], 'not json')).toEqual([]);
+    expect(addEvent([], '{"type":"other"}')).toEqual([]);
+    expect(addEvent(addEvent([], line, 1), line, 1)).toHaveLength(1);
+  });
+});
+
+describe('states of a block', () => {
+  const render = (load: Partial<Load<string[]>>) => renderToStaticMarkup(
+    <Block title="Live Radar" load={{ error: '', loadedAt: now, retry: () => {}, ...load }} isEmpty={(d) => !d.length} empty="Nothing yet">
+      {(d) => <p>{d.join()}</p>}
+    </Block>,
+  );
+
+  it('shows loading, empty and failure', () => {
+    expect(render({})).toContain('Loading…');
+    expect(render({ data: [] })).toContain('Nothing yet');
+    const failed = render({ error: 'No connection.' });
+    expect(failed).toContain('role="alert"');
+    expect(failed).not.toContain('Loading…');
+  });
+
+  it('keeps the last data after a failed refresh and says how old it is', () => {
+    const html = render({ data: ['BONK'], error: 'Too many requests.' });
+    expect(html).toContain('BONK');
+    expect(html).toContain('Showing data from');
+  });
+});
+
+describe('old data served as a successful answer', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const answerWithAge = (age: string) => {
+    vi.useFakeTimers({ now });
+    vi.stubGlobal('fetch', async () => Response.json({ tokens: [] }, { headers: { age } }));
+    return readAged('/api/market/tokens');
+  };
+
+  it('dates the data by its age and marks it once it is older than usual', async () => {
+    expect(await answerWithAge('50')).toEqual({ json: { tokens: [] }, loadedAt: now - 50_000, stale: true });
+    expect(await answerWithAge('9')).toMatchObject({ loadedAt: now - 9_000, stale: false });
+  });
+
+  it('shows the time of the data in a block and in a counter without any failure', async () => {
+    const { loadedAt, stale } = await answerWithAge('50');
+    const load: Load<string> = { data: 'BONK', error: '', loadedAt, stale, retry: () => {} };
+    const time = new Date(loadedAt).toLocaleTimeString('en-US');
+    const block = renderToStaticMarkup(<Block title="Live Radar" load={load}>{(d) => <p>{d}</p>}</Block>);
+    expect(block).toContain(`Showing data from ${time}`);
+    expect(block).not.toContain('role="alert"');
+    const counter = renderToStaticMarkup(<Counter name="Market volume" load={load}>{(d) => d}</Counter>);
+    expect(counter).toContain(time);
+    expect(renderToStaticMarkup(<Counter name="Market volume" load={{ ...load, stale: false }}>{(d) => d}</Counter>)).not.toContain(time);
+  });
+});
+
+describe('protocol figures', () => {
+  const figures = { voyages: 3, passengers: 2, volumeUsdc: '1500000' };
+
+  it('opens the transactions of the program when its address is known', () => {
+    expect(renderToStaticMarkup(<ProtocolFigures {...figures} program="Prog" />)).toContain('href="https://solscan.io/account/Prog"');
+    expect(renderToStaticMarkup(<ProtocolFigures {...figures} />)).toBe('$1.50 traded · voyages: 3 · passengers: 2');
+  });
+});
+
+describe('/how', () => {
+  it('states every limit of the lock', () => {
+    const html = renderToStaticMarkup(<HowScreen />);
+    for (const part of ['second wallet', 'did not lock', 'freeze or pause', 'replace the program', 'until January 6']) {
+      expect(html).toContain(part);
+    }
+  });
+});
