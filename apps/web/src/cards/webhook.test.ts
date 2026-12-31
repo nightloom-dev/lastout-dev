@@ -59,6 +59,12 @@ describeDb('card webhooks', () => {
     expect([await payout(), await balance()]).toEqual(['failed', 10_000_000n]);
   });
 
+  test('a late card.issued does not bring a cancelled card back', async () => {
+    await send(event('card.failed', { status: 'failed' }, 'b'));
+    expect((await send(event('card.issued', { status: 'active' }, 'a'))).status).toBe(200);
+    expect(await card()).toMatchObject({ status: 'failed' });
+  });
+
   test('a failure answers 500 and leaves the event for the next attempt', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await getDb().execute('alter table ledger rename to ledger_away');
