@@ -75,7 +75,7 @@ describeDb('bot', () => {
   });
 
   test('a group that became a supergroup still gets the alarm', async () => {
-    const { db, out, bot, addVoyage, horn } = await setup();
+    const { db, pool, out, bot, addVoyage, horn } = await setup();
     await addVoyage();
     await db.insert(follows).values({ pda, chatId: -200n });
     bot.api.config.use(async (prev, method, payload, signal) => {
@@ -84,7 +84,10 @@ describeDb('bot', () => {
     });
     await horn();
     await vi.waitFor(() => expect(out).toMatchObject([{ chat: '-1001', text: expect.stringMatching(/^HORN/) }]), 2000);
-    expect(await db.select().from(follows)).toEqual([{ pda, chatId: -1001n }]);
+    await vi.waitFor(async () => expect(await db.select().from(follows)).toEqual([{ pda, chatId: -1001n }]));
+    await pool.query(`select pg_notify('voyage', $1)`, [pda]);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(out).toHaveLength(1);
   });
 
   test('an old horn is not news', async () => {
@@ -139,7 +142,7 @@ const error = (code: number, parameters = {}) => new GrammyError('x', { ok: fals
 
 test('the queue sends alarms first, waits out a limit and forgets a chat that is gone', async () => {
   const [order, gone] = [[] as string[], vi.fn(async () => {})];
-  const queue = createQueue(gone);
+  const queue = createQueue({ onGone: gone, onMoved: async () => {} });
   onTestFinished(queue.stop);
   let limited = true;
   queue.push(1n, false, async () => order.push('code'));
@@ -149,7 +152,7 @@ test('the queue sends alarms first, waits out a limit and forgets a chat that is
     if (limited) { limited = false; throw error(429, { retry_after: 1 }); }
     order.push('group');
   });
-  await vi.waitFor(() => expect(order).toEqual(['group', 'person', 'code']), 3000);
+  await vi.waitFor(() => expect(order).toEqual(['person', 'code', 'group']), 3000);
   expect(gone.mock.calls).toEqual([[3n]]);
 });
 
@@ -157,7 +160,7 @@ describe('the queue under attack', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
   const start = () => {
-    const queue = createQueue(async () => {});
+    const queue = createQueue({ onGone: async () => {}, onMoved: async () => {} });
     onTestFinished(queue.stop);
     return queue;
   };
@@ -178,6 +181,21 @@ describe('the queue under attack', () => {
     expect(order).toEqual(['chat 1', 'chat 2', 'flooded']);
   });
 
+  test('a limit of the whole bot stops everything until it is over', async () => {
+    const queue = start();
+    const free = Date.now() + 5_000;
+    let refused = 0;
+    let sent = 0;
+    for (let i = 1n; i <= 50n; i++) queue.push(i, true, async () => {
+      if (Date.now() < free) { refused++; throw error(429, { retry_after: 5 }); }
+      sent++;
+    });
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(refused).toBe(3);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(sent).toBe(50);
+  });
+
   test('an alarm outlives a minute without Telegram', async () => {
     const queue = start();
     const back = Date.now() + 60_000;
@@ -185,7 +203,7 @@ describe('the queue under attack', () => {
     queue.push(1n, true, async () => {
       if (Date.now() < back) throw new Error('network');
       sent();
-    });
+    }, back + 300_000);
     await vi.advanceTimersByTimeAsync(70_000);
     expect(sent).toHaveBeenCalledTimes(1);
   });
