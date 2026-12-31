@@ -9,3 +9,10 @@ Owner: artem. Paths: `packages/vibed/src/cards/`, `apps/worker/src/cards/`, `app
 
 **Rules.** The owner is checked in every request. Card details need a fresh wallet signature and are answered with `no-store`.
 Bodies of answers and webhooks are never logged. HMAC is checked on the raw body before parsing.
+
+**Webhooks.** An event and all it changes are one database transaction; its id is the key, so a repeat does nothing. After the
+commit web sends `NOTIFY card, '<card id>'` for any event of a card and `NOTIFY card_otp, '<card id>'` for a payment code. The
+code itself is never sent: the listener reads it from the API.
+
+**Worker.** Every 30 seconds it asks about cards that are not settled, because no webhook says that a card is on. Below $100 it
+resets the sandbox, which removes the cards of all guests.
