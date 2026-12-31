@@ -10,3 +10,6 @@ Owner: naezo. Paths: `packages/vibed/src/terminal/`, `apps/web/src/market/`, `/a
 
 **Rules.** The transaction from `/build` is passed on byte for byte. A `buy` for a voyage is refused with `BOARDING_CLOSED` when
 the phase is not `active` or boarding is closed; a `sell` is never refused by us. On 429 the last data is served with its age.
+
+**Proxy.** Token pictures are served by `GET /api/market/:mint/logo`: the `logo` of a token in our answers points there.
+Every data answer has an `Age` header in seconds. Errors of the clients are `VibedError` of `packages/vibed/src/cards`.
