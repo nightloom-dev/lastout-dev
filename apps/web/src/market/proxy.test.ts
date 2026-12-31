@@ -90,12 +90,14 @@ describe('/api/market', () => {
   });
 
   it('limits one address and not the others', async () => {
-    for (let i = 0; i < 240; i++) await market.tokens(get('/tokens'));
-    const refused = await market.tokens(get('/tokens'));
-    expect([refused.status, await code(refused), refused.headers.get('retry-after')]).toEqual([429, 'RATE_LIMITED', '60']);
+    const ip = '203.0.113.9'; // the counters live as long as the process, so this address is used nowhere else
+    for (let i = 0; i < 239; i++) await market.tokens(get('/tokens', ip));
+    expect((await market.tokens(get('/tokens', ip))).status).toBe(200);
+    const refused = await market.tokens(get('/tokens', ip));
+    expect([refused.status, await code(refused)]).toEqual([429, 'RATE_LIMITED']);
     expect((await market.tokens(get('/tokens', '203.0.113.8'))).status).toBe(200);
     vi.advanceTimersByTime(60_000);
-    expect((await market.tokens(get('/tokens'))).status).toBe(200);
+    expect((await market.tokens(get('/tokens', ip))).status).toBe(200);
   });
 
   it('serves the picture of a known token only', async () => {

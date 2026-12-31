@@ -2,15 +2,14 @@ import { ApiError, scanInput } from '@lastout/core';
 import { VibedError } from '@lastout/vibed/cards';
 import { createTerminalClient, TIMEFRAMES, type TerminalClient, type TerminalToken } from '@lastout/vibed/terminal';
 import { route } from '../shared/http';
+import { limit } from '../shared/rate-limit';
 import { createCache } from './cache';
 import { readImage } from './image';
-import { createIpLimit } from './limit';
 
 const TTL_MS = { tokens: 10_000, search: 30_000, token: 5_000, candles: 10_000, trades: 3_000 };
 const MAX_LOGOS = 5_000;
-
-const tooMany = (secs: number) =>
-  Response.json(new ApiError(429, 'RATE_LIMITED', 'Too many requests, wait a little').body, { status: 429, headers: { 'retry-after': String(secs) } });
+/** Calls a minute from one address. One list of tokens asks for dozens of pictures, so they have their own count. */
+const PER_MINUTE = { market: 240, logo: 600 };
 
 const fromVibed = (error: VibedError) => {
   if (error.status === 429) return new ApiError(429, 'RATE_LIMITED', 'The market is busy, try again in a minute');
@@ -27,8 +26,6 @@ function mintOf(value: string): string {
 /** The handlers of `/api/market`. */
 export function createMarket(terminal: TerminalClient = createTerminalClient(), image: typeof readImage = readImage) {
   const cached = createCache();
-  const dataLimit = createIpLimit(240);
-  const logoLimit = createIpLimit(600); // one list of tokens asks for dozens of pictures
   /** Where the picture of a token really is. The browser only ever names a mint. */
   const logos = new Map<string, string>();
 
@@ -39,10 +36,9 @@ export function createMarket(terminal: TerminalClient = createTerminalClient(), 
     return { ...token, logo: `/api/market/${token.mint}/logo` };
   }
 
-  const answer = (request: Request, limit: typeof dataLimit, handle: () => Promise<Response>) =>
+  const answer = (request: Request, counted: keyof typeof PER_MINUTE, handle: () => Promise<Response>) =>
     route(async (req) => {
-      const wait = limit(req);
-      if (wait) return tooMany(wait);
+      limit(req, counted, PER_MINUTE[counted]);
       try {
         return await handle();
       } catch (error) {
@@ -55,7 +51,7 @@ export function createMarket(terminal: TerminalClient = createTerminalClient(), 
 
   /** `Age` tells how old the data is, which matters when the upstream refuses new requests. */
   const data = <T>(request: Request, key: () => string, ttl: number, load: () => Promise<T>, body: (value: T) => unknown) =>
-    answer(request, dataLimit, async () => {
+    answer(request, 'market', async () => {
       const { value, ageSecs } = await cached(key(), ttl, load);
       return Response.json(body(value), { headers: { age: String(ageSecs), 'cache-control': 'no-store' } });
     });
@@ -89,7 +85,7 @@ export function createMarket(terminal: TerminalClient = createTerminalClient(), 
       data(request, () => `trades:${mintOf(mint)}`, TTL_MS.trades, () => terminal.trades(mint), (trades) => ({ trades })),
 
     logo: (request: Request, mint: string) =>
-      answer(request, logoLimit, async () => {
+      answer(request, 'logo', async () => {
         mintOf(mint);
         // After a restart the browser may ask for a picture before anyone has asked for the list.
         if (!logos.has(mint)) listed((await cached('tokens', TTL_MS.tokens, terminal.tokens)).value);
@@ -103,6 +99,6 @@ export function createMarket(terminal: TerminalClient = createTerminalClient(), 
   };
 }
 
-// Next may load this file once per route, and the routes must share one cache and one set of counters.
+// Next may load this file once per route, and the routes must share one cache.
 const shared = globalThis as { lastoutMarket?: ReturnType<typeof createMarket> };
 export const market = (shared.lastoutMarket ??= createMarket());
