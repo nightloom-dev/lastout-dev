@@ -11,6 +11,7 @@ What the scenarios expect from the environment:
   someone else is the captain), `Horn` (the horn has sounded, the head start is running) and `Ashore` (the head start is
   over), with the test wallet as the captain of these two; and `Aboard` (active, more than an hour before unlock, someone
   else is the captain, the test wallet already holds its token, and the market builds a sale of it);
+- `NKE` is a listed stock with the mint as mainnet answered it; `seedVoyage('NKE')` starts a voyage on it, and none is there before;
 - the scenarios reach the same database through `DATABASE_URL`;
 - the browser has a wallet named `Test Wallet` that signs everything and counts its prompts in `window.testWallet.prompts`:
   a scenario gets it by importing `test` from `wallet.ts` instead of `@playwright/test`.
