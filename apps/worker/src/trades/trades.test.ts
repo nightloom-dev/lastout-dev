@@ -156,6 +156,14 @@ describeDb('payouts', () => {
     expect((await db.select().from(ledger)).reduce((n, r) => n + r.amount, 0n)).toBe(0n);
   });
 
+  test('a payout to a closed card comes back instead of waiting forever', async () => {
+    const { db, api, read, send } = await setup();
+    api.refuse = { status: 409, code: 'CARD_NOT_READY' };
+    await send();
+    expect((await read()).status).toBe('failed');
+    expect((await db.select().from(ledger)).reduce((n, r) => n + r.amount, 0n)).toBe(0n);
+  });
+
   test('a late answer does not undo what the webhook has finished', async () => {
     const { db, api, read } = await setup();
     const before = await read();
