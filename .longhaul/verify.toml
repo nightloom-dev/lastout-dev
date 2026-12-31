@@ -60,7 +60,7 @@ run = "npx vitest list --json --passWithNoTests 2>/dev/null | python3 -c 'import
 # Процесс проекта (scripts/hydrate, scripts/land).
 [process]
 commits = "conventional"  # коммиты и PR по-английски: `feat(web): …` ≤72 символов. Нет строки — `<id>: <название>`
-public = ""           # "owner/repo" — публичный репозиторий: scripts/release кладёт туда готовые куски без кухни агентов
+public = "nightloom-dev/lastout"           # "owner/repo" — публичный репозиторий: scripts/release кладёт туда готовые куски без кухни агентов
 private = []          # ещё пути, которым туда нельзя (к PRIVATE в scripts/lhlib.py); файлы только для него — .longhaul/public/
 gates = false         # хакатон: вехи без гейтов людей, демо — сообщением to:human
 state_chars = 4000    # лимит STATE машины в bd
