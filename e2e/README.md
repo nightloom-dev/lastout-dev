@@ -7,9 +7,11 @@ The scenarios run against a local database and recorded answers of the market an
 
 What the scenarios expect from the environment:
 
-- the database holds three voyages, found on the home page by name: `Steady` (active, more than an hour before unlock,
+- the database holds four voyages, found on the home page by name: `Steady` (active, more than an hour before unlock,
   someone else is the captain), `Horn` (the horn has sounded, the head start is running) and `Ashore` (the head start is
-  over); the captain of the last two is the test wallet;
+  over), with the test wallet as the captain of these two; and `Aboard` (active, more than an hour before unlock, someone
+  else is the captain, the test wallet already holds its token, and the market builds a sale of it);
+- the scenarios reach the same database through `DATABASE_URL`;
 - the browser has a wallet named `Test Wallet` that signs everything and counts its prompts in `window.testWallet.prompts`.
 
 Playwright starts the fake Cards API (`cards-api.ts`) and creates the empty database `lastout_e2e` (`prepare-db.ts`) on the

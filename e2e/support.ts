@@ -8,7 +8,8 @@ declare global {
 
 export async function openVoyage(page: Page, name: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('link', { name }).first().click();
+  // The radar links the same token to the launch page, and may be there before the voyages.
+  await page.locator('a[href^="/v/"]').filter({ hasText: name }).first().click();
   await expect(page).toHaveURL(/\/v\/[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 }
 
