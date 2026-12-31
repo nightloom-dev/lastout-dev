@@ -1,0 +1,75 @@
+import type { VoyageOutput } from '@lastout/core';
+import { users } from '@lastout/core/db';
+import { expect, test, type Page } from '@playwright/test';
+import { eq } from 'drizzle-orm';
+import { globSync, readFileSync } from 'node:fs';
+import { withDb } from './db';
+
+const WRONG = /\b(crypto|debit)[\s\u00a0_-]*card/i;
+const CAPTAIN = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const VOYAGE = 'So11111111111111111111111111111111111111112';
+
+/** The whole document: text, alt, title, aria-label and meta tags. The text once more, for a phrase that is split by tags. */
+async function checkWords(page: Page, path: string) {
+  await expect(page.locator('h1').first(), path).toBeVisible();
+  await expect(page.getByText('Loading…'), path).toHaveCount(0);
+  expect(await page.content(), path).not.toMatch(WRONG);
+  expect(await page.locator('body').textContent(), path).not.toMatch(WRONG);
+}
+
+test.describe('words and marks', () => {
+  test.beforeEach(async ({ page }) => {
+    await withDb(async (db) => void await db.insert(users).values({ wallet: CAPTAIN, handle: 'words_test' }).onConflictDoNothing());
+    // The answer of our route for a finished voyage: the real one needs a node of the chain.
+    const at = (mins: number) => new Date(Date.now() + mins * 60_000).toISOString();
+    const voyage: VoyageOutput = {
+      voyage: {
+        pda: VOYAGE, voyageId: '15', captain: CAPTAIN, captainHandle: 'words_test', isGenesis: true, mint: CAPTAIN, mode: 'blitz', initialAmount: '1',
+        totalStaked: '1', headstartSecs: 60, createdAt: at(-60), maxExpiryAt: at(-30), hornAt: null, autoHornAt: at(-31), closedAt: at(-29),
+        entryPrice: null, impactBps: null, boardingOpen: false,
+      },
+      trades: [], chainTime: at(0),
+    };
+    await page.route(`**/api/voyages/${VOYAGE}`, (route) => route.fulfill({ json: voyage }));
+  });
+  test.afterEach(() => withDb(async (db) => void await db.delete(users).where(eq(users.wallet, CAPTAIN))));
+
+  test('every page says only virtual card', async ({ page }) => {
+    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, `/v/${VOYAGE}`, '/no-such-page'];
+    for (const path of pages) {
+      await page.goto(path);
+      if (path.startsWith('/v/')) await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
+      await checkWords(page, path);
+    }
+    // A page that is not on the list above would stay unread.
+    const folders = globSync('**/page.tsx', { cwd: 'apps/web/app' }).map((f) => `/${f.replace(/\([^)]*\)\/|\/?page\.tsx$/g, '')}`);
+    const known = ['/', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]'];
+    expect(folders.sort()).toEqual(known.sort());
+  });
+
+  test('the sandbox, an earlier simulation and a replay say what they are', async ({ page }) => {
+    await page.goto('/cards');
+    await page.getByRole('button', { name: 'Issue a sandbox virtual card' }).click();
+    await expect(page.getByRole('region', { name: /^Sandbox online virtual card/ }).getByText('Sandbox', { exact: true })).toBeVisible();
+    await checkWords(page, '/cards with a card');
+
+    // No voyage fits a live simulation, so the page shows the run this browser keeps.
+    await page.route('**/api/voyages', (route) => route.fulfill({ json: { voyages: [], chainTime: new Date().toISOString() } }));
+    await page.evaluate(([voyage, program]) => localStorage.setItem('lastout.betrayal', JSON.stringify({
+      voyage, program, code: 'PassengersAboard', logs: [], at: '2027-01-02T12:00:00.000Z', recorded: false,
+    })), [VOYAGE, CAPTAIN]);
+    await page.goto(`/v/${VOYAGE}`);
+    await page.getByRole('button', { name: 'Simulate Betrayal' }).click();
+    await expect(page.getByRole('region', { name: 'Simulation result' })).toContainText('Recorded · Sat, 02 Jan 2027 12:00:00 GMT');
+    await expect(page.getByText('played again from what the chain recorded')).toBeVisible();
+    await checkWords(page, 'voyage with a recorded simulation');
+  });
+});
+
+test('no text in the code of the site, the worker and the bot says it another way', () => {
+  // Errors and bot answers that no page shows here. A test may name the wrong words to look for them.
+  const files = globSync('{apps,packages}/**/*.{ts,tsx,json}', { exclude: (f) => /node_modules|\.next/.test(String(f)) })
+    .filter((f) => !/\.test\.tsx?$/.test(f));
+  expect(files.filter((f) => f.startsWith('apps/worker/src/bot/')).length).toBeGreaterThan(2);
+  expect(files.filter((f) => WRONG.test(readFileSync(f, 'utf8')))).toEqual([]);
+});
