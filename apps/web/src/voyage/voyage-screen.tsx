@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Block } from '../shared/block';
 import { BetrayalPanel } from './betrayal-panel';
 import { CaptainPanel } from './captain-panel';
+import { CardExit } from './card-exit-panel';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
 import { useLoad } from '../shared/use-load';
 import { Chart, parseCandles, type Mark } from './chart';
@@ -140,7 +141,12 @@ export function VoyageScreen({ pda }: { pda: string }) {
                 voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
                 {...tradeState(seen!.voyage, seen!.now)}
                 changed={() => { reload(); chain.reread(); }}
-              />
+              >
+                <CardExit
+                  key={`${seen!.voyage.pda} ${wallet}`} voyage={seen!.voyage} mint={chain.mint!}
+                  changed={() => { reload(); chain.reread(); }}
+                />
+              </TradePanel>
             )}
           </Block>
         </div>
