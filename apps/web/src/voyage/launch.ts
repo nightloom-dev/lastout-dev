@@ -3,8 +3,7 @@ import { openVoyage, tokenAddress, voyageAddress, type VoyageRef } from '@lastou
 import { PublicKey, TransactionMessage, VersionedTransaction, type TransactionInstruction } from '@solana/web3.js';
 import { api } from '../shared/api';
 import { usd } from '../shared/format';
-import './buffer-int64';
-import { rpc, tokens } from './chain';
+import { readMint, rpc, tokens } from './chain';
 import { fromBase64, toBase64 } from './trade';
 
 const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
@@ -26,6 +25,9 @@ export interface Pending {
   mint: string;
   tokenProgram: string;
   decimals: number;
+  multiplier: number;
+  /** What the wallet held before the purchase: only tokens on top of it show that the purchase arrived. */
+  before: string;
   voyageId: string;
   amount: string;
   headstartSecs: number;
@@ -136,6 +138,8 @@ export async function launch(captain: Captain, terms: Terms, onSign: (atLeast: s
     throw new Error('This token cannot be locked: its issuer keeps powers over it that the program does not accept.');
   }
 
+  const { decimals, multiplier } = await readMint(terms.mint);
+  const [before] = await accounts(tokenAddress(wallet, mint, new PublicKey(mintAccount.owner)));
   const voyageId = BigInt(Date.now());
   const pda = voyageAddress(programId, wallet, mint, voyageId).toBase58();
   const built = await api<BuildOutput>('/api/trade/build', 'POST', {
@@ -145,7 +149,9 @@ export async function launch(captain: Captain, terms: Terms, onSign: (atLeast: s
   const pending: Pending = {
     mint: terms.mint,
     tokenProgram: mintAccount.owner,
-    decimals: mintAccount.data[44]!,
+    decimals,
+    multiplier,
+    before: String(held(before)),
     voyageId: String(voyageId),
     // The exact result of the purchase is not known yet; the rest stays in the wallet unlocked.
     amount: built.quote.minAmountOut,
@@ -154,7 +160,7 @@ export async function launch(captain: Captain, terms: Terms, onSign: (atLeast: s
   };
   const purchase = VersionedTransaction.deserialize(fromBase64(built.transaction));
   const lock = await compile(wallet, lockInstruction(voyageRef(captain, pending), pending));
-  onSign(tokens(pending.amount, { decimals: pending.decimals, multiplier: 1 }));
+  onSign(tokens(pending.amount, pending));
   const [signedPurchase, signedLock] = await sign(captain, [purchase, lock]);
 
   // Saved before the purchase leaves: if the answer is lost, the tokens may be bought all the same.
@@ -175,8 +181,8 @@ export async function lockPosition(captain: Captain, pending: Pending): Promise<
     dropPending(captain.wallet);
     return pda.toBase58();
   }
-  if (held(token) < BigInt(pending.amount)) {
-    throw new NotBought('The tokens are not in your wallet. If the purchase is still on its way, try again in a minute.');
+  if (held(token) < BigInt(pending.before) + BigInt(pending.amount)) {
+    throw new NotBought('The purchased tokens are not in your wallet. If the purchase is still on its way, try again in a minute.');
   }
   requireSol(owner, LOCK_LAMPORTS);
   const [lock] = await sign(captain, [await compile(captain.wallet, lockInstruction(v, pending))]);

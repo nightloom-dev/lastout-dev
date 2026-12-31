@@ -20,7 +20,7 @@ const purchase = base64(new VersionedTransaction(
 ).serialize());
 const terms = { mint, usdc: 10_000_000n, headstartSecs: 60, maxDurationSecs: 1800 };
 
-let chain: { sol: number; usdc: bigint; held: bigint; mintAuthority: number; voyage: boolean; cut: boolean };
+let chain: { sol: number; usdc: bigint; held: bigint; multiplier: string; mintAuthority: number; voyage: boolean; cut: boolean };
 /** What left the browser, in order. */
 let sent: string[];
 let bodies: Record<string, Record<string, unknown>>;
@@ -57,11 +57,20 @@ async function server(path: string, init: { body: string }) {
     if (path === '/api/trade/build') {
       return Response.json({ transaction: purchase, fingerprint: 'f1', quote: { minAmountOut: '12345600' } });
     }
-    if (path === '/api/trade/submit') chain.held = 12_400_000n;
+    if (path === '/api/trade/submit') chain.held += 12_400_000n;
     return Response.json({ signature: 'buy' });
   }
   const results: Record<string, () => unknown> = {
     getMultipleAccounts: () => ({ value: (body.params[0] as string[]).map(account) }),
+    getAccountInfo: () => ({
+      value: {
+        owner: TOKEN_PROGRAM,
+        data: { parsed: { info: { decimals: 5, extensions: [{
+          extension: 'scaledUiAmountConfig',
+          state: { multiplier: chain.multiplier, newMultiplier: chain.multiplier, newMultiplierEffectiveTimestamp: 0 },
+        }] } } },
+      },
+    }),
     getLatestBlockhash: () => ({ value: { blockhash } }),
     getSignatureStatuses: () => ({ value: [{ err: null, confirmationStatus: 'confirmed' }] }),
     sendTransaction: () => 'lock-signature',
@@ -81,7 +90,7 @@ const captain: Captain = { programId, wallet: wallet.publicKey, sign };
 const run = (over: Partial<typeof terms> = {}) => launch(captain, { ...terms, ...over }, () => {});
 
 beforeEach(() => {
-  chain = { sol: 50_000_000, usdc: 100_000_000n, held: 0n, mintAuthority: 0, voyage: false, cut: false };
+  chain = { sol: 50_000_000, usdc: 100_000_000n, held: 0n, multiplier: '1', mintAuthority: 0, voyage: false, cut: false };
   sent = [];
   bodies = {};
   sign.mockClear();
@@ -157,6 +166,42 @@ describe('a launch', () => {
     expect(sign).not.toHaveBeenCalled();
   });
 
+  it('does not take tokens held before for a purchase that failed', async () => {
+    chain.held = 50_000_000n;
+    vi.stubGlobal('fetch', (path: string, init: { body: string }) => (path === '/api/trade/submit'
+      ? Promise.resolve(Response.json({ error: { code: 'X', message: 'Slippage.' } }, { status: 502 }))
+      : server(path, init)));
+    await expect(run()).rejects.toThrow('Slippage.');
+    sign.mockClear();
+    await expect(lockPosition(captain, loadPending(wallet.publicKey)!)).rejects.toBeInstanceOf(NotBought);
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it('locks a purchase that arrived although its answer was lost, next to tokens held before', async () => {
+    chain.held = 50_000_000n;
+    vi.stubGlobal('fetch', async (path: string, init: { body: string }) => {
+      const answer = await server(path, init);
+      if (path === '/api/trade/submit') throw new Error('The connection was lost.');
+      return answer;
+    });
+    await expect(run()).rejects.toThrow('No connection.');
+    sent = [];
+    await lockPosition(captain, loadPending(wallet.publicKey)!);
+    expect(sent).toEqual(['lock', '/api/voyages/sync']);
+  });
+
+  it('shows the amount of a scaled stock as the wallet does, before signing and after a cut launch', async () => {
+    chain.multiplier = '2';
+    chain.cut = true;
+    const shown = vi.fn();
+    await expect(launch(captain, { ...terms, mint: STOCK_MINTS.AAPL }, shown)).rejects.toThrow();
+    expect(shown).toHaveBeenCalledWith('246.912');
+    const html = renderToStaticMarkup(
+      <Unlocked pending={loadPending(wallet.publicKey)!} busy={false} missing={false} onLock={() => {}} onDiscard={() => {}} />,
+    );
+    expect(html).toContain('246.912');
+  });
+
   it('checks the limit, the balances and the token before anything is built or signed', async () => {
     await expect(run({ usdc: 9_999_999n })).rejects.toThrow('from $10.00 to $500.00');
     await expect(run({ usdc: 500_000_001n })).rejects.toThrow('from $10.00 to $500.00');
@@ -184,7 +229,7 @@ describe('a launch', () => {
 
 describe('the launch screen', () => {
   it('offers only to lock after a cut launch', () => {
-    const pending = { mint, tokenProgram: TOKEN_PROGRAM, decimals: 5, voyageId: '1', amount: '12345600', headstartSecs: 60, maxDurationSecs: 1800 };
+    const pending = { mint, tokenProgram: TOKEN_PROGRAM, decimals: 5, multiplier: 1, before: '0', voyageId: '1', amount: '12345600', headstartSecs: 60, maxDurationSecs: 1800 };
     const html = renderToStaticMarkup(<Unlocked pending={pending} busy={false} missing={false} onLock={() => {}} onDiscard={() => {}} />);
     expect(html).toContain('Lock the position');
     expect(html).toContain('123.456');

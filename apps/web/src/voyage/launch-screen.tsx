@@ -83,7 +83,7 @@ export function Unlocked({ pending, busy, missing, onLock, onDiscard }: {
       <div className="flex flex-col items-start gap-3">
         <p>
           The launch stopped after the purchase was sent. Locking takes one signature and buys nothing:
-          it moves {tokens(pending.amount, { decimals: pending.decimals, multiplier: 1 })} tokens of {pending.mint} from your wallet into the voyage.
+          it moves {tokens(pending.amount, pending)} tokens of {pending.mint} from your wallet into the voyage.
         </p>
         <Button disabled={busy} onClick={onLock}>Lock the position</Button>
         {missing && (
