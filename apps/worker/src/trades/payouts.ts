@@ -6,8 +6,12 @@ import type { Db } from './settle';
 export type Topup = (cardId: string, amount: bigint, idempotencyKey: string) => Promise<{ status: string }>;
 type Payout = typeof payouts.$inferSelect;
 
-/** Answers that mean "nothing was charged and it never will be". Everything else is unclear or temporary and is repeated. */
-const FINAL = ['CARD_NOT_FOUND', 'CARD_RETIRED', 'BAD_AMOUNT', 'BAD_REQUEST'];
+/**
+ * Answers that mean "nothing was charged" and that a repeat will hardly change; the captain gets the money back and may ask
+ * again. `CARD_NOT_READY` is a card that is closed, cancelled or still being made. Everything else is unclear or temporary and
+ * is repeated.
+ */
+const FINAL = ['CARD_NOT_FOUND', 'CARD_NOT_READY', 'CARD_RETIRED', 'BAD_AMOUNT', 'BAD_REQUEST'];
 
 /**
  * Sends one payout to its card. The key comes from the payout id and never changes: after a crash or a lost answer the same
