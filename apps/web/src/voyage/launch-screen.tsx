@@ -11,8 +11,10 @@ import { parseTokens, TOKENS_PATH, type MarketToken } from '../shared/market';
 import { Button, ErrorText, Panel } from '../shared/ui';
 import { useLoad } from '../shared/use-load';
 import {
-  dropPending, launch, LAUNCH_LAMPORTS, loadPending, lockPosition, NotBought, parseUsdc, tokens as readable, type Captain, type Pending,
+  dropPending, launch, LAUNCH_LAMPORTS, loadPending, lockPosition, NotBought, type Captain, type Pending,
 } from './launch';
+import { tokens } from './chain';
+import { toMicroUsdc } from './trade';
 import { LockLimits, STOCK_NOTICE } from './lock-limits';
 
 const programId = process.env.NEXT_PUBLIC_PROGRAM_ID;
@@ -81,7 +83,7 @@ export function Unlocked({ pending, busy, missing, onLock, onDiscard }: {
       <div className="flex flex-col items-start gap-3">
         <p>
           The launch stopped after the purchase was sent. Locking takes one signature and buys nothing:
-          it moves {readable(pending.amount, pending.decimals)} tokens of {pending.mint} from your wallet into the voyage.
+          it moves {tokens(pending.amount, { decimals: pending.decimals, multiplier: 1 })} tokens of {pending.mint} from your wallet into the voyage.
         </p>
         <Button disabled={busy} onClick={onLock}>Lock the position</Button>
         {missing && (
@@ -134,7 +136,7 @@ export function LaunchScreen() {
     }
   };
 
-  const usdc = parseUsdc(amount);
+  const usdc = toMicroUsdc(amount);
   const start = () => run((captain) => launch(
     captain,
     { mint: token!.mint, usdc: usdc!, headstartSecs: headstart, maxDurationSecs: duration },

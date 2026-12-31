@@ -14,15 +14,17 @@ export const quoteTrade = (order: Order) => api<TradeQuote>('/api/trade/quote', 
 export const buildTrade = (order: Order, pda: string) =>
   api<BuildOutput>('/api/trade/build', 'POST', { ...order, pda, role: 'passenger' });
 
+export const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
 /** Signs the transaction as it is and sends it; the server is told the signature so the screen does not wait. */
 export async function sendTrade(built: BuildOutput, order: Order, sign: Sign): Promise<string> {
-  const bytes = Uint8Array.from(atob(built.transaction), (c) => c.charCodeAt(0));
-  const signed = await sign(VersionedTransaction.deserialize(bytes));
+  const signed = await sign(VersionedTransaction.deserialize(fromBase64(built.transaction)));
   const { signature } = await api<SubmitOutput>('/api/trade/submit', 'POST', {
     wallet: order.wallet,
     mint: order.mint,
     fingerprint: built.fingerprint,
-    signedTransaction: btoa(String.fromCharCode(...signed.serialize())),
+    signedTransaction: toBase64(signed.serialize()),
   });
   // The listener finds the trade anyway, so a failure here is not a failure of the trade.
   void api('/api/voyages/sync', 'POST', { signature }).catch(() => {});

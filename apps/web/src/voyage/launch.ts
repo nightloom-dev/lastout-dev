@@ -4,6 +4,8 @@ import { PublicKey, TransactionMessage, VersionedTransaction, type TransactionIn
 import { api } from '../shared/api';
 import { usd } from '../shared/format';
 import './buffer-int64';
+import { rpc, tokens } from './chain';
+import { fromBase64, toBase64 } from './trade';
 
 const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 /** Network fees and the rent of the accounts: the captain's token account, the voyage and its vault. */
@@ -37,26 +39,6 @@ const storageKey = (wallet: PublicKey) => `lastout.launch.${wallet.toBase58()}`;
 export const loadPending = (wallet: PublicKey): Pending | null => JSON.parse(localStorage.getItem(storageKey(wallet)) ?? 'null') as Pending | null;
 export const dropPending = (wallet: PublicKey) => localStorage.removeItem(storageKey(wallet));
 
-/** `12.5` USDC is `12500000n`; null for anything that is not a plain amount. */
-export function parseUsdc(text: string): bigint | null {
-  const match = /^(\d{1,9})(?:\.(\d{0,6}))?$/.exec(text.trim());
-  return match ? BigInt(match[1]!) * 1_000_000n + BigInt((match[2] ?? '').padEnd(6, '0')) : null;
-}
-
-/** Base units of a token as a number to read, without floating point. */
-export function tokens(amount: string, decimals: number): string {
-  const digits = amount.padStart(decimals + 1, '0');
-  const whole = BigInt(digits.slice(0, digits.length - decimals)).toLocaleString('en-US');
-  const part = digits.slice(digits.length - decimals).replace(/0+$/, '');
-  return part ? `${whole}.${part}` : whole;
-}
-
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
-  const answer = await api<{ result?: T; error?: { message: string } }>('/api/rpc', 'POST', { jsonrpc: '2.0', id: 1, method, params });
-  if (answer.error || answer.result === undefined) throw new Error(answer.error?.message ?? 'The Solana node did not answer. Try again.');
-  return answer.result;
-}
-
 interface Account { lamports: number; owner: string; data: Uint8Array }
 
 async function accounts(...keys: PublicKey[]): Promise<(Account | null)[]> {
@@ -66,8 +48,6 @@ async function accounts(...keys: PublicKey[]): Promise<(Account | null)[]> {
   return value.map((a) => a && { ...a, data: fromBase64(a.data[0]) });
 }
 
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 /** The amount of a token account. */
 const held = (account: Account | null | undefined) => (account ? new DataView(account.data.buffer).getBigUint64(64, true) : 0n);
 
@@ -174,7 +154,7 @@ export async function launch(captain: Captain, terms: Terms, onSign: (atLeast: s
   };
   const purchase = VersionedTransaction.deserialize(fromBase64(built.transaction));
   const lock = await compile(wallet, lockInstruction(voyageRef(captain, pending), pending));
-  onSign(tokens(pending.amount, pending.decimals));
+  onSign(tokens(pending.amount, { decimals: pending.decimals, multiplier: 1 }));
   const [signedPurchase, signedLock] = await sign(captain, [purchase, lock]);
 
   // Saved before the purchase leaves: if the answer is lost, the tokens may be bought all the same.

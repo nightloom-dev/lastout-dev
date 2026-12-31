@@ -3,8 +3,10 @@ import { tokenAddress, voyageAddress } from '@lastout/core/program';
 import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { launch, loadPending, lockPosition, NotBought, parseUsdc, tokens, type Captain } from './launch';
+import { tokens } from './chain';
+import { launch, loadPending, lockPosition, NotBought, type Captain } from './launch';
 import { Unlocked } from './launch-screen';
+import { toMicroUsdc } from './trade';
 
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const wallet = Keypair.generate();
@@ -191,7 +193,8 @@ describe('the launch screen', () => {
   });
 
   it('reads and prints amounts without floating point', () => {
-    expect([parseUsdc('10'), parseUsdc('12.5'), parseUsdc('1e3'), parseUsdc('')]).toEqual([10_000_000n, 12_500_000n, null, null]);
-    expect([tokens('1', 6), tokens('123456000', 5), tokens('7', 0)]).toEqual(['0.000001', '1,234.56', '7']);
+    expect([toMicroUsdc('10'), toMicroUsdc('12.5'), toMicroUsdc('1e3'), toMicroUsdc('')]).toEqual([10_000_000n, 12_500_000n, null, null]);
+    const print = (units: string, decimals: number) => tokens(units, { decimals, multiplier: 1 });
+    expect([print('1', 6), print('123456000', 5), print('7', 0)]).toEqual(['0.000001', '1,234.56', '7']);
   });
 });
