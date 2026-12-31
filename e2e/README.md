@@ -16,3 +16,5 @@ What the scenarios expect from the environment:
 
 Playwright starts the fake Cards API (`cards-api.ts`) and creates the empty database `lastout_e2e` (`prepare-db.ts`) on the
 PostgreSQL server of `TEST_DATABASE_URL`, by default `localhost:5432`.
+
+`worker.ts` starts the real worker for the scenarios that need it. Give it only the variables of the loops under test.
