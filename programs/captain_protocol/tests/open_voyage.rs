@@ -1,126 +1,13 @@
 mod common;
 
-use anchor_lang::{
-    __private::base64::{engine::general_purpose::STANDARD, Engine},
-    error::ErrorCode as AnchorError,
-    prelude::Pubkey,
-    AnchorDeserialize, Discriminator,
-};
-use anchor_spl::token_2022::{
-    self,
-    spl_token_2022::extension::{
-        metadata_pointer::MetadataPointer, pausable::PausableConfig,
-        permanent_delegate::PermanentDelegate, transfer_fee::TransferFeeConfig,
-        transfer_hook::TransferHook, BaseStateWithExtensionsMut, ExtensionType,
-    },
+use anchor_lang::{error::ErrorCode as AnchorError, prelude::Pubkey};
+use anchor_spl::token_2022::spl_token_2022::extension::{
+    metadata_pointer::MetadataPointer, permanent_delegate::PermanentDelegate,
+    transfer_fee::TransferFeeConfig, BaseStateWithExtensionsMut, ExtensionType,
 };
 use captain_protocol::{mint::STOCK_MINTS, ErrorCode, VoyageOpened};
 use common::*;
-use litesvm::{types::TransactionResult, LiteSVM};
-use solana_keypair::Keypair;
 use solana_signer::Signer;
-
-/// A chain with a captain who holds `BALANCE` of `mint`.
-struct Dock {
-    svm: LiteSVM,
-    captain: Keypair,
-    mint: Pubkey,
-    token_program: Pubkey,
-    captain_token: Pubkey,
-}
-
-impl Dock {
-    fn with_mint(token_program: Pubkey, make_mint: impl FnOnce(&mut LiteSVM) -> Pubkey) -> Self {
-        let mut svm = new_chain();
-        set_time(&mut svm, NOW);
-        let captain = funded_wallet(&mut svm);
-        let mint = make_mint(&mut svm);
-        let owner = captain.pubkey();
-        let captain_token =
-            token_account(&mut svm, &captain, &owner, &mint, &token_program, BALANCE);
-        Self {
-            svm,
-            captain,
-            mint,
-            token_program,
-            captain_token,
-        }
-    }
-
-    fn plain(token_program: Pubkey) -> Self {
-        Self::with_mint(token_program, |svm| plain_mint(svm, token_program))
-    }
-
-    fn open(&mut self, terms: Terms) -> TransactionResult {
-        let instruction = open_voyage_instruction(
-            &self.captain.pubkey(),
-            &self.mint,
-            &self.token_program,
-            &self.captain_token,
-            terms,
-        );
-        send(&mut self.svm, &self.captain, &[instruction])
-    }
-
-    fn voyage(&self) -> Pubkey {
-        voyage_address(
-            &self.captain.pubkey(),
-            &self.mint,
-            Terms::default().voyage_id,
-        )
-    }
-
-    fn vault(&self) -> Pubkey {
-        token_address(&self.voyage(), &self.mint, &self.token_program)
-    }
-}
-
-fn assert_fails_with(result: TransactionResult, code: u32) {
-    let failure = result.expect_err("the transaction must fail");
-    let expected = format!("Custom({code})");
-    assert!(
-        format!("{:?}", failure.err).contains(&expected),
-        "{:?}",
-        failure.err
-    );
-}
-
-fn token_2022_dock(address: Pubkey, spec: MintSpec, init: impl Fn(&mut MintState)) -> Dock {
-    Dock::with_mint(token_2022::ID, |svm| {
-        write_mint(svm, address, token_2022::ID, spec, |state| init(state));
-        address
-    })
-}
-
-type MintState<'data> = anchor_spl::token_2022::spl_token_2022::extension::StateWithExtensionsMut<
-    'data,
-    anchor_spl::token_2022::spl_token_2022::state::Mint,
->;
-
-/// The powers that the issuer of a tokenized stock keeps, with a transfer hook that points to `hook`.
-fn stock_dock(address: Pubkey, hook: Option<Pubkey>) -> Dock {
-    let issuer = Pubkey::new_unique();
-    let spec = MintSpec {
-        mint_authority: Some(issuer),
-        freeze_authority: Some(issuer),
-        extensions: vec![
-            ExtensionType::PermanentDelegate,
-            ExtensionType::Pausable,
-            ExtensionType::TransferHook,
-        ],
-    };
-    token_2022_dock(address, spec, |state| {
-        state
-            .init_extension::<PermanentDelegate>(true)
-            .unwrap()
-            .delegate = Some(issuer).try_into().unwrap();
-        state.init_extension::<PausableConfig>(true).unwrap();
-        state
-            .init_extension::<TransferHook>(true)
-            .unwrap()
-            .program_id = hook.try_into().unwrap();
-    })
-}
 
 #[test]
 fn a_voyage_opens_with_both_token_programs() {
@@ -151,17 +38,8 @@ fn a_voyage_opens_with_both_token_programs() {
 fn opening_a_voyage_announces_it() {
     let mut dock = Dock::plain(anchor_spl::token::ID);
 
-    let logs = dock.open(Terms::default()).expect("open the voyage").logs;
+    let event: VoyageOpened = event(dock.open(Terms::default()));
 
-    let data = logs
-        .iter()
-        .find_map(|line| line.strip_prefix("Program data: "))
-        .map(|encoded| STANDARD.decode(encoded).expect("base64"))
-        .expect("an event in the logs");
-    let body = data
-        .strip_prefix(VoyageOpened::DISCRIMINATOR)
-        .expect("a VoyageOpened event");
-    let event = VoyageOpened::try_from_slice(body).expect("event fields");
     assert_eq!(event.voyage, dock.voyage());
     assert_eq!(event.captain, dock.captain.pubkey());
     assert_eq!(event.mint, dock.mint);

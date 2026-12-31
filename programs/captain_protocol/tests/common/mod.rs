@@ -3,9 +3,10 @@
 #![allow(dead_code)]
 
 use anchor_lang::{
+    __private::base64::{engine::general_purpose::STANDARD, Engine},
     prelude::{Clock, Pubkey},
     solana_program::{instruction::Instruction, program_option::COption, program_pack::Pack},
-    AccountDeserialize, InstructionData, ToAccountMetas,
+    AccountDeserialize, AnchorDeserialize, Discriminator, InstructionData, ToAccountMetas,
 };
 use anchor_spl::{
     associated_token::{
@@ -16,6 +17,13 @@ use anchor_spl::{
             BaseStateWithExtensionsMut, ExtensionType, StateWithExtensions, StateWithExtensionsMut,
         },
         state::{Account as TokenAccount, Mint},
+    },
+    token_2022::{
+        self,
+        spl_token_2022::extension::{
+            pausable::PausableConfig, permanent_delegate::PermanentDelegate,
+            transfer_hook::TransferHook,
+        },
     },
 };
 use captain_protocol::Voyage;
@@ -220,4 +228,123 @@ pub fn open_voyage_instruction(
         &data.data(),
         accounts.to_account_metas(None),
     )
+}
+
+/// A chain with a captain who holds `BALANCE` of `mint`.
+pub struct Dock {
+    pub svm: LiteSVM,
+    pub captain: Keypair,
+    pub mint: Pubkey,
+    pub token_program: Pubkey,
+    pub captain_token: Pubkey,
+}
+
+impl Dock {
+    pub fn with_mint(
+        token_program: Pubkey,
+        make_mint: impl FnOnce(&mut LiteSVM) -> Pubkey,
+    ) -> Self {
+        let mut svm = new_chain();
+        set_time(&mut svm, NOW);
+        let captain = funded_wallet(&mut svm);
+        let mint = make_mint(&mut svm);
+        let owner = captain.pubkey();
+        let captain_token =
+            token_account(&mut svm, &captain, &owner, &mint, &token_program, BALANCE);
+        Self {
+            svm,
+            captain,
+            mint,
+            token_program,
+            captain_token,
+        }
+    }
+
+    pub fn plain(token_program: Pubkey) -> Self {
+        Self::with_mint(token_program, |svm| plain_mint(svm, token_program))
+    }
+
+    pub fn open(&mut self, terms: Terms) -> TransactionResult {
+        let instruction = open_voyage_instruction(
+            &self.captain.pubkey(),
+            &self.mint,
+            &self.token_program,
+            &self.captain_token,
+            terms,
+        );
+        send(&mut self.svm, &self.captain, &[instruction])
+    }
+
+    pub fn voyage(&self) -> Pubkey {
+        voyage_address(
+            &self.captain.pubkey(),
+            &self.mint,
+            Terms::default().voyage_id,
+        )
+    }
+
+    pub fn vault(&self) -> Pubkey {
+        token_address(&self.voyage(), &self.mint, &self.token_program)
+    }
+}
+
+pub fn assert_fails_with(result: TransactionResult, code: u32) {
+    let failure = result.expect_err("the transaction must fail");
+    let expected = format!("Custom({code})");
+    assert!(
+        format!("{:?}", failure.err).contains(&expected),
+        "{:?}",
+        failure.err
+    );
+}
+
+/// The first event in the logs, which must be of type `E`.
+pub fn event<E: Discriminator + AnchorDeserialize>(result: TransactionResult) -> E {
+    let data = result
+        .expect("a successful transaction")
+        .logs
+        .iter()
+        .find_map(|line| line.strip_prefix("Program data: "))
+        .map(|encoded| STANDARD.decode(encoded).expect("base64"))
+        .expect("an event in the logs");
+    let body = data.strip_prefix(E::DISCRIMINATOR).expect("another event");
+    E::try_from_slice(body).expect("event fields")
+}
+
+pub fn token_2022_dock(address: Pubkey, spec: MintSpec, init: impl Fn(&mut MintState)) -> Dock {
+    Dock::with_mint(token_2022::ID, |svm| {
+        write_mint(svm, address, token_2022::ID, spec, |state| init(state));
+        address
+    })
+}
+
+pub type MintState<'data> =
+    anchor_spl::token_2022::spl_token_2022::extension::StateWithExtensionsMut<
+        'data,
+        anchor_spl::token_2022::spl_token_2022::state::Mint,
+    >;
+
+/// The powers that the issuer of a tokenized stock keeps, with a transfer hook that points to `hook`.
+pub fn stock_dock(address: Pubkey, hook: Option<Pubkey>) -> Dock {
+    let issuer = Pubkey::new_unique();
+    let spec = MintSpec {
+        mint_authority: Some(issuer),
+        freeze_authority: Some(issuer),
+        extensions: vec![
+            ExtensionType::PermanentDelegate,
+            ExtensionType::Pausable,
+            ExtensionType::TransferHook,
+        ],
+    };
+    token_2022_dock(address, spec, |state| {
+        state
+            .init_extension::<PermanentDelegate>(true)
+            .unwrap()
+            .delegate = Some(issuer).try_into().unwrap();
+        state.init_extension::<PausableConfig>(true).unwrap();
+        state
+            .init_extension::<TransferHook>(true)
+            .unwrap()
+            .program_id = hook.try_into().unwrap();
+    })
 }

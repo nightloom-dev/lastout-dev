@@ -15,4 +15,8 @@ pub enum ErrorCode {
     InvalidDuration,
     #[msg("The vault did not receive the expected amount")]
     AmountMismatch,
+    #[msg("The horn has already sounded")]
+    HornAlreadySounded,
+    #[msg("The captain has already left this voyage")]
+    VoyageClosed,
 }
