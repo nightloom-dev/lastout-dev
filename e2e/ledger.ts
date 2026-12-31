@@ -4,6 +4,7 @@ import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { createPublicKey, verify } from 'node:crypto';
 import idl from '../packages/core/src/idl.json' with { type: 'json' };
 import { FEE_WALLET, PROGRAM_ID, type ChainState, type VoyageFields } from './stand';
+import { voyageBytes } from './voyage-bytes';
 
 // The state of the fake chain and the rules of our program over it. The program itself is covered by its own tests;
 // here are only the checks that a person can meet on the site.
@@ -63,19 +64,9 @@ put({ balances: [{ owner: FEE_WALLET, mint: USDC_MINT, amount: '0' }] });
 
 export const tokenHolding = (address: string) => state.tokens.get(address);
 
-/** The bytes of a voyage account, in the field order of the program. */
 export function voyageAccount(address: string): Buffer | undefined {
   const voyage = state.voyages.get(address);
-  if (!voyage) return undefined;
-  const fields = idl.types.find((t) => t.name === 'Voyage')!.type.fields.map(({ name, type }) => {
-    if (name === 'token_program') return TOKEN_PROGRAM.toBuffer();
-    if (type === 'pubkey') return new PublicKey(voyage[name]!).toBuffer();
-    if (type === 'u8') return Buffer.from([255]);
-    const word = Buffer.alloc(8);
-    word.writeBigInt64LE(BigInt(voyage[name]!));
-    return word;
-  });
-  return Buffer.concat([Buffer.from(idl.accounts.find((a) => a.name === 'Voyage')!.discriminator), ...fields]);
+  return voyage && voyageBytes({ ...voyage, token_program: TOKEN_PROGRAM, bump: 255 });
 }
 
 function transfer(next: State, from: string, to: { owner: string; mint: string }, amount: bigint): void {
