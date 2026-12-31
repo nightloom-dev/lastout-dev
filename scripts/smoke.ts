@@ -28,7 +28,7 @@ withdraw is refused, wait ${headstartSecs} s, withdraw`);
 
   await pause(headstartSecs * 1000);
   for (let attempt = 1; await captain.withdrawRefusal(v); attempt++) {
-    if (attempt === RETRIES) throw new Error(`${pda} is still locked; withdraw it later with scripts/genesis.ts`);
+    if (attempt === RETRIES) throw new Error(`${pda} is still locked; withdraw it later on ${captain.voyageUrl(pda)}`);
     await pause(RETRY_MS);
   }
   captain.log(`withdraw: ${await captain.withdraw(v)}`);
