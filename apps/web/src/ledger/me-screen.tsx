@@ -2,10 +2,11 @@
 
 import { MIN_PAYOUT } from '@lastout/core';
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../shared/api';
 import { shorten, usd } from '../shared/format';
 import { Button, ErrorText, Panel } from '../shared/ui';
+import { useLoad, type Load } from '../shared/use-load';
 import { SignIn, useSession } from '../shared/wallet';
 import type { EarningsView } from './view';
 
@@ -43,21 +44,18 @@ function Row({ first, text, amount }: { first: ReactNode; text: string; amount: 
   );
 }
 
+// Our own route answers in the shape of the contract.
+const parseEarnings = (json: unknown) => json as EarningsView;
+
 function Earnings() {
-  const [data, setData] = useState<EarningsView>();
-  const [error, setError] = useState('');
-  const load = useCallback(() => api<EarningsView>('/api/me/earnings').then((d) => { setData(d); setError(''); }, (e: Error) => setError(e.message)), []);
-  useEffect(() => {
-    void load();
-    const timer = setInterval(load, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  const load = useLoad('/api/me/earnings', parseEarnings, REFRESH_MS);
+  const { data, error } = load;
 
   if (!data) return error ? <ErrorText>{error}</ErrorText> : <p role="status">Loading…</p>;
   return (
     <>
       {error && <ErrorText>{error} The numbers below may be old.</ErrorText>}
-      <Balance data={data} reload={load} />
+      <Balance data={data} loadedAt={load.loadedAt} retry={load.retry} />
       <Panel title="Your share of the crew's trades">
         {data.shares.length ? (
           <ul className="flex flex-col gap-2">
@@ -87,9 +85,11 @@ const micro = (amount: string) => `$${amount.padStart(7, '0').replace(/(\d{6})$/
 /** The browser paints a bar in its own colors until it is told otherwise. */
 const BAR = 'appearance-none overflow-hidden rounded-box bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent';
 
-function Balance({ data, reload }: { data: EarningsView; reload: () => Promise<void> }) {
+function Balance({ data, loadedAt, retry }: { data: EarningsView } & Pick<Load<EarningsView>, 'loadedAt' | 'retry'>) {
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  // A payout keeps the button off until the numbers are newer than its answer.
+  const [busyUntil, setBusyUntil] = useState(0);
+  const busy = loadedAt < busyUntil;
   const [card] = data.cards;
   const balance = BigInt(data.balance);
   const goal = BigInt(card?.minimum ?? MIN_PAYOUT.online);
@@ -97,11 +97,11 @@ function Balance({ data, reload }: { data: EarningsView; reload: () => Promise<v
   const open = data.payouts.some((p) => ['created', 'processing', 'no_funds'].includes(p.status));
 
   const payout = async () => {
-    setBusy(true);
+    setBusyUntil(Infinity);
     setMessage('');
     await api('/api/me/payout', 'POST', { cardId: card!.id }).catch((e: Error) => setMessage(e.message));
-    await reload();
-    setBusy(false);
+    setBusyUntil(Date.now());
+    retry();
   };
   return (
     <Panel title="Balance">
