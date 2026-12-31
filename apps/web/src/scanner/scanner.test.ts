@@ -54,22 +54,29 @@ test('sums up a wallet and counts what it could not compare', async () => {
   });
 });
 
+/** A Solana node that answers each JSON-RPC method with what the test says. */
+async function fakeNode(answer: (method: string) => object) {
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const { id, method } = JSON.parse(body);
+    res.setHeader('content-type', 'application/json').end(JSON.stringify({ jsonrpc: '2.0', id, ...answer(method) }));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  onTestFinished(() => void server.close());
+  vi.stubEnv('RPC_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+}
+
 describeDb('scan', () => {
   test('one scan for requests at once, then the stored result for a day', async () => {
     const { db } = await testDb();
     Object.assign(globalThis, { lastoutDb: db });
     const calls = vi.fn();
     let broken = true;
-    const rpc = createServer(async (req, res) => {
-      let body = '';
-      for await (const chunk of req) body += chunk;
+    await fakeNode(() => {
       calls();
-      const { id } = JSON.parse(body);
-      res.setHeader('content-type', 'application/json').end(JSON.stringify(broken ? { jsonrpc: '2.0', id, error: { code: -1, message: 'x' } } : { jsonrpc: '2.0', id, result: [] }));
+      return broken ? { error: { code: -1, message: 'x' } } : { result: [] };
     });
-    await new Promise<void>((done) => rpc.listen(0, '127.0.0.1', done));
-    onTestFinished(() => void rpc.close());
-    vi.stubEnv('RPC_URL', `http://127.0.0.1:${(rpc.address() as AddressInfo).port}`);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const post = async () => (await route(startScan)(new Request('http://x/api/scan', { method: 'POST', body: JSON.stringify({ wallet }) }))).json();
@@ -96,5 +103,35 @@ describeDb('scan', () => {
       await vi.waitFor(async () => expect((await get()).status).not.toBe('pending'));
     }
     expect(answers.at(-1)).toBe('RATE_LIMITED');
+  });
+
+  test.each([
+    ['prices the exit with the minute candles of the market', () => Response.json({ candles: [600, 720].map((t) => ({ t, o: 1, h: 4, l: 1, c: t === 600 ? 4 : 3, v: 1 })) }), { compared: 1, withoutCandles: 0, medianChangePercent: -25 }],
+    ['finishes without prices when the market limits us', () => Response.json({ error: { code: 'RATE_LIMITED' } }, { status: 429 }), { compared: 0, withoutCandles: 1 }],
+  ])('%s', async (_, market, expected) => {
+    Object.assign(globalThis, { lastoutDb: (await testDb()).db });
+    const mint = Keypair.generate().publicKey.toBase58();
+    const seller = Keypair.generate().publicKey.toBase58(); // a new one: the limit of scans is counted per address of the caller
+    const balance = (m: string, amount: string) => ({ accountIndex: 0, owner: seller, mint: m, uiTokenAmount: { amount, decimals: 6, uiAmount: null } });
+    const answers: Record<string, unknown> = {
+      getSignaturesForAddress: [{ signature: 's1', slot: 1, err: null, memo: null }],
+      getTransaction: {
+        slot: 1, blockTime: 610, version: 'legacy',
+        meta: {
+          err: null, fee: 5000, preBalances: [9000], postBalances: [4000], innerInstructions: [],
+          preTokenBalances: [balance(mint, '10'), balance(USDC_MINT, '0')], postTokenBalances: [balance(mint, '0'), balance(USDC_MINT, '9')],
+        },
+        transaction: { signatures: ['s1'], message: { accountKeys: [seller], header: { numRequiredSignatures: 1, numReadonlySignedAccounts: 0, numReadonlyUnsignedAccounts: 0 }, instructions: [], recentBlockhash: seller } },
+      },
+    };
+    await fakeNode((method) => ({ result: answers[method] }));
+    vi.stubEnv('VIBED_TERMINAL_KEY', 'pk_term_x');
+    const asked = vi.fn<typeof fetch>(async () => market());
+    vi.stubGlobal('fetch', asked); // the node client keeps the real one
+    onTestFinished(() => void vi.unstubAllGlobals());
+
+    await route(startScan)(new Request('http://x/api/scan', { method: 'POST', body: JSON.stringify({ wallet: seller }), headers: { 'fly-client-ip': seller } }));
+    await vi.waitFor(async () => expect(await (await route(getScan)(new Request('http://x'), seller)).json()).toMatchObject({ status: 'done', result: { trades: 1, ...expected } }));
+    expect(asked.mock.calls.map(([url]) => String(url))).toEqual([`https://vibed.cards/api/v1/terminal/tokens/${mint}/candles?tf=1m`]);
   });
 });
