@@ -20,3 +20,10 @@ resets the sandbox, which removes the cards of all guests.
 **Hub.** `GET /api/cards/stream` sends the id of an own card when something happens to it, and the page reads the card again.
 Only sandbox cards take simulated money; a live card is loaded by a payout. For a local run set `VIBED_API_URL` to the fake
 server from `packages/vibed/src/cards/testing.ts`.
+
+**Smoke test with a sandbox key.** It issues a card, loads it, pays, and says whether the amount in `topup.completed` closes a payout.
+1. Open a public tunnel to port 8787, for example `cloudflared tunnel --url http://localhost:8787`.
+2. Set the address of the tunnel as the webhook URL in the dashboard of Vibed and take the webhook secret there.
+3. Put `VIBED_TEST_KEY` and `VIBED_WEBHOOK_SECRET` into `.env`, then run `npx tsx --env-file=.env scripts/cards-smoke.ts`.
+4. The last lines are the answer; exit code 0 means a payout will close. A live key is refused.
+5. Put the webhook URL of the site back afterwards.
