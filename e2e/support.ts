@@ -2,12 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import type { Keypair } from '@solana/web3.js';
 import { createPrivateKey, sign } from 'node:crypto';
 
-declare global {
-  interface Window {
-    testWallet: { prompts: number };
-  }
-}
-
 export async function openVoyage(page: Page, name: string): Promise<void> {
   await page.goto('/');
   // The radar links the same token to the launch page, and may be there before the voyages.
