@@ -56,6 +56,8 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(^|/)\\.next/' },
     tsPreCompilationDeps: true,
+    // Workspace packages are found through the `exports` of their package.json.
+    enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'require', 'node', 'default', 'types'] },
     tsConfig: { fileName: 'tsconfig.json' },
   },
 };

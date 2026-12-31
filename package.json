@@ -2,9 +2,6 @@
   "name": "lastout",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
     "build": "tsc --noEmit",
     "build:web": "npm run build -w @lastout/web",
@@ -16,7 +13,8 @@
     "arch": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run --passWithNoTests",
     "test:program": "cargo test --locked",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "migrate": "npm run db:migrate -w @lastout/core"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
