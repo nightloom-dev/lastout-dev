@@ -14,7 +14,9 @@ const env = {
   VIBED_TEST_KEY: 'vbd_test_e2e',
   VIBED_WEBHOOK_SECRET: 'e2e',
 };
-process.env.CARDS_API_URL = env.VIBED_API_URL; // for the scenarios that act as a shop
+// The scenarios themselves write to the database and act as a shop.
+process.env.DATABASE_URL = env.DATABASE_URL;
+process.env.CARDS_API_URL = env.VIBED_API_URL;
 
 export default defineConfig({
   testDir: 'e2e',
