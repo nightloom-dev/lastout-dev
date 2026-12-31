@@ -1,7 +1,7 @@
 import type { VoyageView } from '@lastout/core';
 import Link from 'next/link';
 import type { MarketToken } from '../shared/market';
-import { LockLimits, STOCK_NOTICE } from './lock-limits';
+import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { captainName, countdown, isBoardingOpen, PHASE_LABEL, phaseOf, tokenName } from './view';
 
 interface Props { now: number; tokens?: MarketToken[] }
@@ -29,7 +29,7 @@ export function ShipList({ ships, now, tokens }: Props & { ships: VoyageView[] }
 }
 
 export function FeaturedVoyage({ voyage, now, tokens }: Props & { voyage: VoyageView }) {
-  const stock = tokens?.find((t) => t.mint === voyage.mint)?.stock;
+  const stock = isStock(voyage.mode, tokens?.find((t) => t.mint === voyage.mint));
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-2xl font-semibold">{tokenName(voyage.mint, tokens)}</h3>
