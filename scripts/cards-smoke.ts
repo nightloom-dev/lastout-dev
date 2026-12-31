@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 // Goes through the sandbox of Vibed once and answers one question: is the amount in `topup.completed` the money on the card, as
-// a payout expects, or the price with the fee? How to run it is in docs/modules/cards.md. Prints no key, card number or id.
+// a payout expects, or the price with the fee? The webhook URL in the dashboard of Vibed must lead to this port, through a
+// tunnel. Prints no key, card number or id.
 const { VIBED_TEST_KEY: key = '', VIBED_WEBHOOK_SECRET: secret = '', PORT = '8787', WAIT_SECS = '300' } = process.env;
 const AMOUNT = 10_000_000n;
 const usd = (micro: bigint | null | undefined) => (micro == null ? 'nothing' : `$${(Number(micro) / 1e6).toFixed(2)}`);
