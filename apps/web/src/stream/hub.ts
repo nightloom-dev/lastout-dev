@@ -1,5 +1,5 @@
 import { VOYAGE_CHANNEL, type StreamEvent, unlockTime } from '@lastout/core';
-import { trades, voyageEvents, voyages } from '@lastout/core/db';
+import { payouts, trades, voyageEvents, voyages } from '@lastout/core/db';
 import { listen } from '@lastout/core/listen';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../shared/db';
@@ -32,6 +32,8 @@ export function createHub(db: Db, databaseUrl: string) {
       .where(and(eq(trades.status, 'confirmed'), isNotNull(trades.blockTime), pda ? eq(trades.pda, pda) : undefined));
     const measured = await db.select().from(voyages).where(and(isNotNull(voyages.impactBps), pda ? eq(voyages.pda, pda) : undefined));
 
+    const paid = pda ? [] : await db.select().from(payouts).where(eq(payouts.status, 'completed'));
+
     const found: { at: number; event: StreamEvent }[] = [];
     const isNew = (key: string) => !sent.has(key) && Boolean(sent.add(key));
     for (const { voyage_events: e, voyages: v } of events) {
@@ -41,6 +43,10 @@ export function createHub(db: Db, databaseUrl: string) {
       if (!isNew(t.signature)) continue;
       const event = { type: 'trade', pda: t.pda, wallet: t.wallet, side: t.side, usdc: String(t.usdcAmount ?? 0n), at: t.blockTime!.toISOString() } as const;
       found.push({ at: t.blockTime!.getTime(), event });
+    }
+    for (const p of paid) {
+      if (!isNew(p.id)) continue;
+      found.push({ at: Date.now(), event: { type: 'payout', wallet: p.wallet, amount: String(p.amount), at: p.createdAt.toISOString() } });
     }
     for (const v of measured) {
       const state = `${v.impactBps}:${v.boardingOpen}`;
@@ -62,7 +68,7 @@ export function createHub(db: Db, databaseUrl: string) {
     }).catch((e: Error) => console.error('stream: read failed', e.name));
     return queue;
   };
-  const stop = listen(databaseUrl, [VOYAGE_CHANNEL], (_, pda) => void refresh(ready ? pda : undefined), () => void refresh());
+  const stop = listen(databaseUrl, [VOYAGE_CHANNEL, 'payout'], (channel, pda) => void refresh(ready && channel === VOYAGE_CHANNEL ? pda : undefined), () => void refresh());
 
   return {
     stop,

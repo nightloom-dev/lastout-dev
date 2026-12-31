@@ -1,0 +1,32 @@
+import { ledger, payouts } from '@lastout/core/db';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import type { Db } from './db';
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+// The last step of a payout belongs to the webhook of the Cards API. Call these inside the transaction that marks the event as
+// handled. Both change only what is still open, so a repeated event does nothing.
+
+/** `topup.completed` and `topup.failed`. The event does not name the payout; a wallet has one open payout, so the card is enough. */
+export async function settleTopup(tx: Tx, { cardId, amount, ok }: { cardId: string; amount?: bigint; ok: boolean }) {
+  const [open] = await tx.select().from(payouts)
+    .where(and(eq(payouts.cardId, cardId), inArray(payouts.status, ['created', 'processing', 'no_funds']), amount === undefined ? undefined : eq(payouts.amount, amount)))
+    .orderBy(asc(payouts.createdAt)).limit(1).for('update');
+  if (!open) return;
+  if (!ok) return giveBack(tx, [open.id]);
+  await tx.update(payouts).set({ status: 'completed' }).where(eq(payouts.id, open.id));
+  await tx.execute(sql`select pg_notify('payout', ${open.id})`);
+}
+
+/** `card.failed`: the card is cancelled and every top-up went back to our balance, so the captain gets all of them back too. */
+export async function returnCardPayouts(tx: Tx, cardId: string) {
+  const rows = await tx.select({ id: payouts.id }).from(payouts).where(eq(payouts.cardId, cardId)).for('update');
+  await giveBack(tx, rows.map((r) => r.id));
+}
+
+async function giveBack(tx: Tx, ids: string[]) {
+  if (!ids.length) return;
+  const failed = await tx.update(payouts).set({ status: 'failed' })
+    .where(and(inArray(payouts.id, ids), sql`${payouts.status} <> 'failed'`)).returning();
+  for (const p of failed) await tx.insert(ledger).values({ wallet: p.wallet, amount: p.amount, kind: 'payout_reversal', ref: p.id });
+}
