@@ -18,3 +18,4 @@ The contract itself is code: `src/schema.ts` (tables), `src/api.ts` (route input
 - **`horn_at`** holds the captain's own horn. After an auto-horn it stays null; the event has `signature = 'auto:<pda>'`.
 - **Money** is `bigint` micro-USDC in the database and a decimal string in JSON. Token amounts are base units.
 - **`trades.pda` and `trade_intents.pda`** may point to a voyage that does not exist yet: the captain buys first.
+- **`alarms`** is written by the bot after Telegram has accepted a message, one row for a chat and a voyage. Nobody else uses it.
