@@ -49,13 +49,25 @@ describe('terminal client', () => {
   });
 
   it('names a buy in USD and a sell in base units', async () => {
-    let sent = answer({ quote: { ...quote, route: ['Raydium'] } });
+    const sent = answer({ quote: { ...quote, route: ['Raydium'] } });
     expect(await client.quote({ side: 'buy', wallet, mint, usdc: '25500000' })).toEqual(quote);
     expect(sent()).toMatchObject({ url: `${base}/quote`, method: 'POST', body: { wallet, mint, side: 'buy', usd: 25.5 } });
 
-    sent = answer({ transaction: 'AQAB', fingerprint: 'k3J', quote });
-    expect(await client.build({ side: 'sell', wallet, mint, amount: '5700000' })).toEqual({ transaction: 'AQAB', fingerprint: 'k3J', quote });
-    expect(sent().body).toEqual({ wallet, mint, side: 'sell', amount: '5700000' });
+  });
+
+  it('builds a transaction from an answer that repeats only the amount out', async () => {
+    const built = { transaction: 'AQAB…', fingerprint: 'k3J…', quote: { amountOut: '1180000000' } };
+    const sent = answer(built);
+    expect(await client.build({ side: 'sell', wallet, mint, amount: '5700000' })).toEqual(built);
+    expect(sent()).toMatchObject({ url: `${base}/build`, method: 'POST', body: { wallet, mint, side: 'sell', amount: '5700000' } });
+
+    answer({ ...built, quote });
+    expect((await client.build({ side: 'buy', wallet, mint, usdc: '25000000' })).quote).toEqual(quote);
+  });
+
+  it('refuses a built transaction without the amount out', async () => {
+    answer({ transaction: 'AQAB', fingerprint: 'k3J', quote: {} });
+    await expect(client.build({ side: 'sell', wallet, mint, amount: '5700000' })).rejects.toMatchObject({ code: 'BAD_ANSWER' });
   });
 
   it('submits the signed transaction as it is', async () => {

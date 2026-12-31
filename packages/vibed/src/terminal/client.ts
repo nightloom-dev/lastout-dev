@@ -1,4 +1,4 @@
-import type { BuildOutput, quoteInput, SubmitOutput, TradeQuote } from '@lastout/core';
+import type { quoteInput, SubmitOutput, TradeQuote } from '@lastout/core';
 import { MICRO_USDC } from '@lastout/core';
 import { z } from 'zod';
 import { VibedError } from '../cards';
@@ -25,9 +25,16 @@ const trade = z.object({
   id: z.coerce.string(), side: z.enum(['buy', 'sell']), usd: z.number(), amount: z.number(), price: z.number(),
   wallet: z.string(), tx: z.string(), at: z.string(),
 });
-const quote: z.ZodType<TradeQuote> = z.object({
+const quoteShape = z.object({
   amountIn: z.string(), amountOut: z.string(), minAmountOut: z.string(), feeOut: z.string(), partnerFee: z.string(),
 });
+const quote: z.ZodType<TradeQuote> = quoteShape;
+// The published example of a `/build` answer repeats only `amountOut` of the quote.
+const buildAnswer = z.object({
+  transaction: z.string(), fingerprint: z.string(), quote: quoteShape.partial().required({ amountOut: true }),
+});
+/** The other numbers of the quote may be missing here: `quote()` has all of them. */
+type TerminalBuild = z.infer<typeof buildAnswer>;
 
 type Order = z.infer<typeof quoteInput>;
 // A buy is named in USD as a JSON number, a sell in base units of the token.
@@ -76,7 +83,7 @@ export function createTerminalClient(key = process.env.VIBED_TERMINAL_KEY, baseU
     /** Newest first. */
     trades: (mint: string) => call(at(mint, '/trades'), z.object({ trades: z.array(trade) })).then((r) => r.trades),
     quote: (order: Order) => call('/quote', z.object({ quote }), orderBody(order)).then((r) => r.quote),
-    build: (order: Order): Promise<BuildOutput> => call('/build', z.object({ transaction: z.string(), fingerprint: z.string(), quote }), orderBody(order)),
+    build: (order: Order): Promise<TerminalBuild> => call('/build', buildAnswer, orderBody(order)),
     submit: (input: { wallet: string; mint: string; fingerprint: string; signedTransaction: string }): Promise<SubmitOutput> =>
       call('/submit', z.object({ signature: z.string() }), {
         wallet: input.wallet, mint: input.mint, fingerprint: input.fingerprint, signed_transaction: input.signedTransaction,
