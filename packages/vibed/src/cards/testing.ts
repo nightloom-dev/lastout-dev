@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-interface FakeCard { id: string; status: string; type: string; client_ref?: string; balance_usd: number; frozen: boolean; activation_pending: boolean; transactions: object[] }
+interface FakeCard { id: string; status: string; type: string; wallet_method: string; client_ref?: string; balance_usd: number; frozen: boolean; activation_pending: boolean; transactions: object[] }
 type Answer = [status: number, body: object];
 
 export const FAKE_SECRETS = { number: '4242424242424242', cvv: '917', code: '482913', walletLink: 'https://wallet.example/one-time' };
@@ -40,9 +40,9 @@ export async function fakeCardsApi() {
       const price = type === 'online' ? 10.05 : 20.1;
       if (state.balance < price) return fail(402, 'INSUFFICIENT_BALANCE');
       state.balance -= price;
-      const card: FakeCard = { id: `pp_${randomUUID()}`, status: 'active', type, client_ref: String(body.client_ref), balance_usd: 0, frozen: false, activation_pending: type === 'standard', transactions: [] };
+      const card: FakeCard = { id: `pp_${randomUUID()}`, status: 'active', type, wallet_method: type === 'online' ? 'none' : 'link', client_ref: String(body.client_ref), balance_usd: 0, frozen: false, activation_pending: type === 'standard', transactions: [] };
       cards.set(card.id, card);
-      return [201, { card: { ...card, activation_pending: undefined, wallet_method: type === 'online' ? 'none' : 'link' }, charged_usd: price, balance_usd: state.balance }];
+      return [201, { card: { ...card, activation_pending: undefined }, charged_usd: price, balance_usd: state.balance }];
     }
     if (path === '/payments') {
       const amount = Number(body.amount_usd);
