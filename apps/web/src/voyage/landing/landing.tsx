@@ -79,6 +79,8 @@ export function Landing({ now, fromList }: Props) {
   const [ballot, setBallot] = useBallot()
   const [act, setAct] = useState<Act>('day')
   const [asking, setAsking] = useState(false)
+  // The refusal is open, or the focus is not yet back from it: the vote question has to wait.
+  const [held, setHeld] = useState(false)
   const voted = ballot === 'cast'
   const canVote = poll.open && !voted
 
@@ -98,6 +100,7 @@ export function Landing({ now, fromList }: Props) {
         slam: () => {
           setPulling(false)
           setRefused(true)
+          setHeld(true)
         },
         order: (share) => {
           lanes.style.setProperty('--swap', share.toFixed(4))
@@ -162,6 +165,8 @@ export function Landing({ now, fromList }: Props) {
     // The page is inert until the dialog is gone, and nothing inert takes the focus.
     flushSync(() => setRefused(false))
     sell.current?.focus({ preventScroll: true })
+    // Only now: a question that opens takes the focus, and gives it back to where it found it.
+    setHeld(false)
   }, [])
 
   useEffect(() => film.current?.setVoted(voted), [voted, still])
@@ -246,7 +251,7 @@ export function Landing({ now, fromList }: Props) {
           <VoteLink fromList={fromList} />
         </aside>
       )}
-      {canVote && asking && !refused && <AfterVote onCast={() => answer('cast')} onClose={() => answer('none')} />}
+      {canVote && asking && !held && <AfterVote onCast={() => answer('cast')} onClose={() => answer('none')} />}
     </div>
   )
 }
