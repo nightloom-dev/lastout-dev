@@ -33,7 +33,7 @@ test.describe('words and marks', () => {
 
   test('every page says only virtual card', async ({ page }) => {
     const voyage = `/v/${await seededVoyage()}`;
-    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, voyage, '/no-such-page'];
+    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, voyage, '/landing', '/no-such-page'];
     for (const path of pages) {
       await page.goto(path);
       if (path === voyage) await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
@@ -50,7 +50,7 @@ test.describe('words and marks', () => {
     }
     // A page that is not on the list above would stay unread.
     const folders = globSync('**/page.tsx', { cwd: 'apps/web/app' }).map((f) => `/${f.replace(/\([^)]*\)\/|\/?page\.tsx$/g, '')}`);
-    const known = ['/', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]'];
+    const known = ['/', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]', '/landing'];
     expect(folders.sort()).toEqual(known.sort());
   });
 
