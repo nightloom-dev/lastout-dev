@@ -77,7 +77,7 @@
   /* == time == */
 
   .l-axis {
-    --end: clamp(190px, 18cqw, 300px);
+    --end: clamp(210px, 18cqw, 300px);
     position: absolute;
     z-index: 4;
     left: var(--gutter);
@@ -425,11 +425,32 @@
   /* A horn that sounds on another day needs the whole line. */
   @container slip (max-width: 619px) {
     .l-axis {
-      --end: 178px;
+      --end: 190px;
     }
 
     .l-axis p:first-child span {
       display: none;
+    }
+  }
+
+  /* No room for its day beside the word: the day goes under it, and the line grows by a row. */
+  @media (max-width: 439px) {
+    .slip {
+      --water: calc(var(--tall) - 90px - 7.2vw);
+    }
+  }
+
+  @container slip (max-width: 439px) {
+    .l-axis {
+      height: 80px;
+    }
+
+    .l-axis p:nth-child(2) {
+      text-align: right;
+    }
+
+    .l-axis p:nth-child(2) span {
+      display: block;
     }
   }
 
