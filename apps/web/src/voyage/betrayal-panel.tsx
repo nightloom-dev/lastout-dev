@@ -6,7 +6,7 @@ import { Button, ErrorText } from '../shared/ui';
 import { shorten } from '../shared/format';
 import { betray, type Betrayal } from './betrayal';
 
-const account = (address: string) => `https://solscan.io/account/${address}`;
+export const account = (address: string) => `https://solscan.io/account/${address}`;
 
 /** `screen` is the voyage the reader is looking at: a result of any other one says so. */
 export function BetrayalResult({ result, screen }: { result: Betrayal; screen: string }) {

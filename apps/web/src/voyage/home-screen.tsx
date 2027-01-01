@@ -1,6 +1,6 @@
 'use client';
 
-import { APP_NAME, type VoyageListOutput } from '@lastout/core';
+import { APP_NAME } from '@lastout/core';
 import Link from 'next/link';
 import { Block } from '../shared/block';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
@@ -9,13 +9,7 @@ import { useChainNow } from './live';
 import { Radar } from './radar';
 import { FeaturedVoyage, ShipList } from './ships';
 import { useFeed } from './use-feed';
-import { activeShips, eventText, tokenName } from './view';
-
-// Our own route answers in the shape of the contract.
-const parseVoyages = (json: unknown) => {
-  const list = json as VoyageListOutput;
-  return { voyages: list.voyages, skew: Date.parse(list.chainTime) - Date.now() };
-};
+import { activeShips, eventText, parseVoyages, tokenName } from './view';
 
 const NoShips = () => (
   <p>
