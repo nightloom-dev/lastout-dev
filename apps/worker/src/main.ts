@@ -4,6 +4,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { startBot } from './bot';
+import { startCapacity } from './capacity';
 import { startCards } from './cards';
 import { startHealthServer } from './health.ts';
 import { startListener } from './listener';
@@ -37,6 +38,7 @@ if (databaseUrl) {
   } else console.warn('bot: off, TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_SITE_URL is not set');
   const sandbox = VIBED_TEST_KEY ? createCardsClient(VIBED_TEST_KEY) : undefined;
   if (live || sandbox) stops.push(startCards({ db, live, sandbox }));
+  stops.push(startCapacity({ db }));
   if (live) stops.push(startPayouts({ db, topup: live.topup, databaseUrl }));
   else console.warn('payouts: off, VIBED_LIVE_KEY is not set');
 } else console.warn('worker: DATABASE_URL is not set, only the health check runs');
