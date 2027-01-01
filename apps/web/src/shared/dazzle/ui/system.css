@@ -61,7 +61,7 @@
     white-space: nowrap;
   }
 
-  /* ---------------------------------------------------------------- type */
+  /* == type == */
 
   .huge,
   .title,
@@ -143,7 +143,7 @@
     font-weight: 700;
   }
 
-  /* ------------------------------------------------------------- buttons */
+  /* == buttons == */
 
   /*
    * A slab is one paint. Pointing at it opens the stripes until the second paint
@@ -290,7 +290,7 @@
     }
   }
 
-  /* ---------------------------------------------------------------- time */
+  /* == time == */
 
   /* Width carries the share of time that is left. Set --left from 0 to 1. */
   .clock {
@@ -302,7 +302,7 @@
     white-space: nowrap;
   }
 
-  /* ------------------------------------------------------------- windows */
+  /* == windows == */
 
   /*
    * A dial. What is behind the handle is solid, what is ahead is still stripes.
@@ -370,7 +370,7 @@
     background: var(--yours);
   }
 
-  /* ------------------------------------------------------------ wordmark */
+  /* == wordmark == */
 
   /* A letter leaves the way everything does: its stripes thin out until none are left. */
   .letter-paint {
@@ -386,7 +386,7 @@
     transition: visibility 0s 520ms;
   }
 
-  /* --------------------------------------------------------------- pages */
+  /* == pages == */
 
   .no-paint {
     padding: 10px var(--gutter);
