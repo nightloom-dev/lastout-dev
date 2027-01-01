@@ -2,11 +2,11 @@
 
 import { useWallet, type Wallet } from '@solana/wallet-adapter-react';
 import { useEffect, useRef, useState } from 'react';
-import { askWallet, stopAsking, useAsking } from '../shared/dazzle/ui/dock';
-import { useOpened } from '../shared/dazzle/ui/hooks';
-import { shorten } from '../shared/format';
-import { Button, ErrorText } from '../shared/ui';
-import { SignIn, useSession } from '../shared/wallet';
+import { askWallet, stopAsking, useAsking } from './dazzle/ui/dock';
+import { useOpened } from './dazzle/ui/hooks';
+import { shorten } from './format';
+import { Button, ErrorText } from './ui';
+import { SignIn, useSession } from './wallet';
 import { PhantomLink } from './phantom-link';
 
 /** The wallet button of a page. It opens the choice of a wallet and closes it again. */

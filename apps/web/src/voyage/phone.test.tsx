@@ -1,7 +1,7 @@
 import type { VoyageView } from '@lastout/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpenInPhantom } from './phantom-link';
+import { OpenInPhantom } from '../shared/phantom-link';
 import { TradePanel } from './trade-panel';
 import { at, now, voyage } from './voyage.fixture';
 import { VoyageScreen } from './voyage-screen';

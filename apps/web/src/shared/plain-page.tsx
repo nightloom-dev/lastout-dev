@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { SiteHeader } from './site-header';
 
 /** First parts of the addresses whose screens stand in the Dazzle frame. The frame brings its own header, wallet and `<main>`. */
-const FRAMED: readonly string[] = [];
+const FRAMED: readonly string[] = ['cards'];
 
 export const isFramed = (path: string, framed = FRAMED) => framed.includes(path.split('/')[1] ?? '');
 
