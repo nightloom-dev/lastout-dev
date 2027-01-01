@@ -28,6 +28,13 @@
     pointer-events: none;
   }
 
+  /* The front page has no frame: the band lies over whatever is on top. */
+  .landing > .alarm {
+    position: fixed;
+    left: 0;
+    right: 0;
+  }
+
   /* -------------------------------------------------------------- header */
 
   .landing .header {
@@ -58,7 +65,8 @@
     display: grid;
     align-content: end;
     min-height: 100svh;
-    padding: 88px 0 11.4svh;
+    /* In a low window the headline would end up under the alarm band. */
+    padding: max(88px, var(--alarm, 0px)) 0 11.4svh;
   }
 
   .landing .copy {
@@ -292,7 +300,8 @@
   .landing .denial {
     position: fixed;
     z-index: 10;
-    inset: 0;
+    /* A horn that has sounded for real stays in sight. */
+    inset: var(--alarm, 0px) 0 0;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     overflow: auto;
@@ -817,7 +826,7 @@
     }
 
     .landing .shot {
-      padding-top: 54px;
+      padding-top: max(54px, var(--alarm, 0px));
     }
 
     .landing .copy {

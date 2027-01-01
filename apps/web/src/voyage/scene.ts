@@ -42,6 +42,15 @@ function boardings(trades: readonly TradeView[]): Boarding[] {
   return seats;
 }
 
+/** What the wallets still have aboard: the tokens left, in base units, and the micro-dollars paid for them. Null without a seat. */
+export function seatOf(trades: readonly TradeView[], wallets: readonly string[]): { paid: number; units: bigint } | null {
+  const mine = boardings(trades).filter((s) => wallets.includes(s.wallet) && s.left > 0n);
+  return mine.length ? {
+    paid: mine.reduce((all, s) => all + s.usdc * (Number(s.left) / Number(s.bought)), 0),
+    units: mine.reduce((all, s) => all + s.left, 0n),
+  } : null;
+}
+
 interface Facts {
   voyage: VoyageView;
   trades: readonly TradeView[];

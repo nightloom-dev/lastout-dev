@@ -29,23 +29,13 @@ function movesTokens(event: StreamEvent, holders: (string | undefined)[]): boole
   return event.type === 'stake_added' || event.type === 'captain_exited';
 }
 
-/**
- * Follows the events of one voyage. Every connection, the first one and each after a failure, reads the voyage and the
- * balances again: events sent while the tab was away are not repeated, except the horn. `holders` names the wallets whose
- * balances are shown, as of the moment of the event.
- */
-export function watchVoyage(
-  pda: string,
-  on: { reread: () => void; balances: () => void; holders: () => (string | undefined)[]; horn: (at: string) => void },
-): () => void {
+/** Follows a stream of events until told to stop. `opened` is called on every connection, the first one and each after a failure. */
+export function followEvents(path: string, on: { opened: () => void; event: (event: StreamEvent) => void }): () => void {
   let source: EventSource;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const open = () => {
-    source = new EventSource(`/api/stream?pda=${encodeURIComponent(pda)}`);
-    source.onopen = () => {
-      on.reread();
-      on.balances();
-    };
+    source = new EventSource(path);
+    source.onopen = on.opened;
     source.onmessage = (message) => {
       let json: unknown;
       try {
@@ -54,10 +44,7 @@ export function watchVoyage(
         return;
       }
       const event = streamEventSchema.safeParse(json).data;
-      if (!event || !('pda' in event) || event.pda !== pda) return;
-      if (event.type === 'horn') on.horn(event.at);
-      on.reread();
-      if (movesTokens(event, on.holders())) on.balances();
+      if (event) on.event(event);
     };
     // The browser reconnects by itself after a break, but not after an answer that is not a stream, as during a deploy.
     source.onerror = () => {
@@ -69,6 +56,29 @@ export function watchVoyage(
     clearTimeout(timer);
     source.close();
   };
+}
+
+/**
+ * Follows the events of one voyage. Every connection reads the voyage and the balances again: events sent while the tab
+ * was away are not repeated, except the horn. `holders` names the wallets whose balances are shown, as of the moment of
+ * the event.
+ */
+export function watchVoyage(
+  pda: string,
+  on: { reread: () => void; balances: () => void; holders: () => (string | undefined)[]; horn: (at: string) => void },
+): () => void {
+  return followEvents(`/api/stream?pda=${encodeURIComponent(pda)}`, {
+    opened: () => {
+      on.reread();
+      on.balances();
+    },
+    event: (event) => {
+      if (!('pda' in event) || event.pda !== pda) return;
+      if (event.type === 'horn') on.horn(event.at);
+      on.reread();
+      if (movesTokens(event, on.holders())) on.balances();
+    },
+  });
 }
 
 /**

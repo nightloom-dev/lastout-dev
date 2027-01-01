@@ -591,8 +591,16 @@
   }
 
   .alarm-words a {
+    position: relative;
     white-space: nowrap;
     text-decoration: underline;
+  }
+
+  /* A line of text, and yet as easy to hit as a button. */
+  .alarm-words a::after {
+    content: '';
+    position: absolute;
+    inset: -14px 0;
   }
 
   .alarm-exit {
