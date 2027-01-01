@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PlainPage } from '../../src/shared/plain-page';
 import { WalletRoot } from '../../src/shared/wallet';
-import { WalletMenu } from '../../src/voyage/wallet-menu';
+import { WalletMenu } from '../../src/shared/wallet-menu';
 
 export default function TradeLayout({ children }: { children: ReactNode }) {
   return (

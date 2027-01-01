@@ -19,7 +19,7 @@ import { afterHorn, useChainNow, watchVoyage } from './live';
 import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { ReplayPanel } from './replay-panel';
 import { TradePanel } from './trade-panel';
-import { WalletButton, Wallets } from './wallet-menu';
+import { WalletButton, Wallets } from '../shared/wallet-menu';
 import './voyage.css';
 import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
 
