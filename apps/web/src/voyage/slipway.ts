@@ -30,6 +30,23 @@ export function slipOf(hero: DOMRect, sky: DOMRect, sun: DOMRect): Slip {
 }
 
 /**
+ * Stops the ship and waits until it has been seen to stop: false if the captain has left the page, which takes the ship
+ * with it. A ship that can't be drawn has nothing to show, so there is nothing to wait for.
+ */
+export async function seenToStop(
+  stage: { readonly current: Pick<Slipway, 'canDraw' | 'launch'> | null }, still: boolean, look: () => void,
+): Promise<boolean> {
+  const ship = stage.current;
+  if (!ship) return false;
+  if (!ship.canDraw) return true;
+  look();
+  void ship.launch();
+  // A timer and not the end of the moves: a hidden tab draws no frames, and the way to the voyage must not wait for them.
+  if (!still) await new Promise((resolve) => setTimeout(resolve, LAUNCH_MS));
+  return stage.current !== null;
+}
+
+/**
  * The ship of the launch page on its slip. Its stripes run while the captain chooses, faster while the money is on its
  * way, and they stop only when `launched` is called: that is for the lock the chain has confirmed, not for the press.
  */
@@ -66,14 +83,6 @@ export function useSlipway(address: string, paint: number, busy: boolean) {
   useEffect(() => stage.current?.letter(), [fonts, still]);
 
   /** The lock is confirmed. Resolves when the ship has been seen to stop: false if the captain has left the page meanwhile. */
-  const launched = async (): Promise<boolean> => {
-    const ship = stage.current;
-    if (!ship?.canDraw) return true;
-    hero.current?.scrollIntoView({ block: 'nearest' });
-    void ship.launch();
-    // A timer and not the end of the moves: a hidden tab draws no frames, and the way to the voyage must not wait for them.
-    if (!still) await new Promise((resolve) => setTimeout(resolve, LAUNCH_MS));
-    return stage.current !== null;
-  };
+  const launched = () => seenToStop(stage, still, () => hero.current?.scrollIntoView({ block: 'nearest' }));
   return { hero, sun, dock, sails, launched, point: pointing(hero, stage) };
 }

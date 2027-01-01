@@ -1,6 +1,6 @@
 import type { TradeView } from '@lastout/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { alarmOf, hornedShips, seatInDollars } from './alarm';
+import { alarmOf, hornedShips, seatInDollars, untilAnswered } from './alarm';
 import { followEvents } from './live';
 import { at, now, voyage } from './voyage.fixture';
 
@@ -54,6 +54,31 @@ describe('what the seat is worth', () => {
   it('is not said without a price or the decimals', () => {
     expect(seatInDollars(seat, null, { decimals: 5, multiplier: 1 })).toBeUndefined();
     expect(seatInDollars(seat, 0.5, undefined)).toBeUndefined();
+  });
+});
+
+describe('a reading that fails', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('is asked for again until it is answered, and then no more', async () => {
+    const ask = vi.fn<() => Promise<number>>().mockRejectedValueOnce(new Error('RPC')).mockResolvedValue(5);
+    const told: number[] = [];
+    untilAnswered(ask, (n) => told.push(n));
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(told).toEqual([5]);
+  });
+
+  it('is given up when nobody waits for it any more', async () => {
+    const ask = vi.fn<() => Promise<number>>().mockRejectedValue(new Error('RPC'));
+    const stop = untilAnswered(ask, () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 });
 

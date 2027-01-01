@@ -79,6 +79,35 @@ describe('the stripes of the launch page', () => {
   });
 });
 
+describe('the wait for the ship to stop', () => {
+  // The test mocks the hook for the page above; this is the real wait behind it.
+  const wait = async () => (await vi.importActual<typeof import('./slipway')>('./slipway')).seenToStop;
+  const drawn = (canDraw: boolean) => ({ current: { canDraw, launch: async () => {} } as { canDraw: boolean; launch: () => Promise<void> } | null });
+
+  it('ends with the voyage for a captain who stayed', async () => {
+    expect(await (await wait())(drawn(true), true, () => {})).toBe(true);
+  });
+
+  it('keeps away a captain who left before the lock was confirmed', async () => {
+    expect(await (await wait())({ current: null }, true, () => {})).toBe(false);
+  });
+
+  it('keeps away a captain who left while the stripes were stopping', async () => {
+    const seenToStop = await wait();
+    vi.useFakeTimers();
+    const stage = drawn(true);
+    const stood = seenToStop(stage, false, () => {});
+    stage.current = null;
+    await vi.runAllTimersAsync();
+    expect(await stood).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('is none where no ship can be drawn', async () => {
+    expect(await (await wait())(drawn(false), false, () => {})).toBe(true);
+  });
+});
+
 describe('the ship on the slip', () => {
   it('has no paint until a token is chosen, and the more the larger the stake', () => {
     expect(paintFor(false, STAKE.max)).toBe(BARE);

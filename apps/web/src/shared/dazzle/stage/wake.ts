@@ -28,7 +28,6 @@ export interface WakeShot {
   frame: number
   /** Price at the bottom and at the top of the box. */
   scale: [lo: number, hi: number]
-  price: number
   /** The captain's price, and when they locked. Null on a token without a ship. */
   paid: number | null
   lockedAt: number

@@ -10,7 +10,7 @@ import { Headline } from '../shared/dazzle/ui/Headline';
 import { useStill } from '../shared/dazzle/ui/hooks';
 import { OpenSeaStrip, ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { Lines } from '../shared/dazzle/ui/Pier';
-import { usd } from '../shared/format';
+import { usd } from '../shared/dazzle/words';
 import { linksFor } from '../shared/site-header';
 import { useLoad, type Load } from '../shared/use-load';
 import { account } from './betrayal-panel';
@@ -34,10 +34,11 @@ const LINKS = linksFor('/how');
 
 const programId = process.env.NEXT_PUBLIC_PROGRAM_ID;
 const share = (part: number) => `${(part * 100).toFixed(1)}%`;
+const dollars = (micro: bigint) => usd(Number(micro) / 1e6);
 
-const TERMS: [string, string][] = [
-  ['A captain locks', `${usd(STAKE.min)} to ${usd(STAKE.max)}`],
-  ['A seat', `from ${usd(MIN_BOARDING)}`],
+export const TERMS: [string, string][] = [
+  ['A captain locks', `${dollars(STAKE.min)} to ${dollars(STAKE.max)}`],
+  ['A seat', `from ${dollars(MIN_BOARDING)}`],
   ['Head start for the crew', `${HEADSTART_SECS.min / 60} to ${HEADSTART_SECS.max / 60} minutes`],
   ['Longest voyage', `${DURATION_SECS.max / 86_400} days`],
   ['Fee on every trade', `${share(FEE)} + ${share(VIBED)} Vibed`],
