@@ -5,6 +5,7 @@ import { Headline } from '../../shared/dazzle/ui/Headline'
 import { clock } from '../../shared/dazzle/words'
 import type { Act } from './film/cues'
 import bowNight from './film/stills/bow-night.webp'
+import bowYours from './film/stills/bow-yours.webp'
 import sideDay from './film/stills/side-day.webp'
 import sideNight from './film/stills/side-night.webp'
 import type { Poll } from './vote'
@@ -31,7 +32,7 @@ const ACTS: { act: Act; splits: string[][]; text: string }[] = [
   { act: 'out', splits: [['LAST OUT.'], ['LAST', 'OUT.']], text: LIMITS },
 ]
 
-/** The last scene: while there is a vote, and when it is over. */
+/** The last scene: before a vote, after it, and when there is nothing left to vote for. */
 const ENDS = {
   dark: {
     title: 'The ship is dark. Light a window.',
@@ -40,6 +41,14 @@ const ENDS = {
       ['THE SHIP', 'IS DARK.', 'LIGHT A', 'WINDOW.'],
     ],
     text: 'LastOut is in the Vibed hackathon. Community choice goes to the project with the most real users and votes.',
+  },
+  lit: {
+    title: 'Your window is lit.',
+    splits: [
+      ['YOUR WINDOW', 'IS LIT.'],
+      ['YOUR', 'WINDOW', 'IS LIT.'],
+    ],
+    text: 'It is the pink one. Thank you. Now go aboard and look around.',
   },
   closed: {
     title: 'The vote is over.',
@@ -100,6 +109,7 @@ export function Horn({ act, flat }: { act: Act; flat: boolean }) {
 
 interface LightProps {
   poll: Poll
+  voted: boolean
   fromList: boolean
   flat: boolean
   /** Somebody is about to press the button. */
@@ -107,8 +117,8 @@ interface LightProps {
 }
 
 /** The end: a dark ship, a searchlight in the visitor's hand, and one thing left to do. */
-export function Light({ poll, fromList, flat, onEager }: LightProps) {
-  const end = poll.open ? 'dark' : 'closed'
+export function Light({ poll, voted, fromList, flat, onEager }: LightProps) {
+  const end = !poll.open ? 'closed' : voted ? 'lit' : 'dark'
   const { title, splits, text } = ENDS[end]
   const near = {
     onPointerEnter: () => onEager(true),
@@ -117,9 +127,9 @@ export function Light({ poll, fromList, flat, onEager }: LightProps) {
     onBlur: () => onEager(false),
   }
   return (
-    <section data-part="ballot" className="ballot" aria-labelledby="ballot">
+    <section data-part="ballot" className="ballot" tabIndex={-1} aria-labelledby="ballot">
       <div className="shot">
-        {flat && <img className="still bow" src={bowNight.src} alt="" />}
+        {flat && <img className="still bow" src={(voted ? bowYours : bowNight).src} alt="" />}
         <div data-part="stand" className="copy">
           <Headline key={end} id="ballot" label={title} splits={splits} />
           <p className="lead">{text}</p>

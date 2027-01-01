@@ -437,6 +437,7 @@
   .landing .ballot {
     position: relative;
     z-index: 2;
+    outline: none;
   }
 
   .landing .ballot .shot {
@@ -512,7 +513,7 @@
 
   /* ---------------------------------------------- always within reach */
 
-  .landing .pin {
+  .landing :is(.pin, .after-vote) {
     position: fixed;
     z-index: 5;
     right: 0;
@@ -536,6 +537,20 @@
     outline-color: var(--white);
   }
 
+  .landing .after-vote {
+    display: grid;
+    gap: 14px;
+    width: min(480px, 100%);
+    padding: 26px 28px 28px;
+    background: var(--white);
+    color: var(--ink);
+    outline-offset: -6px;
+  }
+
+  .landing .after-vote .title {
+    font-size: clamp(30px, 3vw, 40px);
+  }
+
   @keyframes unfold {
     from {
       --duty: 0;
@@ -543,11 +558,11 @@
   }
 
   /* Words and panels open like everything else: their stripes thicken until they meet. */
-  .landing :is(.pin, .ballot .copy, .horn-over .call) {
+  .landing :is(.pin, .after-vote, .ballot .copy, .horn-over .call) {
     mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * 40px), transparent calc(var(--duty) * 40px) 40px);
   }
 
-  .landing :is(.pin, .horn-over .call[data-on]),
+  .landing :is(.pin, .after-vote, .horn-over .call[data-on]),
   .landing:not([data-dark]) .ballot .copy {
     animation: unfold 400ms var(--glide);
   }
@@ -737,6 +752,23 @@
 
     .landing .cut .headline {
       max-height: 23svh;
+    }
+
+    /*
+     * A plate, never the whole width: without a graphics card Chrome turns what an
+     * opaque strip hides of the canvas upside down, and the ship loses its top.
+     */
+    .landing .after-vote {
+      width: min(480px, 100% - 14px);
+      padding: 22px var(--gutter) 24px;
+    }
+
+    .landing .after-vote .title {
+      font-size: clamp(22px, 7vw, 30px);
+    }
+
+    .landing .after-vote .slab {
+      padding-inline: 18px;
     }
   }
 

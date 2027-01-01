@@ -9,8 +9,8 @@ Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 **Landing.** `/landing` for now: nothing links to it and search engines are told to stay away, until it takes over `/`. One
 WebGL canvas is fixed behind the page, and `measure` tells the film where the sections stand. Every scene of the film has its
 section on the page: the ship, the queue, the card, the horn and the vote; "Sell first" ends in the refusal dialog. Without WebGL the ship is a picture. The seconds it promises are the shortest
-headstart the program allows. The vote of the hackathon is cast on another site, so the page only leads
-there and does not know who has voted. The server passes its time to the page, so both agree on whether the vote is still open; the
+headstart the program allows. The vote of the hackathon is cast on another site, so the page asks the visitor who comes back and
+keeps the answer in `localStorage`. The server passes its time to the page, so both agree on whether the vote is still open; the
 button goes away by itself when it closes (`vote.ts`). Links to the page show `opengraph-image.png`; its full address starts with
 `NEXT_PUBLIC_SITE_URL`.
 

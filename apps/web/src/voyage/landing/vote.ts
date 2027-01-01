@@ -1,7 +1,8 @@
 /**
  * The community vote of the Vibed hackathon.
  *
- * It is cast on their page, not on ours, and we cannot see it from here.
+ * It is cast on their page, not on ours, and we cannot see it from here. So the
+ * landing opens the list, and asks when the visitor comes back.
  */
 
 export const LIST = 'https://vibed.cards/hackathon#projects'
@@ -27,4 +28,28 @@ export function pollAt(now: number): Poll {
   if (left >= 2 * HOUR) return { open: true, left: `${Math.floor(left / HOUR)} hours`, share }
   const minutes = Math.max(1, Math.floor(left / 60_000))
   return { open: true, left: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`, share }
+}
+
+/** nothing yet, has been sent to the list, says the arrow is green */
+export type Ballot = 'none' | 'asked' | 'cast'
+
+const KEY = 'lastout.ballot'
+
+export function readBallot(): Ballot {
+  try {
+    const kept = window.localStorage.getItem(KEY)
+    return kept === 'asked' || kept === 'cast' ? kept : 'none'
+  } catch {
+    // The server has no storage, and some frames have none. Then we just do not remember.
+    return 'none'
+  }
+}
+
+export function keepBallot(value: Ballot) {
+  try {
+    if (value === 'none') window.localStorage.removeItem(KEY)
+    else window.localStorage.setItem(KEY, value)
+  } catch {
+    // See above.
+  }
 }
