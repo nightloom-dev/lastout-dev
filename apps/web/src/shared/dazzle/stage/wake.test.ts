@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { day, hour } from '../words'
+import { listening } from './canvas.fixture'
 import type { SceneCandle } from './scene'
 import { footOf, paintWake, rangeOf, yOf, type WakeShot } from './wake'
 
@@ -32,20 +33,9 @@ const shot = (over: Partial<WakeShot> = {}): WakeShot => ({
   ...over,
 })
 
-/** A canvas that only writes down what it was asked to say. */
+/** What the wake says. */
 function words(s: WakeShot): string[] {
-  const said: string[] = []
-  const ctx = new Proxy(
-    {},
-    {
-      get: (_, key) => {
-        if (key === 'fillText') return (text: string) => said.push(text)
-        if (key === 'measureText') return (text: string) => ({ width: text.length * 7 })
-        return () => undefined
-      },
-      set: () => true,
-    },
-  ) as CanvasRenderingContext2D
+  const { ctx, said } = listening()
   paintWake(ctx, s)
   return said
 }

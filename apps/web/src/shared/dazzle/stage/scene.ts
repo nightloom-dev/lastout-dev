@@ -25,6 +25,17 @@ export interface SceneCandle {
 
 export interface Scene {
   address: string
+  /** Oldest first, each `frame` ms long. Empty while the market has said nothing: then there is no wake. */
+  candles: readonly SceneCandle[]
+  frame: number
+  /** What the captain paid on average. Null when it is not known. */
+  paid: number | null
+  /** The visitor's place aboard: when they came first, and what they paid on average. */
+  you: { at: number; price: number } | null
+  /** When the captain locked. */
+  openedAt: number
+  /** The horn sounds by itself at this moment. */
+  autoHornAt: number
   seats: readonly SceneSeat[]
   hornAt: number | null
   /** Seconds the crew gets after the horn. */

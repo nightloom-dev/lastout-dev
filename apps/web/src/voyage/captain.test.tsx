@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shorten } from '../shared/format';
 import { betray, fits } from './betrayal';
 import { BetrayalResult } from './betrayal-panel';
+import { TryToLeave, type Attempt } from './try-to-leave';
 import { sendCaptain, stakeUnits, voyageRef, whenWithdrawWorks } from './captain';
 import { CaptainPanel } from './captain-panel';
 import type { Mint } from './chain';
@@ -105,6 +106,44 @@ describe('Simulate Betrayal', () => {
     expect(html).toContain(`Recorded on another voyage, not this one: ${shorten(pda())}`);
     expect(html).toContain('Recorded ·');
     expect(html).toContain('02 Jan 2027 12:00:00 GMT');
+  });
+});
+
+describe('Simulate Betrayal away from a voyage', () => {
+  const pier = (over: Partial<Attempt>) => renderToStaticMarkup(
+    <TryToLeave attempt={{ busy: false, error: '', ...over }} onRun={() => {}}>terms</TryToLeave>,
+  );
+
+  it('tries the first voyage that fits and says the program refused', async () => {
+    network({
+      '/api/voyages': [{ voyages: [voyage({ autoHornAt: at(60) }), voyage()] }],
+      getAccountInfo: [mintAccount],
+      simulateTransaction: [simulated(refusal)],
+    });
+    const result = (await betray(undefined, now))!;
+    const html = pier({ result });
+    expect(html).toContain('The program refused the captain: PassengersAboard');
+    expect(html).toContain(`href="/v/${result.voyage}"`);
+    expect(html).not.toContain('Recorded');
+    expect(pier({ result: { ...result, recorded: true } })).toContain('Recorded · Sat, 02 Jan 2027 12:00:00 GMT');
+  });
+
+  it('does not call another answer a refusal', async () => {
+    network({
+      '/api/voyages': [{ voyages: [voyage()] }], getAccountInfo: [mintAccount],
+      simulateTransaction: [simulated({ err: 'AccountNotFound', logs: [] })],
+    });
+    const html = pier({ result: await betray(undefined, now) });
+    expect(html).toContain('Unexpected answer');
+    expect(html).not.toContain('The program said no');
+    expect(html).not.toContain('before the horn');
+  });
+
+  it('keeps the button while it waits, fails or has nothing to try', async () => {
+    network({ '/api/voyages': [{ voyages: [] }] });
+    expect(pier({ result: await betray(undefined, now) })).toContain('No voyage can be simulated right now');
+    expect(pier({ error: 'The node is off.' })).toMatch(/role="alert">The node is off\..*Simulate Betrayal/);
+    expect(pier({ busy: true })).toMatch(/Simulating….*disabled="">Simulate Betrayal/);
   });
 });
 
