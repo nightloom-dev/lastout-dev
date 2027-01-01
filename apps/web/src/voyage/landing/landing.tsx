@@ -127,7 +127,8 @@ export function Landing({ now, fromList }: Props) {
     }
     survey()
     const watch = new ResizeObserver(survey)
-    for (const size of [el, canvas, call]) watch.observe(size)
+    // The words of the last scene change after a vote, and the camera stands by them.
+    for (const size of [el, canvas, call, part('stand')]) watch.observe(size)
 
     const font = document.fonts.load('900 40px "Anybody Variable"').then(
       () => film.current?.letter(),

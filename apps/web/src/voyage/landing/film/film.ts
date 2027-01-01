@@ -284,6 +284,8 @@ export class Film {
   /** This visitor has voted. Where the vote is, it is day for them. */
   setVoted(on: boolean) {
     this.voted = on
+    // A still picture is not redrawn by itself, and this one changes without anything having moved.
+    this.quiet = 0
   }
 
   // -------------------------------------------------------------------- frame
