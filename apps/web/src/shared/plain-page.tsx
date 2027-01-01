@@ -27,7 +27,9 @@ const FRAMED: readonly string[] = [
   // /c
   'c',
   // /me
+  'me',
   // /scan
+  'scan',
 ];
 
 export const isFramed = (path: string, framed = FRAMED) => framed.includes(path.split('/')[1] ?? '');

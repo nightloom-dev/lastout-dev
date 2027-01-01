@@ -8,7 +8,7 @@ import { CopyLink, Lines } from '../shared/dazzle/ui/Pier';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { count } from '../shared/dazzle/words';
 import { shorten } from '../shared/format';
-import { PageFrame } from '../shared/page-frame';
+import { SiteFrame } from '../shared/site-frame';
 import { useLoad } from '../shared/use-load';
 import { useSession } from '../shared/wallet';
 import type { CaptainProfile } from './captains';
@@ -26,13 +26,13 @@ const PHASE: Record<VoyageLog['phase'], string> = { active: 'Boarding', horn: 'H
 
 function Page({ label, pier, children }: { label?: string; pier: ReactNode; children: ReactNode }) {
   return (
-    <PageFrame
+    <SiteFrame
       className="profile"
       pierLabel={label}
       pier={pier}
     >
       <div className="fleets">{children}</div>
-    </PageFrame>
+    </SiteFrame>
   );
 }
 

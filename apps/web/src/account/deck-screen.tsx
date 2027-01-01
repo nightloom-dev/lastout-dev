@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useDesk, useSide } from '../shared/dazzle/ui/hooks';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { count } from '../shared/dazzle/words';
-import { PageFrame } from '../shared/page-frame';
+import { SiteFrame } from '../shared/site-frame';
 import { useLoad } from '../shared/use-load';
 import { useSession } from '../shared/wallet';
 import type { CaptainView } from './captains';
@@ -42,7 +42,7 @@ export function CaptainsScreen() {
   const token = useTokenNames();
   const captains = load.data;
   return (
-    <PageFrame
+    <SiteFrame
       className="captains"
       pierLabel="Whom to sail with"
       pier={<Choose captains={captains} me={me?.wallet} token={token} />}
@@ -73,7 +73,7 @@ export function CaptainsScreen() {
         )}
         {captains && load.stale && <p className="cap-foot small">Data from {new Date(load.loadedAt).toLocaleTimeString('en-US')}.</p>}
       </div>
-    </PageFrame>
+    </SiteFrame>
   );
 }
 

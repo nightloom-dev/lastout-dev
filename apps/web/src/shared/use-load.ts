@@ -24,12 +24,12 @@ export async function readAged(path: string): Promise<{ json: unknown; loadedAt:
   return { json, loadedAt: Date.now() - ageSecs * 1000, stale: ageSecs > STALE_AFTER_SECS };
 }
 
-/** Reads one of our routes and reads it again every `refreshMs`; null reads it once. Without a path it waits for one. */
+/** Reads one of our routes and reads it again every `refreshMs`; null reads it once. Without a path it reads nothing and forgets what it had. */
 export function useLoad<T>(path: string | null, parse: (json: unknown) => T, refreshMs: number | null = 15_000): Load<T> {
   const [state, setState] = useState<{ data?: T; error: string; loadedAt: number; stale?: boolean }>({ error: '', loadedAt: 0 });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (path === null) return;
+    if (path === null) return setState({ error: '', loadedAt: 0 });
     let live = true;
     const read = () => readAged(path).then(({ json, ...age }) => ({ data: parse(json), ...age })).then(
       (answer) => { if (live) setState({ ...answer, error: '' }); },

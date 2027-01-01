@@ -5,5 +5,5 @@ import { TelegramPanel } from '../../../src/telegram/panel';
 export const metadata = { title: 'My earnings' };
 
 export default function MePage() {
-  return <div className="flex flex-col gap-4"><MeScreen /><NamePanel /><TelegramPanel /></div>;
+  return <MeScreen><TelegramPanel /><NamePanel /></MeScreen>;
 }
