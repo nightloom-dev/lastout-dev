@@ -8,17 +8,16 @@ import type { CaptainProfile, CaptainView } from './captains';
 import type { VoyageLog } from './metrics';
 
 // Our own routes answer in these shapes. Metrics move with trades, not with seconds, so a page reads them once.
-const parseDeck = (json: unknown) => (json as { captains: CaptainView[] }).captains;
 const parseProfile = (json: unknown) => json as CaptainProfile;
 
-function Wait({ load }: { load: Load<unknown> }) {
+export function Wait({ load }: { load: Load<unknown> }) {
   if (load.data !== undefined) return null;
   if (!load.error) return <p role="status">Loading…</p>;
   return <div className="flex flex-col items-start gap-2"><ErrorText>{load.error}</ErrorText><Button onClick={load.retry}>Retry</Button></div>;
 }
 
-const signed = (n: number | null) => (n === null ? 'no sales yet' : `${n > 0 ? '+' : ''}${n}%`);
-const nameOf = (c: CaptainView) => (c.handle ? `@${c.handle}` : shorten(c.wallet));
+export const signed = (n: number | null) => (n === null ? 'no sales yet' : `${n > 0 ? '+' : ''}${n}%`);
+export const nameOf = (c: CaptainView) => (c.handle ? `@${c.handle}` : shorten(c.wallet));
 const Badges = ({ c }: { c: CaptainView }) => (
   <span className="text-muted">{[c.place ? `#${c.place}` : 'New captain', c.isGenesis && 'Genesis Captain'].filter(Boolean).join(' · ')}</span>
 );
@@ -37,29 +36,6 @@ const factsOf = (c: CaptainView): [string, string][] => [
   ['Clean Exit Rate', c.cleanExitPercent === null ? 'no verified exits' : `${c.cleanExitPercent}% of ${c.verifiedExits}`],
   ['Voyages', `${c.voyages.length}, closed ${c.closedVoyages}`],
 ];
-
-export function CaptainsScreen() {
-  const load = useLoad('/api/captains', parseDeck, null);
-  const captains = load.data;
-  return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Captains</h1>
-      <p className="text-muted">Ranked by what their crews really made. A place needs three closed voyages.</p>
-      <Wait load={load} />
-      {captains?.length === 0 && <p>No voyages yet. <Link className="underline" href="/launch">Launch the first one</Link></p>}
-      <ul className="flex flex-col gap-3">
-        {captains?.map((c) => (
-          <li key={c.wallet} className="rounded-box border border-line bg-panel p-4">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <Link className="font-semibold underline" href={`/c/${c.handle ? `@${c.handle}` : c.wallet}`}>{nameOf(c)}</Link><Badges c={c} />
-            </div>
-            <Facts rows={factsOf(c)} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 const EXIT: Record<NonNullable<VoyageLog['exit']>, string> = {
   clean: 'The crew left at a better price than the captain', not_clean: 'The captain left at a better price than the crew', unverified: 'Unverified: no sale to compare',
