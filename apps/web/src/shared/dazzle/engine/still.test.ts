@@ -79,6 +79,15 @@ const paintAll = (still: Still, target: HTMLCanvasElement) => {
   still.paintField(target, { address: ADDRESS, ...size })
 }
 
+/** Asking for pictures throws nothing and leaves the canvas as it was. */
+function expectNoPicture(still: Still) {
+  const target = fakeCanvas(null)
+  expect(still.canPaint()).toBe(false)
+  expect(() => paintAll(still, target.element)).not.toThrow()
+  expect(target.calls).toEqual([])
+  expect([target.canvas.width, target.canvas.height]).toEqual([300, 150])
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -88,20 +97,11 @@ describe('still pictures', () => {
     vi.resetModules()
     expect(typeof window).toBe('undefined')
     expect(typeof document).toBe('undefined')
-    const still = await import('./still')
-    const target = fakeCanvas(null)
-    expect(still.canPaint()).toBe(false)
-    expect(() => paintAll(still, target.element)).not.toThrow()
-    expect(target.calls).toEqual([])
+    expectNoPicture(await import('./still'))
   })
 
   it('leaves the picture out, without an error, where WebGL 2 is missing', async () => {
-    const { still } = await openPage(null)
-    const target = fakeCanvas(null)
-    expect(still.canPaint()).toBe(false)
-    expect(() => paintAll(still, target.element)).not.toThrow()
-    expect(target.calls).toEqual([])
-    expect([target.canvas.width, target.canvas.height]).toEqual([300, 150])
+    expectNoPicture((await openPage(null)).still)
   })
 
   it('paints every picture on one shared context and copies it out', async () => {
