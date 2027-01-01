@@ -163,7 +163,7 @@
     margin-top: 20px;
   }
 
-  :is(.verdict, .sum, .confirm, .wallets, .pier):focus {
+  :is(.verdict, .sum, .confirm, .adding, .wallets, .pier):focus {
     outline: none;
   }
 
@@ -196,6 +196,12 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
+  }
+
+  .go-more {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
   }
 
   .aside-note {
@@ -370,12 +376,148 @@
     margin-top: 20px;
   }
 
+  /* The padding leaves room for the outlines, which the stripes would cut off. */
+  /* The one column is as wide as the pier, however long the row of amounts would like to be. */
+  .adding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px;
+    margin: 4px -6px -6px;
+  }
+
+  .adding .link {
+    justify-self: start;
+    min-height: 44px;
+  }
+
+  /* Four amounts and a fifth place share even the narrowest pier. */
+  .adding .amounts button {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 3px;
+  }
+
+  .adding .amounts .own {
+    padding-left: 2px;
+  }
+
+  .adding .amounts .own .field {
+    width: 60px;
+    padding-inline: 4px;
+  }
+
+  .adding .amounts:has(.own) button {
+    padding-inline: 1px;
+    font-size: 15px;
+  }
+
   .confirm p {
     margin-bottom: 6px;
   }
 
-  .confirm .slab.pale {
+  :is(.confirm, .go-more) .slab.pale {
     --a: var(--fog);
+  }
+
+  /* == notes == */
+
+  /* Both grounds are fixed, so the words keep their own colour at night. */
+  .landed-note {
+    margin: 0 calc(-1 * var(--edge));
+    padding: 12px var(--edge) 14px;
+    background: var(--yours);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  /* Not about you, so not in your colour. */
+  .landed-note.lost {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .manifest {
+    margin: auto calc(-1 * var(--edge)) calc(-1 * var(--foot));
+    padding: 14px var(--edge) 16px;
+    border-top: 2px solid currentcolor;
+    font-size: 14px;
+  }
+
+  .manifest > p {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .manifest li {
+    display: grid;
+    grid-template-columns: 46px 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 6px;
+    line-height: 1.75;
+  }
+
+  .pier[data-low] .manifest li:nth-child(n + 4) {
+    display: none;
+  }
+
+  @media (max-height: 920px) {
+    .manifest li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  @media (max-height: 820px) {
+    .manifest li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+
+  @media (max-height: 740px), (max-width: 1199px) and (max-height: 820px) {
+    .manifest {
+      display: none;
+    }
+  }
+
+  /* == next ship == */
+
+  .another {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 2px solid currentcolor;
+    text-decoration: none;
+  }
+
+  .another > span:last-child,
+  .another-ship {
+    grid-column: 1 / -1;
+  }
+
+  .another .head {
+    font-size: 22px;
+  }
+
+  .another-ship {
+    width: 100%;
+    height: 84px;
+    background: var(--fog);
+  }
+
+  @media (hover: hover) {
+    .another:hover .head {
+      text-decoration: underline;
+      text-decoration-thickness: 4px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  .by-hand {
+    width: 100%;
   }
 
   /* == wallets == */
@@ -499,14 +641,14 @@
     margin: 0 -6px -6px;
   }
 
-  /* Both come in by their stripes. */
-  :is(.alarm, .wallets) {
+  /* What turns up on a page that is already there comes in by its stripes. */
+  :is(.alarm, .wallets, .adding, .landed-note) {
     mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
     transition: --duty var(--turn) var(--glide);
   }
 
   @starting-style {
-    :is(.alarm, .wallets) {
+    :is(.alarm, .wallets, .adding, .landed-note) {
       --duty: 0;
     }
   }
@@ -845,7 +987,7 @@
       padding-top: 10px;
     }
 
-    .pier[data-low] > :not(.pier-ship, .go, .ride, .confirm, .exit) {
+    .pier[data-low] > :not(.pier-ship, .go, .ride, .confirm, .exit, .landed-note) {
       display: none;
     }
 
@@ -868,7 +1010,7 @@
       margin: 0;
     }
 
-    .pier[data-low] :is(.confirm, .exit) {
+    .pier[data-low] :is(.confirm, .exit, .landed-note) {
       grid-column: 1 / -1;
     }
 
@@ -930,6 +1072,10 @@
       padding-inline: 6px;
     }
 
+    .another-ship {
+      height: 60px;
+    }
+
     .go {
       min-height: 64px;
       font-size: 20px;
@@ -942,6 +1088,20 @@
     .calm-go,
     .ride {
       margin-top: 14px;
+    }
+
+    /* Two small things share a line, one has it for itself. */
+    .go-more:not(:has(.adding)) {
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    }
+
+    .go-more > .slab {
+      padding-inline: 6px;
+      font-size: 15px;
+    }
+
+    .landed-note {
+      padding-block: 10px 11px;
     }
 
     /* The clock, whose horn it is, and the way out. Why is said on the ship itself. */
@@ -996,6 +1156,17 @@
 
     .alarm-clock {
       font-size: 44px;
+    }
+
+    .go-more > .slab {
+      font-stretch: 94%;
+    }
+
+    /* Four amounts and "Other" on one line, none of them cut off. */
+    .amounts button {
+      min-width: 44px;
+      padding-inline: 3px;
+      font-size: 15px;
     }
   }
 }

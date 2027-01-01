@@ -23,8 +23,8 @@ const programId = process.env.NEXT_PUBLIC_PROGRAM_ID;
 const HEADSTARTS = [[60, '1 minute'], [180, '3 minutes'], [300, '5 minutes'], [600, '10 minutes']] as const;
 const DURATIONS = [[1800, '30 minutes'], [14_400, '4 hours'], [86_400, '24 hours'], [604_800, '7 days']] as const;
 
-function TokenPicker({ list, onPick }: { list: MarketToken[]; onPick: (token: MarketToken | null) => void }) {
-  const [query, setQuery] = useState('');
+function TokenPicker({ list, initial, onPick }: { list: MarketToken[]; initial: string; onPick: (token: MarketToken | null) => void }) {
+  const [query, setQuery] = useState(initial);
   const [open, setOpen] = useState(false);
   const found = list.filter((t) => t.symbol.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8);
   const pick = (token: MarketToken) => {
@@ -98,11 +98,13 @@ export function Unlocked({ pending, busy, missing, onLock, onDiscard }: {
   );
 }
 
-export function LaunchScreen() {
+export function LaunchScreen({ mint }: { mint?: string }) {
   const router = useRouter();
   const { publicKey, signAllTransactions } = useWallet();
   const market = useLoad(TOKENS_PATH, parseTokens, 30_000);
-  const [token, setToken] = useState<MarketToken | null>(null);
+  // Until the captain types or picks, the token is the one the address of the page names, if the market lists it.
+  const [picked, setToken] = useState<MarketToken | null>();
+  const token = picked !== undefined ? picked : market.data?.find((t) => t.mint === mint) ?? null;
   const [amount, setAmount] = useState('');
   const [headstart, setHeadstart] = useState<(typeof HEADSTARTS)[number][0]>(60);
   const [duration, setDuration] = useState<(typeof DURATIONS)[number][0]>(1800);
@@ -156,7 +158,7 @@ export function LaunchScreen() {
         <Block title="Your voyage" load={market} isEmpty={(d) => !d.length} empty="The market lists no tokens right now.">
           {(list) => (
             <div className="flex flex-col gap-4">
-              <TokenPicker list={list} onPick={setToken} />
+              <TokenPicker list={list} initial={token?.symbol ?? ''} onPick={setToken} />
               <label className="flex flex-col gap-1">
                 Amount, USDC
                 <input

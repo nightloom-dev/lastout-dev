@@ -27,11 +27,11 @@ export function fits(v: VoyageView, now: number): boolean {
 }
 
 /**
- * Simulates the captain leaving: on this voyage if it fits, otherwise on any other one that does. Without one the last
+ * Simulates the captain leaving: on this voyage if there is one and it fits, otherwise on any other that does. Without one the last
  * refusal seen in this browser is returned, or null if there is none.
  */
-export async function betray(current: VoyageView, now: number): Promise<Betrayal | null> {
-  const target = fits(current, now)
+export async function betray(current: VoyageView | undefined, now: number): Promise<Betrayal | null> {
+  const target = current && fits(current, now)
     ? current
     : (await api<VoyageListOutput>('/api/voyages')).voyages.find((v) => fits(v, now));
   if (!target) {

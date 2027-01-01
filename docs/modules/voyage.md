@@ -10,6 +10,11 @@ Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 A purchase without a lock survives a closed tab (`localStorage`) and is never repeated. The limits of the guarantee are shown
 next to the lock.
 
+**The voyage page.** The picture of the ship, the heading and the chart come first; the lock, the crew and the tests are below.
+The pier (a column, or a sheet under the thumb on a phone) holds the verdict on the price and the buttons, so the exit is never
+behind the page. The verdict compares the price now with what the captain paid and says so when it cannot. The page turns to
+night from the horn until the voyage is closed. Styles are in `voyage.css`, all under `.voyage`.
+
 **Exit to a virtual card.** Offered to the signed-in owner of a live card. One wallet prompt signs the sale and the transfer of
 USDC; the transfer is sent only after the chain has confirmed the sale. A transfer that was not confirmed can be repeated
 while the payment is valid and only in the open tab: it is not stored. The repeat first makes
