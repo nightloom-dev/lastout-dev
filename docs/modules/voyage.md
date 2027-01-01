@@ -39,4 +39,9 @@ address, and the USDC goes to its associated token account.
 **Sale.** After the horn a sale is prepared in advance and rebuilt every 30 seconds; one older than 45 seconds is not used.
 
 **Simulate Betrayal.** Runs on this voyage or on another one that fits; the last run that ended with `PassengersAboard` is
-kept in this browser and shown as recorded when no voyage fits.
+kept in this browser and shown as recorded when no voyage fits. By day the two proofs stand on the picture: the network is asked
+first, and only the answer `PassengersAboard` moves the ship and puts the word over the picture. Then a red receipt says what the
+program said. Any other answer or a failure goes straight to the receipt. At night the word is not shown, because it would cover
+the clock, and the proofs are blocks below the picture.
+
+**Horn Replay.** The recorded steps of a finished voyage of our team, one after another, always labelled `Recorded`.

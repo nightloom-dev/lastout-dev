@@ -8,10 +8,12 @@ interface Props {
   splits: readonly (readonly string[])[]
   /** Gives the wall its box. */
   className: string
+  /** The word is leaving: its stripes close. */
+  closing?: boolean
 }
 
 /** A word that fills its box, edge to edge and top to bottom. It is a picture: say the same in words next to it. */
-export function Wall({ splits, className }: Props) {
+export function Wall({ splits, className, closing = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const { width, height } = useSize(ref)
   const fonts = useFonts()
@@ -29,7 +31,7 @@ export function Wall({ splits, className }: Props) {
   const cap = block ? block.size * CAP : 0
   const pitch = block ? (height - gap) / block.lines.length : 0
   return (
-    <div ref={ref} className={className} aria-hidden>
+    <div ref={ref} className={className} data-closing={closing || undefined} aria-hidden>
       {block?.lines.map((text, i) => (
         <span key={text} className="wall-row" style={{ top: gap + pitch * i + (pitch - gap - cap) / 2, height: cap, transformOrigin: i % 2 ? 'bottom' : 'top' }}>
           <span className="fit-line" style={{ fontSize: block.size, fontStretch: `${block.stretch[i]}%` }}>
