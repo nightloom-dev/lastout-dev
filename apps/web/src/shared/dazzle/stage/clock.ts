@@ -1,38 +1,17 @@
 /** What the frame loops of the painted ships share: how sharp to draw, what is due, where the eye leans. */
 
-/** Below this many ms a frame the fewest pixels are enough. Above it the picture would take the page's own time. */
-const TOO_SLOW = 40
-/** What a machine that is too slow still gets of a move, ms between frames. */
-const SELDOM = 200
-
-/**
- * A slow machine gets fewer pixels, not fewer frames. One that is slow even then, like a browser that draws without a
- * graphics card, gets few frames and no swell: the buttons and the clock around the picture come first.
- */
+/** A slow machine gets fewer pixels, not fewer frames. */
 export class Pace {
   private pace = 16
   private quality = 1
-  private spent = false
-  private drawn = -Infinity
 
   /** The time since the last frame, ms. A long gap is a tab that was away, not a slow machine. */
   keep(gap: number) {
     if (gap > 1000) return
     this.pace += (Math.min(gap, 120) - this.pace) * 0.06
-    if (this.quality < 0.5) {
-      if (this.pace > TOO_SLOW) this.spent = true
-      return
-    }
-    if (this.pace < 27) return
+    if (this.pace < 27 || this.quality < 0.5) return
     this.quality *= 0.75
     this.pace = 16
-  }
-
-  /** Is a frame due at this time, ms? `idle` says that nothing but the swell moves. */
-  due(now: number, idle: boolean): boolean {
-    if (this.spent && (idle || now - this.drawn < SELDOM)) return false
-    this.drawn = now
-    return true
   }
 
   dprFor(width: number, height: number): number {

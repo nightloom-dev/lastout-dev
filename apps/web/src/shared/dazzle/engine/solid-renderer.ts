@@ -1,4 +1,4 @@
-import { CORNERS, Instances, makeProgram, makeVertices, plateTexture, sendPattern, type Program } from './gl'
+import { CORNERS, Instances, isSoftware, makeProgram, makeVertices, plateTexture, sendPattern, type Program } from './gl'
 import { PAINT, rgb } from './paints'
 import type { Pattern } from './pattern'
 import { aim, type Lens } from './lens'
@@ -84,7 +84,8 @@ export class FilmRenderer {
   private plate!: { vao: WebGLVertexArrayObject; count: number; texture: WebGLTexture | null }
   private name = ''
 
-  constructor(canvas: HTMLCanvasElement) {
+  /** `card`: draw with a graphics card or not at all. */
+  constructor(canvas: HTMLCanvasElement, card = false) {
     this.canvas = canvas
     const gl = canvas.getContext('webgl2', {
       alpha: true,
@@ -94,6 +95,7 @@ export class FilmRenderer {
       powerPreference: 'high-performance',
     })
     if (!gl) throw new Error('WebGL2 is not available')
+    if (card && isSoftware(gl)) throw new Error('There is no graphics card')
     this.gl = gl
     this.setup()
   }

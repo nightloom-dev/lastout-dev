@@ -173,3 +173,10 @@ export function plateTexture(gl: WebGL2RenderingContext, text: string, width: nu
   if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8)
   return texture
 }
+
+/** No graphics card: the processor draws every pixel, and a frame costs the page more time than it has. */
+export function isSoftware(gl: WebGL2RenderingContext): boolean {
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)
+}

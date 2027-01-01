@@ -66,7 +66,7 @@ export abstract class Hull {
     protected readonly still: boolean,
   ) {
     try {
-      this.renderer = new FilmRenderer(canvas)
+      this.renderer = new FilmRenderer(canvas, true)
       canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
       canvas.addEventListener('webglcontextrestored', () => {
         this.renderer?.setup()
@@ -120,9 +120,8 @@ export abstract class Hull {
     this.quiet = busy || changed ? 0 : this.quiet + 1
     if (this.blind || !this.seen) return
     // Nothing but swell on the water: every other frame will do. Without motion, none.
-    const idle = this.quiet > 40
-    if (idle && (this.still || this.quiet % 2)) return
-    if (this.pace.due(ms, idle)) this.draw()
+    if (this.quiet > 40 && (this.still || this.quiet % 2)) return
+    this.draw()
   }
 
   /** Move time by hand, in even steps. For exact screenshots: set paused first. */
