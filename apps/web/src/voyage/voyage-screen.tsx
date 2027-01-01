@@ -4,17 +4,23 @@ import { MAX_IMPACT_BPS, WARN_IMPACT_BPS, type VoyageOutput, type VoyagePhase, t
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Block } from '../shared/block';
+import { Counters } from '../shared/counters';
+import { Frame } from '../shared/dazzle/ui/Frame';
 import { BetrayalPanel } from './betrayal-panel';
 import { CaptainPanel } from './captain-panel';
 import { CardExit } from './card-exit-panel';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
-import { useLoad } from '../shared/use-load';
-import { Chart, parseCandles, type Mark } from './chart';
+import { linksFor } from '../shared/site-header';
+import { useLoad, type Load } from '../shared/use-load';
+import { Chart, parseCandles, type Candle, type Mark } from './chart';
+import { gainOf, Heading, Ship, Verdict } from './heading';
 import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chain';
 import { afterHorn, useChainNow, watchVoyage } from './live';
 import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { ReplayPanel } from './replay-panel';
 import { TradePanel } from './trade-panel';
+import { WalletButton, Wallets } from './wallet-menu';
+import './voyage.css';
 import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
 
 const HOLDINGS_MS = 15_000;
@@ -110,15 +116,22 @@ export function VoyageScreen({ pda }: { pda: string }) {
   );
   const address = load.data?.voyage.mint;
   const token = market.data?.find((t) => t.mint === address);
+  const candles = useLoad(address ? `/api/market/${address}/candles?tf=5m` : null, parseCandles, 15_000);
+  const price = candles.data?.at(-1)?.c ?? token?.price ?? undefined;
+  const gain = seen ? gainOf(seen.voyage, price) : null;
+  const kind = isStock(load.data?.voyage.mode, token) ? 'stock' : 'token';
+  const phase = seen && phaseOf(seen.voyage, seen.now);
+  const night = phase === 'horn' || phase === 'unlocked';
+  const name = address ? tokenName(address, market.data) : 'Voyage';
   const trading = seen && tradeState(seen.voyage, seen.now);
 
   const lock = (
-    <Block key="lock" title="Lock" load={load}>
+    <Block title="Lock" load={load}>
       {() => <Lock voyage={seen!.voyage} now={seen!.now} mint={chain.mint} holdings={chain.holdings} />}
     </Block>
   );
   const bridge = chain.mint && seen && wallet === seen.voyage.captain && (
-    <Block key="captain" title="Captain" load={load}>
+    <Block title="Captain" load={load}>
       {() => (
         <CaptainPanel
           key={`${seen.voyage.pda} ${wallet}`} voyage={seen.voyage} phase={phaseOf(seen.voyage, seen.now)}
@@ -127,9 +140,9 @@ export function VoyageScreen({ pda }: { pda: string }) {
       )}
     </Block>
   );
-  const capacity = <Block key="capacity" title="Capacity" load={load}>{({ voyage }) => <p>{capacityText(voyage.impactBps)}</p>}</Block>;
+  const capacity = <Block title="Capacity" load={load}>{({ voyage }) => <p>{capacityText(voyage.impactBps)}</p>}</Block>;
   const boarding = (
-    <Block key="trade" title="Board or leave" load={{ ...load, data: chain.mint && load.data, error: load.error || chain.error, retry: () => { reload(); chain.reread(); } }}>
+    <Block title="Board or leave" load={{ ...load, data: chain.mint && load.data, error: load.error || chain.error, retry: () => { reload(); chain.reread(); } }}>
       {({ trades }) => (
         <TradePanel
           voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
@@ -144,37 +157,51 @@ export function VoyageScreen({ pda }: { pda: string }) {
       )}
     </Block>
   );
-  // After the horn a passenger came to leave: the exit goes up, to be seen on a phone without scrolling.
-  const passengerLeaving = trading?.leaving && wallet !== captain;
+  const aboard = BigInt(chain.holdings?.own ?? 0) > 0n;
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{address ? tokenName(address, market.data) : 'Voyage'}</h1>
-      {seen && phaseOf(seen.voyage, seen.now) === 'horn' && (
-        <p role="alert" className="rounded-box border border-warn p-3 text-warn">
-          ▲ The horn has sounded. Boarding is closed, leave before the captain can.
-        </p>
+    <Frame
+      className="voyage" links={linksFor('/v')} notes={<Counters />} night={night}
+      tone={!night ? 'day' : aboard && wallet !== captain ? 'yours' : 'night'} scene={phase}
+      wallet={(short) => <WalletButton short={short} />} wallets={(what) => <Wallets what={what} />}
+      pier={(
+        <>
+          {seen && <Verdict voyage={seen.voyage} now={seen.now} gain={gain} kind={kind} />}
+          {boarding}
+        </>
       )}
-      {isStock(load.data?.voyage.mode, token) && <p className="text-sm text-muted">{STOCK_NOTICE}</p>}
-      {/* One column on a phone: the lock and the buttons come before the chart. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="flex min-w-0 flex-col gap-4 lg:order-2">
-          {passengerLeaving ? [boarding, lock, bridge, capacity] : [lock, bridge, capacity, boarding]}
+    >
+      <div className="hero" data-night={night || undefined}>
+        <div className="sky">
+          <div className="words">
+            <Heading name={name} symbol={Boolean(token) || !address} price={price} gain={gain} kind={kind} token={token} />
+            {phase === 'horn' && (
+              <p role="alert" className="horned">▲ The horn has sounded. Boarding is closed, leave before the captain can.</p>
+            )}
+            {kind === 'stock' && <p className="small">{STOCK_NOTICE}</p>}
+          </div>
+          {seen && <Ship voyage={seen.voyage} now={seen.now} name={name} />}
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:order-1">
-          {load.data && <PriceChart voyage={seen!.voyage} now={seen!.now} trades={load.data.trades} wallet={wallet} />}
+        {load.data && (
+          <div className="chart-place wide-chart">
+            <PriceChart voyage={seen!.voyage} now={seen!.now} trades={load.data.trades} wallet={wallet} candles={candles} night={night} />
+          </div>
+        )}
+      </div>
+      <div className="below">
+        <div>{lock}{bridge}{capacity}</div>
+        <div>
           <Block title="Betrayal test" load={load}>{() => <BetrayalPanel voyage={seen!.voyage} now={seen!.now} />}</Block>
           <Block title="Replay" load={load}>{() => <ReplayPanel voyage={seen!.voyage} />}</Block>
         </div>
       </div>
-    </div>
+    </Frame>
   );
 }
 
-function PriceChart({ voyage, now, trades, wallet }: {
-  voyage: VoyageView; now: number; trades: VoyageOutput['trades']; wallet?: string;
+function PriceChart({ voyage, now, trades, wallet, candles, night }: {
+  voyage: VoyageView; now: number; trades: VoyageOutput['trades']; wallet?: string; candles: Load<Candle[]>; night: boolean;
 }) {
-  const candles = useLoad(`/api/market/${voyage.mint}/candles?tf=5m`, parseCandles, 15_000);
   const { createdAt, closedAt } = voyage;
   const horn = hornedAt(voyage, now);
   // The marks are set again only when they really change, not on every tick of the timer.
@@ -187,7 +214,7 @@ function PriceChart({ voyage, now, trades, wallet }: {
   const marks = useMemo(() => JSON.parse(key) as Mark[], [key]);
   return (
     <Block title="Chart" load={candles} isEmpty={(d) => !d.length} empty="The market has no candles for this token yet.">
-      {(d) => <Chart candles={d} marks={marks} />}
+      {(d) => <Chart candles={d} marks={marks} paid={Number(voyage.entryPrice) || undefined} night={night} />}
     </Block>
   );
 }
