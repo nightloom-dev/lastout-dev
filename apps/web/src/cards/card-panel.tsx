@@ -1,64 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api } from '../shared/api';
+import { useLayoutEffect, useRef } from 'react';
 import { usd } from '../shared/format';
 import { Button, ErrorText, Panel } from '../shared/ui';
-import { useSession } from '../shared/wallet';
-import type { CardCode, CardDetails, CardRow, CardState, CardTransaction } from './view';
-
-const POLL_MS = 30_000;
-const SHOW_MS = 60_000;
-
-/** What only the owner may see. It lives in this state, on the screen, and nowhere else. */
-type Secret = { details: CardDetails } | { walletLink: string | null } | { codes: CardCode[] };
+import { useCard, type Secret } from './use-card';
+import type { CardDetails, CardRow } from './view';
 
 export function CardPanel({ card, news, gone }: { card: CardRow; news: number; gone: () => Promise<void> }) {
-  const { prove } = useSession();
-  const [state, setState] = useState<CardState>();
-  const [history, setHistory] = useState<CardTransaction[]>([]);
-  const [secret, setSecret] = useState<Secret>();
-  const [error, setError] = useState('');
-  const [stale, setStale] = useState('');
-  const [busy, setBusy] = useState(false);
-  const path = `/api/cards/${encodeURIComponent(card.id)}`;
+  const { state, history, secret, error, stale, busy, acts, hide } = useCard(card, news, gone);
   const sandbox = card.mode === 'sandbox';
-
-  const load = useCallback(async () => {
-    try {
-      const [now, past] = await Promise.all([
-        api<{ card: CardState }>(path), api<{ transactions: CardTransaction[] }>(`${path}/transactions`),
-      ]);
-      setState(now.card);
-      setHistory(past.transactions);
-      setStale('');
-    } catch (e) {
-      setStale((e as Error).message);
-      await gone(); // after a reset of the sandbox the card is not in the list any more
-    }
-  }, [path, gone]);
-  useEffect(() => {
-    void load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load, news]);
-  useEffect(() => {
-    if (!secret) return;
-    const timer = setTimeout(() => setSecret(undefined), SHOW_MS);
-    return () => clearTimeout(timer);
-  }, [secret]);
-
-  const run = async (step: () => Promise<unknown>) => {
-    if (busy) return; // the buttons stay enabled: a disabled one would lose the keyboard focus
-    setBusy(true);
-    setError('');
-    await step().then(load, (e: Error) => setError(e.message || 'The wallet did not sign the message.'));
-    setBusy(false);
-  };
-  const post = (action: string, body?: object) => () => api(`${path}/${action}`, 'POST', body);
-  /** Details and the wallet link of a live card need a new signature each time. */
-  const reveal = (action: string) => async () => setSecret(await api<Secret>(`${path}/${action}`, 'POST', sandbox ? undefined : await prove('card_details')));
-
   const pending = state?.activationPending ?? card.activationPending;
   const status = busy ? 'Working…' : !state ? 'Loading…' : pending ? 'Waiting for the first top-up, then switches on in a few minutes' : state.frozen ? 'Frozen: payments are blocked' : 'Active';
   return (
@@ -68,22 +18,22 @@ export function CardPanel({ card, news, gone }: { card: CardRow; news: number; g
       <p role="status" className="text-muted">{status}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={pending} onClick={() => void run(reveal('details'))}>Show details</Button>
-        <Button onClick={() => void run(async () => setSecret(await api<Secret>(`${path}/codes`)))}>Payment codes</Button>
-        {state?.walletMethod === 'link' && <Button disabled={pending} onClick={() => void run(reveal('wallet-link'))}>Apple Pay / Google Pay</Button>}
-        {state && <Button onClick={() => void run(post(state.frozen ? 'unfreeze' : 'freeze'))}>{state.frozen ? 'Unfreeze' : 'Freeze'}</Button>}
+        <Button disabled={pending} onClick={acts.details}>Show details</Button>
+        <Button onClick={acts.codes}>Payment codes</Button>
+        {state?.walletMethod === 'link' && <Button disabled={pending} onClick={acts.wallet}>Apple Pay / Google Pay</Button>}
+        {state && <Button onClick={state.frozen ? acts.unfreeze : acts.freeze}>{state.frozen ? 'Unfreeze' : 'Freeze'}</Button>}
       </div>
       {sandbox && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button onClick={() => void run(post('topup', { amount: '10000000' }))}>Add $10</Button>
-          {pending && <Button onClick={() => void run(post('activate'))}>Switch on now</Button>}
-          <Button disabled={pending} onClick={() => void run(post('purchase', { amount: '3500000', merchant: 'Coffee shop', outcome: 'approved' }))}>Buy a coffee for $3.50</Button>
-          <Button disabled={pending} onClick={() => void run(post('purchase', { amount: '3500000', merchant: 'Coffee shop', outcome: 'declined' }))}>Try a declined payment</Button>
+          <Button onClick={acts.topup}>Add $10</Button>
+          {pending && <Button onClick={acts.activate}>Switch on now</Button>}
+          <Button disabled={pending} onClick={acts.coffee}>Buy a coffee for $3.50</Button>
+          <Button disabled={pending} onClick={acts.decline}>Try a declined payment</Button>
         </div>
       )}
       {error && <ErrorText>{error}</ErrorText>}
       {stale && <ErrorText>{stale} What you see may be old.</ErrorText>}
-      {secret && <SecretBox secret={secret} hide={() => setSecret(undefined)} />}
+      {secret && <SecretBox secret={secret} hide={hide} />}
 
       <h3 className="mt-4 font-semibold">History</h3>
       {history.length ? (

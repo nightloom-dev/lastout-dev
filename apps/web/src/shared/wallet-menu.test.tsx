@@ -7,7 +7,7 @@ import { onRefusal, WalletButton, WalletMenu, Wallets } from './wallet-menu';
 const outside = vi.hoisted(() => ({ wallet: {} as Record<string, unknown>, me: undefined as unknown }));
 vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => outside.wallet }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
-vi.mock('../shared/wallet', () => ({ useSession: () => ({ me: outside.me }), SignIn: () => <button type="button">Sign in</button> }));
+vi.mock('./wallet', () => ({ useSession: () => ({ me: outside.me }), SignIn: () => <button type="button">Sign in</button> }));
 
 const phantom = { adapter: { name: 'Phantom', icon: 'data:image/png;base64,AA==' }, readyState: 'Installed' };
 const mobile = { adapter: { name: 'Mobile Wallet Adapter', icon: 'https://example.com/icon.png' }, readyState: 'Loadable' };

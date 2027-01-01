@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api } from '../shared/api';
 import { Button, ErrorText } from '../shared/ui';
 import type { CardRow } from './view';
@@ -10,19 +10,22 @@ const TYPES = {
   standard: { name: 'Standard', text: 'Also works with Apple Pay and Google Pay. Needs a mobile number and switches on a few minutes after the first top-up of $10.' },
 };
 
-export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => Promise<void> }) {
+/** An order of a new card. The choice and the button can stand apart. */
+function useIssue(mode: CardRow['mode'], done: () => Promise<void>) {
+  const id = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<CardRow['type']>('online');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [badPhone, setBadPhone] = useState(false);
-  const phoneError = `phone-error-${mode}`;
 
   const submit = async () => {
     const compact = phone.replace(/[\s()-]/g, '');
     // Three refused numbers stop new cards for everyone, so a wrong one is caught here.
     const bad = type === 'standard' && !/^\+[1-9]\d{7,14}$/.test(compact);
     setBadPhone(bad);
+    if (bad) field.current?.focus();
     if (busy || bad) return;
     setBusy(true);
     setError('');
@@ -30,6 +33,12 @@ export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => P
       .then(done, (e: Error) => setError(e.message));
     setBusy(false);
   };
+  return { id, mode, field, type, setType, phone, setPhone, busy, error, badPhone, submit };
+}
+
+export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => Promise<void> }) {
+  const { id, field, type, setType, phone, setPhone, busy, error, badPhone, submit } = useIssue(mode, done);
+  const phoneError = `${id}-phone`;
   return (
     <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <fieldset className="flex flex-col gap-2">
@@ -44,7 +53,7 @@ export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => P
       {type === 'standard' && (
         <label>
           Mobile number
-          <input type="tel" autoComplete="tel" placeholder="+14155550123" value={phone} onChange={(e) => setPhone(e.target.value)}
+          <input ref={field} type="tel" autoComplete="tel" placeholder="+14155550123" value={phone} onChange={(e) => setPhone(e.target.value)}
             aria-invalid={badPhone} aria-describedby={badPhone ? phoneError : undefined}
             className="mt-1 block w-full rounded-box border border-line bg-page px-3 py-2" />
           {badPhone && <span id={phoneError} role="alert" className="mt-1 block text-danger">Use the international format: +14155550123.</span>}
