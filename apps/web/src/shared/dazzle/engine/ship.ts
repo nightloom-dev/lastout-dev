@@ -56,7 +56,7 @@ function curve(from: Point, c1: Point, c2: Point, to: Point, steps = 14): Point[
 }
 
 /** Height of the main deck at x. The hull dips amidships and climbs to the bow. */
-function sheer(x: number): number {
+export function sheer(x: number): number {
   const t = (x - 380) / 620
   return t > 0 ? 160 + 62 * t * t : 160 + 26 * t * t
 }
@@ -105,8 +105,8 @@ function stemLine(): Point[] {
   ]
 }
 
-const FUNNELS = [312, 424, 536, 648]
-const FUNNEL_RAKE = 18
+export const FUNNELS = [312, 424, 536, 648]
+export const FUNNEL_RAKE = 18
 
 export function shipParts(): Part[] {
   const parts: Part[] = []
