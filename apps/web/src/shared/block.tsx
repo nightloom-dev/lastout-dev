@@ -35,11 +35,17 @@ export function LoadStates<T>({ load, empty, isEmpty, said = '', children }: Sta
   );
 }
 
+interface BlockProps<T> extends StatesProps<T> {
+  title: string;
+  /** For a block that already stands on the pier: no plate of its own, and its name is only heard. */
+  plain?: boolean;
+}
+
 /** A named region of a page with its loading, empty and failure states. */
-export function Block<T>({ title, ...states }: StatesProps<T> & { title: string }) {
+export function Block<T>({ title, plain, ...states }: BlockProps<T>) {
   return (
     <div className="min-w-0">
-      <Panel title={title}><LoadStates {...states} /></Panel>
+      <Panel title={title} plain={plain}><LoadStates {...states} /></Panel>
     </div>
   );
 }

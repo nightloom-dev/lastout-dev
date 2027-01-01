@@ -10,10 +10,10 @@ export function Button({ className = '', ...props }: ButtonHTMLAttributes<HTMLBu
   );
 }
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({ title, plain = false, children }: { title: string; plain?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={title} className="bg-panel p-4">
-      <h2 className="head mb-3">{title}</h2>
+    <section aria-label={title} className={plain ? undefined : 'bg-panel p-4'}>
+      <h2 className={plain ? 'visually-hidden' : 'head mb-3'}>{title}</h2>
       {children}
     </section>
   );
