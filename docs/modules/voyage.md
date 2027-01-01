@@ -21,7 +21,9 @@ next to the lock.
 **The voyage page.** The picture of the ship, the heading and the chart come first; the lock, the crew and the tests are below.
 The pier (a column, or a sheet under the thumb on a phone) holds the verdict on the price and the buttons, so the exit is never
 behind the page. The verdict compares the price now with what the captain paid and says so when it cannot. The page turns to
-night from the horn until the voyage is closed. Styles are in `voyage.css`, all under `.voyage`.
+night from the horn until the voyage is closed. `scene.ts` maps our voyage, trades and candles to what the stage draws (pure);
+`picture.tsx` runs the stage and says when the page is night; `night.tsx` is what is written then, with the countdown in the
+title of the tab. Without WebGL 2 the words, the chart and the buttons stay. Styles are in `voyage.css`, all under `.voyage`.
 
 **The order on the pier.** The verdict, the buttons of the captain, then the trade. Whoever holds the token, and everyone after the
 horn, finds `Evacuate` first; everyone else finds the amount and `Board` first, and that button stays in sight. The captain is

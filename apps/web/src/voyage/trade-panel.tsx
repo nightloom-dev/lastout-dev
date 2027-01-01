@@ -119,7 +119,7 @@ export function TradePanel({ voyage, mint, holdings, open, doubt = '', leaving, 
       )}
       {exitFirst && (
         <div className="ride">
-          {exit(aboard ? 'go yours' : 'go')}
+          {exit(`go${aboard ? ' yours' : ''}${leaving ? ' exit-word' : ''}`)}
           {refused}
           <p className="aside-note">Sells all you hold of this token for USDC. You can do it at any moment, horn or no horn.</p>
         </div>
