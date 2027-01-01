@@ -30,6 +30,11 @@ they signed in with or the one that is connected. It reads the voyages, the trad
 stream; without a wallet it asks for nothing. The band goes into `shared/dazzle/ui/alarm-slot.ts`, and `Frame` and the landing
 show it, so a page in a frame gets it for free. The ship with the least time left comes first; its own page shows no band.
 
+**The launch page.** The ship lies on the slip: its stripes run while the captain chooses, and its paint comes from the stern
+as far as the choice has got (a token, then the amount). They run faster while the launch is on its way and stop only when the
+chain has confirmed the lock; a launch that failed leaves them running. Then the page waits for the ship to stop and opens the
+voyage. `launch.css` places the water and the sun, and `slipway.ts` puts the ship by them.
+
 **The order on the pier.** The verdict, the buttons of the captain, then the trade. Whoever holds the token, and everyone after the
 horn, finds `Evacuate` first; everyone else finds the amount and `Board` first, and that button stays in sight. The captain is
 asked once more before the horn. A question or a form that opens takes the focus onto itself, never onto its button. When the
