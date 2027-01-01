@@ -19,6 +19,7 @@ const FRAMED: readonly string[] = [
   // /v
   'v',
   // /cards
+  'cards',
   // /captains
   // /c
   // /me
