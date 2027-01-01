@@ -821,7 +821,8 @@
     }
 
     .sea > .header ul {
-      gap: 0 clamp(4px, calc((100vw - 844px) * 0.1 + 4px), 14px);
+      flex-wrap: nowrap;
+      gap: 0 clamp(4px, calc((100vw - 932px) * 0.1 + 4px), 14px);
     }
 
     .sea > .header nav a {
@@ -918,12 +919,27 @@
   }
 
   /* A short phone on its side: the first page is the way home, so the menu takes the whole line. */
-  @media (max-width: 843px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+  @media (max-width: 899px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
     .sea > .header {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .sea > .header .brand,
+    /* A second line would lie on the title. What does not fit is a swipe away. */
+    .sea > .header ul {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .sea > .header nav a:focus-visible {
+      outline-offset: -4px;
+    }
+
+    .sea > .header .brand {
+      display: none;
+    }
+  }
+
+  @media (max-width: 843px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
     .alarm-why {
       display: none;
     }
