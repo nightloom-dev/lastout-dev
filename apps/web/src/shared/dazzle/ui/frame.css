@@ -642,13 +642,13 @@
   }
 
   /* What turns up on a page that is already there comes in by its stripes. */
-  :is(.alarm, .wallets, .adding, .landed-note) {
+  :is(.alarm, .wallets, .adding, .landed-note, .by-stripes) {
     mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
     transition: --duty var(--turn) var(--glide);
   }
 
   @starting-style {
-    :is(.alarm, .wallets, .adding, .landed-note) {
+    :is(.alarm, .wallets, .adding, .landed-note, .by-stripes) {
       --duty: 0;
     }
   }
@@ -724,7 +724,7 @@
       padding-block: 8px;
     }
 
-    /* Seven pages on one line, clear of the title under it. */
+    /* Eight pages on one line, clear of the title under it. */
     .sea > .header ul {
       gap: 0 clamp(14px, calc((100vw - 1440px) * 0.1 + 14px), var(--s3));
     }
@@ -736,6 +736,12 @@
     /* Until the page knows how wide it is, the plate would push the pier out of its place. */
     .frame > .tabs {
       display: none;
+    }
+  }
+
+  @media (min-width: 1440px) and (max-width: 1576px) {
+    .sea > .header nav a {
+      font-stretch: 88%;
     }
   }
 
@@ -758,6 +764,12 @@
     }
   }
 
+  @media (min-width: 1200px) and (max-width: 1279px) {
+    .sea > .header nav a {
+      font-stretch: 70%;
+    }
+  }
+
   /* A narrow desk. */
   @media (min-width: 1000px) and (max-width: 1199px) {
     .frame {
@@ -769,12 +781,12 @@
     }
 
     .sea > .header ul {
-      gap: 0 clamp(9px, calc((100vw - 1000px) * 0.1 + 9px), 20px);
+      gap: 0 clamp(4px, calc((100vw - 1000px) * 0.1 + 4px), 20px);
     }
 
     .sea > .header nav a {
-      font-size: 14px;
-      font-stretch: 68%;
+      font-size: 13px;
+      font-stretch: 64%;
     }
 
     .pier-top .purse-button {

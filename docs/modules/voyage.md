@@ -2,9 +2,14 @@
 
 Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 
-**Purpose.** Screens `/`, `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
+**Purpose.** Screens `/` and `/ships` (the same page for now), `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
 
 **Public API.** Pages only.
+
+**Landing.** `/landing` for now: nothing links to it and search engines are told to stay away, until it takes over `/`. One
+WebGL canvas is fixed behind the page, and `measure` tells the film where the sections stand. Scenes of the film that the page
+does not have yet are placed below its end. Without WebGL the ship is a picture. The seconds it promises are the shortest
+headstart the program allows.
 
 **Rules.** The timer is corrected by the time of the last block. The withdraw button turns on only after a successful simulation.
 A purchase without a lock survives a closed tab (`localStorage`) and is never repeated. The limits of the guarantee are shown
@@ -14,6 +19,11 @@ next to the lock.
 The pier (a column, or a sheet under the thumb on a phone) holds the verdict on the price and the buttons, so the exit is never
 behind the page. The verdict compares the price now with what the captain paid and says so when it cannot. The page turns to
 night from the horn until the voyage is closed. Styles are in `voyage.css`, all under `.voyage`.
+
+**The order on the pier.** The verdict, the buttons of the captain, then the trade. Whoever holds the token, and everyone after the
+horn, finds `Evacuate` first; everyone else finds the amount and `Board` first, and that button stays in sight. The captain is
+asked once more before the horn. A question or a form that opens takes the focus onto itself, never onto its button. When the
+verdict is against boarding while the server still takes passengers, the line under `Board` says why.
 
 **Exit to a virtual card.** Offered to the signed-in owner of a live card. One wallet prompt signs the sale and the transfer of
 USDC; the transfer is sent only after the chain has confirmed the sale. A transfer that was not confirmed can be repeated

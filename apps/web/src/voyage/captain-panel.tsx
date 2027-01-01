@@ -4,7 +4,9 @@ import type { VoyagePhase, VoyageView } from '@lastout/core';
 import { addStake, soundHorn, withdraw, type VoyageRef } from '@lastout/core/program';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { TransactionInstruction } from '@solana/web3.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Confirm } from '../shared/dazzle/ui/Pier';
 import { Button, ErrorText } from '../shared/ui';
 import { sendCaptain, stakeUnits, voyageRef, whenWithdrawWorks } from './captain';
 import type { Holdings, Mint } from './chain';
@@ -17,12 +19,16 @@ interface Props {
   changed: () => void;
 }
 
-/** The buttons of the captain: topping up and the horn while the lock is active, withdrawing after the head start. */
+const HORN_NOTE = 'The horn cannot be taken back: boarding closes and the head start begins.';
+
+/** The buttons of the captain: the horn, asked about twice, and topping up while the lock is active, withdrawing after the head start. */
 export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) {
   const { signTransaction } = useWallet();
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [asking, setAsking] = useState(false);
+  const horn = useRef<HTMLButtonElement>(null);
   const [canWithdraw, setCanWithdraw] = useState(false);
   const stake = holdings ? stakeUnits(amount, mint, holdings.captain) : null;
   const { pda, captain, mint: address, voyageId } = voyage;
@@ -59,27 +65,39 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
       });
   };
   const off = busy || !signTransaction;
+  // One transaction at a time: a question left open would sound the horn beside a top-up, or come back by itself after it.
+  if (asking && off) setAsking(false);
+  // The button is shown again first: a hidden one cannot take the focus back.
+  const notYet = () => {
+    flushSync(() => setAsking(false));
+    horn.current?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div>
       {phase === 'active' && (
         <>
-          <label className="flex flex-col gap-1 text-sm">
-            Tokens to add to the lock
-            <input
-              className="rounded-box border border-line bg-page px-3 py-2 text-base" inputMode="decimal"
-              value={amount} onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <Button disabled={off || stake === null} onClick={() => run((ref) => addStake(ref, stake!))}>Top up</Button>
-          <Button disabled={off} onClick={() => run(soundHorn)}>Sound horn</Button>
-          <p className="text-sm text-muted">The horn cannot be taken back: boarding closes and the head start begins.</p>
+          <button type="button" ref={horn} className="slab go calm-go" hidden={asking} disabled={off} onClick={() => setAsking(true)}>Sound horn</button>
+          {asking ? (
+            <div className="adding">
+              <Confirm danger yes="Sound the horn" onYes={() => run(soundHorn)} onNo={notYet}>
+                {HORN_NOTE}
+              </Confirm>
+            </div>
+          ) : <p className="aside-note">{HORN_NOTE}</p>}
+          <div className="more-lock">
+            <label>
+              <span className="small">Tokens to add to the lock</span>
+              <input className="field" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </label>
+            <Button className="pale" disabled={off || stake === null} onClick={() => run((ref) => addStake(ref, stake!))}>Top up</Button>
+          </div>
         </>
       )}
-      {phase === 'horn' && <p>The crew has its head start. You can withdraw when it is over.</p>}
-      {phase === 'unlocked' && <Button disabled={off || !canWithdraw} onClick={() => run(withdraw)}>Withdraw</Button>}
-      {phase === 'closed' && <p>The lock is closed.</p>}
-      {busy && <p role="status">Waiting for the wallet and the chain…</p>}
+      {phase === 'horn' && <p className="calm-go">The crew has its head start. You can withdraw when it is over.</p>}
+      {phase === 'unlocked' && <Button className="go calm-go" disabled={off || !canWithdraw} onClick={() => run(withdraw)}>Withdraw</Button>}
+      {phase === 'closed' && <p className="calm-go">The lock is closed.</p>}
+      {busy && <p role="status" className="small adding">Waiting for the wallet and the chain…</p>}
       {error && <ErrorText>{error}</ErrorText>}
     </div>
   );

@@ -12,7 +12,7 @@ export const LIMITS = {
 /** It stands next to every lock we show. */
 export function LockLimits() {
   return (
-    <ul aria-label="What the lock does not guarantee" className="list-disc pl-5 text-sm text-muted">
+    <ul aria-label="What the lock does not guarantee" className="list-disc pl-5 small text-muted">
       {Object.values(LIMITS).map((limit) => <li key={limit}>{limit}</li>)}
     </ul>
   );
