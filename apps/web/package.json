@@ -9,11 +9,14 @@
     "start": "next start"
   },
   "dependencies": {
+    "@fontsource-variable/anybody": "^6.0.2",
+    "@fontsource-variable/golos-text": "^6.0.2",
     "@lastout/core": "*",
     "@lastout/vibed": "*",
     "@solana/wallet-adapter-react": "^0.15.39",
     "@solana/web3.js": "1.99.0",
     "drizzle-orm": "^0.45.4",
+    "earcut": "^3.3.0",
     "lightweight-charts": "^5.4.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",

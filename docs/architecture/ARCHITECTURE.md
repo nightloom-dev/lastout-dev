@@ -19,6 +19,7 @@ instructions from the IDL by hand. Hosting: Fly.io, one image, processes `web` a
 | `apps/web/app/` | routes only: a page or a handler calls its module in `apps/web/src/` | by `OWNERS` |
 | `apps/web/src/<module>/` | logic and components of a web module | by `OWNERS` |
 | `apps/web/src/shared/` | layout, UI primitives, DB pool, session, wallet session and proof, rate limit, counters, `use-load`, error responses; `payouts.ts`, where ledger and cards meet | shared |
+| `apps/web/src/shared/dazzle/` | the design system (ADR-0004): `engine` (WebGL), `stage` (the voyage scene), `ui` (frame and plates) | shared |
 | `apps/worker/src/<module>/` | worker loops; `apps/worker/src/main.ts` starts them | by `OWNERS` |
 | `scripts/genesis.ts`, `scripts/smoke.ts`, `scripts/fleet/` | command line of `fleet`, run by people; talks to the site's API and the RPC node | naezo |
 | `scripts/cards-smoke.ts`, `scripts/backup` | live probe of the Cards API, database backup | shared |
