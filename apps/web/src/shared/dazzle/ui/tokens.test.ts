@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { contrast, PAINT } from '../engine/paints';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const tokens = read('../../../../app/tokens.css');
@@ -13,19 +14,6 @@ function paint(name: string): string {
   return value!;
 }
 
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrast(text: string, ground: string): number {
-  const [dark, light] = [luminance(paint(text)), luminance(paint(ground))].sort((a, b) => a - b);
-  return (light! + 0.05) / (dark! + 0.05);
-}
-
 describe('design tokens', () => {
   it('exist wherever a shared class asks for one', () => {
     const css = tokens + read('./system.css');
@@ -33,6 +21,11 @@ describe('design tokens', () => {
     const missing = [...css.matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]!)
       .filter((name) => !set.includes(name) && !new RegExp(`--${name}\\s*[:{]`).test(css));
     expect(missing).toEqual([]);
+  });
+
+  it.each(Object.entries(PAINT))('hold the same %s as the engine', (name, hex) => {
+    const token = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    expect(paint(token).toUpperCase()).toBe(hex);
   });
 
   it.each([
@@ -47,10 +40,10 @@ describe('design tokens', () => {
     ['white', 'night'], ['white', 'hull-night'], ['white', 'glass'],
     ['fog', 'night'], ['fog', 'glass'], ['yours', 'night'],
   ])('%s can be read on %s', (text, ground) => {
-    expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(paint(text), paint(ground))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keep red letters off the page: they would be too faint there', () => {
-    expect(contrast('red', 'fog')).toBeLessThan(4.5);
+    expect(contrast(paint('red'), paint('fog'))).toBeLessThan(4.5);
   });
 });

@@ -1,22 +1,20 @@
-import { APP_NAME } from '@lastout/core';
-import Link from 'next/link';
-import { Counters } from './counters';
+'use client';
 
+import { usePathname } from 'next/navigation';
+import { Counters } from './counters';
+import { Header } from './dazzle/ui/Header';
+
+/** Address, name and the first part of the addresses that belong to the page. */
 const LINKS = [
-  ['/', 'Voyages'], ['/launch', 'Launch'], ['/captains', 'Captains'], ['/cards', 'Cards'],
-  ['/scan', 'Scanner'], ['/me', 'Earnings'], ['/how', 'How it works'],
+  ['/', 'Voyages', ['', 'v']], ['/launch', 'Launch', ['launch']], ['/captains', 'Captains', ['captains', 'c']],
+  ['/cards', 'Cards', ['cards']], ['/scan', 'Scanner', ['scan']], ['/me', 'Earnings', ['me']], ['/how', 'How it works', ['how']],
 ] as const;
 
+export function linksFor(path: string) {
+  const part = path.split('/')[1] ?? '';
+  return LINKS.map(([to, name, parts]) => ({ to, name, current: parts.some((p) => p === part) }));
+}
+
 export function SiteHeader() {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-      <Link href="/" className="inline-flex min-h-11 min-w-11 items-center text-lg font-semibold">{APP_NAME}</Link>
-      <nav aria-label="Main">
-        <ul className="flex flex-wrap gap-x-4">
-          {LINKS.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-11 min-w-11 items-center hover:text-accent">{label}</Link></li>)}
-        </ul>
-      </nav>
-      <Counters />
-    </header>
-  );
+  return <Header links={linksFor(usePathname())}><Counters /></Header>;
 }
