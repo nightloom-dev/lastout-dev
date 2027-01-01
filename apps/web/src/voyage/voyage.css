@@ -438,7 +438,7 @@
 }
 
 /* A phone that stands. */
-@media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+@media (max-width: 619px), (max-width: 999px) and (min-height: 521px), (max-width: 999px) and (orientation: portrait) {
   .voyage .pier {
     max-height: max(37svh, 310px);
   }
