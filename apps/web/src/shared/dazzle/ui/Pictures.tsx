@@ -10,7 +10,7 @@ const onServer = () => true
 /** Says so when the browser cannot draw ships, and is not there when it can. */
 export function NoPaint() {
   if (useSyncExternalStore(never, canPaint, onServer)) return null
-  return <p className="no-paint">This browser cannot draw the ships (WebGL 2 is off). Everything else works.</p>
+  return <p className="no-paint" role="status">This browser cannot draw the ships (WebGL 2 is off). Everything else works.</p>
 }
 
 interface ShipProps {

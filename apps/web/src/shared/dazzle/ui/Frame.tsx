@@ -83,7 +83,7 @@ export function Frame({ links, notes, className, pier, pierLabel = 'What you can
     words.focus({ preventScroll: true })
   }, [shows])
 
-  useNarrowing(dock, '.go')
+  useNarrowing(dock, '.go, .sum')
 
   const [low, setLow] = useState(false)
   useEffect(() => {
