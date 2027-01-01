@@ -61,11 +61,11 @@ export function CardExitView({ cards, screen, open, card, toggle, pick, start, r
           <CardChoice cards={cards} card={card} busy={busy} pick={pick} start={start} />
         </Opened>
       )}
-      {status && <p role="status" className="small comes">{status}</p>}
+      {status && <p role="status" className="small adding">{status}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       {unsent && !busy && (
         <>
-          <p className="small comes">
+          <p className="small adding">
             The transfer was not confirmed. You can send {usd(unsent.payment.payAmount)} to the card again until{' '}
             {new Date(unsent.payment.expiresAt).toLocaleString('en-US')}. Keep this page open.
           </p>

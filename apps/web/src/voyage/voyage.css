@@ -208,7 +208,7 @@
   --on: var(--white);
 }
 
-.voyage .pier :is(.gate, .needs-wallet, .log, .comes) {
+.voyage .pier :is(.gate, .needs-wallet, .log) {
   margin-top: var(--s1);
 }
 
@@ -250,23 +250,6 @@
 
 .voyage .card-form .warning {
   font-weight: 600;
-}
-
-/* What an answer or a press brings comes in by its stripes, like the rest. The padding leaves room for the outlines. */
-.voyage .confirm {
-  padding: 6px;
-  margin: 14px -6px -6px;
-}
-
-.voyage .pier :is(.confirm, .comes) {
-  mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
-  transition: --duty var(--turn) var(--glide);
-}
-
-@starting-style {
-  .voyage .pier :is(.confirm, .comes) {
-    --duty: 0;
-  }
 }
 
 /* The verdict above it is the title that is seen; this one is still read aloud. */

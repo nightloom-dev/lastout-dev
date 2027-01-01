@@ -143,7 +143,7 @@ export function TradePanel({ voyage, mint, holdings, open, doubt = '', leaving, 
       </Button>
       {!exitFirst && refused}
       <p className="small gate">{open ? `✓ Boarding is open${doubt}` : '✕ Boarding is closed'}</p>
-      {quote && <p className="small comes">You get about {tokens(quote.amountOut, mint)}, at least {tokens(quote.minAmountOut, mint)}. The tokens stay on your wallet.</p>}
+      {quote && <p className="small adding">You get about {tokens(quote.amountOut, mint)}, at least {tokens(quote.minAmountOut, mint)}. The tokens stay on your wallet.</p>}
       <Lines rows={[
         ['Your balance', <span data-testid="your-balance">{held === undefined ? '–' : tokens(held, mint)}</span>],
         ...(holdings?.rent === undefined ? [] : [['Token account, once', `${(holdings.rent / 1e9).toFixed(5)} SOL`] as [string, string]]),
@@ -157,7 +157,7 @@ export function TradePanel({ voyage, mint, holdings, open, doubt = '', leaving, 
               {t.side === 'buy' ? 'Bought' : 'Sold'} {tokens(t.tokenAmount, mint)} for {usd(t.usdcAmount)} · ✓ Confirmed
             </li>
           ))}
-          {pending.map((s) => <li key={s.signature} className="comes">{s.side === 'buy' ? 'Buy' : 'Sale'} sent · waiting for the chain</li>)}
+          {pending.map((s) => <li key={s.signature} className="adding">{s.side === 'buy' ? 'Buy' : 'Sale'} sent · waiting for the chain</li>)}
         </ul>
       )}
     </div>

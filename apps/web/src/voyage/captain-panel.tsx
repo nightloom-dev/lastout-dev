@@ -71,9 +71,11 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
           {/* Hidden, not removed: the focus comes back to it when the answer is no. */}
           <Button className="go calm-go" hidden={asking} disabled={off} onClick={() => setAsking(true)}>Sound horn</Button>
           {asking ? (
-            <Confirm danger yes="Sound the horn" onYes={() => { setAsking(false); run(soundHorn); }} onNo={() => setAsking(false)}>
-              {HORN_NOTE}
-            </Confirm>
+            <div className="adding">
+              <Confirm danger yes="Sound the horn" onYes={() => { setAsking(false); run(soundHorn); }} onNo={() => setAsking(false)}>
+                {HORN_NOTE}
+              </Confirm>
+            </div>
           ) : <p className="aside-note">{HORN_NOTE}</p>}
           <div className="more-lock">
             <label>
@@ -87,7 +89,7 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
       {phase === 'horn' && <p className="calm-go">The crew has its head start. You can withdraw when it is over.</p>}
       {phase === 'unlocked' && <Button className="go calm-go" disabled={off || !canWithdraw} onClick={() => run(withdraw)}>Withdraw</Button>}
       {phase === 'closed' && <p className="calm-go">The lock is closed.</p>}
-      {busy && <p role="status" className="small comes">Waiting for the wallet and the chain…</p>}
+      {busy && <p role="status" className="small adding">Waiting for the wallet and the chain…</p>}
       {error && <ErrorText>{error}</ErrorText>}
     </div>
   );
