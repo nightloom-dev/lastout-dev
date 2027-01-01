@@ -8,7 +8,8 @@
     "./fixtures/*": "./fixtures/*",
     "./program": "./src/program.ts",
     "./testing": "./src/testing.ts",
-    "./listen": "./src/listen.ts"
+    "./listen": "./src/listen.ts",
+    "./volume": "./src/volume.ts"
   },
   "dependencies": {
     "@solana/web3.js": "1.99.0",
