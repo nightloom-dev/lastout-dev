@@ -1,12 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import LaunchPage from '../../app/(trade)/launch/page';
+import { TOKENS_PATH } from '../shared/market';
 
 vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => ({ publicKey: null }) }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({}), usePathname: () => '/launch' }));
+// Only the market has answered: the counters in the frame are still loading.
 vi.mock('../shared/use-load', () => ({
-  useLoad: () => ({
-    data: [{ mint: 'first-mint', symbol: 'FIRST' }, { mint: 'named-mint', symbol: 'NAMED' }], error: '', loadedAt: 0, retry: () => {},
+  useLoad: (path: string) => ({
+    data: path === TOKENS_PATH ? [{ mint: 'first-mint', symbol: 'FIRST' }, { mint: 'named-mint', symbol: 'NAMED' }] : undefined,
+    error: '', loadedAt: 0, retry: () => {},
   }),
 }));
 
