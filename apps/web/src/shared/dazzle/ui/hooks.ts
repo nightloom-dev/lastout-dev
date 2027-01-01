@@ -106,9 +106,9 @@ export function useFonts(): boolean {
 }
 
 /**
- * Less room, narrower letters: the one big button on a pier never breaks its words
+ * Less room, narrower letters: the one big button or sum on a pier never breaks its words
  * into a second line while there is a narrower width to take. Reads every such
- * button inside the element, whatever put it there.
+ * element inside the given one, whatever put it there.
  */
 export function useNarrowing(ref: RefObject<HTMLElement | null>, selector: string) {
   const fonts = useFonts()

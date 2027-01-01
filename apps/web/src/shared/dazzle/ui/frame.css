@@ -89,7 +89,7 @@
     --on: var(--ink);
   }
 
-  :is(.frame[data-night] .sea, .pier[data-tone='night']) :is(.soft, .aside-note, .gauge ul) {
+  :is(.frame[data-night] .sea, .pier[data-tone='night']) :is(.soft, .aside-note, .gauge ul, .lines dt, .amounts .other) {
     color: var(--fog);
   }
 
@@ -116,10 +116,30 @@
     white-space: nowrap;
   }
 
-  .pier[data-tone='night'] .plate-label,
+  .pier[data-tone='night'] :is(.plate-label, .choice [aria-pressed='true']),
   .frame[data-night] .tab {
     background: var(--fog);
     color: var(--ink);
+  }
+
+  /* The wallet, once it is connected: whose it is and, under that, what it holds. */
+  .purse {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    :is(.purse, .wallet-list button):hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 4px;
+    }
   }
 
   /* == what is said == */
@@ -143,9 +163,19 @@
     margin-top: 20px;
   }
 
-  .verdict:focus,
-  .pier:focus {
+  :is(.verdict, .sum, .confirm, .wallets, .pier):focus {
     outline: none;
+  }
+
+  .sum {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: 58px;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    margin-top: 20px;
+    white-space: nowrap;
   }
 
   .why {
@@ -159,6 +189,13 @@
     width: 100%;
     min-height: 72px;
     font-size: 22px;
+  }
+
+  /* However much the pier has to say, its button stays in sight. */
+  .pier > .go {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
   }
 
   .aside-note {
@@ -264,6 +301,216 @@
     }
   }
 
+  /* == amounts == */
+
+  .amounts {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .amounts button {
+    min-height: 52px;
+    min-width: 48px;
+    padding-inline: 11px;
+  }
+
+  .amounts .other {
+    font: 600 16px/1 var(--text);
+    color: var(--ink-soft);
+  }
+
+  .amounts .own {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 8px;
+    font-weight: 700;
+  }
+
+  .amounts .own .field {
+    width: 78px;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-weight: 700;
+  }
+
+  .lines {
+    display: grid;
+    gap: 3px;
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .lines div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lines dt {
+    color: var(--ink-soft);
+  }
+
+  .lines dd {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  /* == done on the spot == */
+
+  .calm-go {
+    margin-top: 20px;
+  }
+
+  .ride,
+  .confirm {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .confirm p {
+    margin-bottom: 6px;
+  }
+
+  .confirm .slab.pale {
+    --a: var(--fog);
+  }
+
+  /* == wallets == */
+
+  .wallet-list {
+    margin: 20px 0 16px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .wallet-list li {
+    border-top: 2px solid var(--ink);
+  }
+
+  .wallet-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+  }
+
+  .wallet-list b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+  }
+
+  .wallet-list span {
+    margin-left: auto;
+    font-size: 14px;
+  }
+
+  .wallets .refusal {
+    margin-bottom: 14px;
+  }
+
+  .back {
+    min-height: 44px;
+    margin-top: 6px;
+  }
+
+  /* == alarm == */
+
+  /* A piece of night across the page of another ship. */
+  .alarm {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) var(--dock);
+    align-items: center;
+    gap: 0 var(--s3);
+    min-height: 104px;
+    padding-left: var(--gutter);
+    background: var(--night);
+    color: var(--white);
+  }
+
+  .alarm-clock {
+    min-width: 2.1em;
+    font-size: 84px;
+    color: var(--fog);
+  }
+
+  .alarm-words {
+    display: grid;
+    gap: 3px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .alarm-words a {
+    white-space: nowrap;
+    text-decoration: underline;
+  }
+
+  .alarm-exit {
+    align-self: stretch;
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    padding: 8px var(--s3) 12px;
+    background: var(--yours);
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .alarm-exit b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 112%;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .alarm-exit:hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 5px;
+      text-underline-offset: 7px;
+    }
+  }
+
+  .alarm a:focus-visible {
+    outline-color: var(--white);
+  }
+
+  /* It runs to the edge of the window, so its outline stands inside, where ink is seen best. */
+  .alarm .alarm-exit:focus-visible {
+    outline-color: var(--ink);
+    outline-offset: -6px;
+  }
+
+  /* The stripes cut off whatever is drawn past the edge of the panel: this leaves room for the outlines. */
+  .wallets {
+    padding: 0 6px 6px;
+    margin: 0 -6px -6px;
+  }
+
+  /* Both come in by their stripes. */
+  :is(.alarm, .wallets) {
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+    transition: --duty var(--turn) var(--glide);
+  }
+
+  @starting-style {
+    :is(.alarm, .wallets) {
+      --duty: 0;
+    }
+  }
+
   /* == the quieter line under the picture == */
   .sea-notes {
     padding: var(--s3) var(--gutter);
@@ -279,14 +526,25 @@
     .frame {
       display: grid;
       grid-template-columns: minmax(0, 1fr) var(--dock);
+      grid-template-rows: auto auto 1fr;
       align-items: start;
     }
 
+    .alarm {
+      grid-area: 1 / 1 / auto / -1;
+    }
+
+    /* It stands over the picture alone, so the pier and its button stay where they are. */
     .no-paint {
-      grid-column: 1 / -1;
+      grid-area: 2 / 1;
+    }
+
+    .sea {
+      grid-area: 3 / 1;
     }
 
     .pier {
+      grid-area: 2 / 2 / span 2;
       position: sticky;
       top: var(--alarm);
       z-index: 6;
@@ -294,6 +552,11 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: none;
+    }
+
+    /* Nothing shows under the button while the pier is scrolled. */
+    .pier > .go {
+      bottom: calc(-1 * var(--foot));
     }
 
     .pier-top {
@@ -326,13 +589,6 @@
 
     .sea > .header nav a {
       font-stretch: 100%;
-    }
-
-    /* However much the pier has to say, its button stays in sight. */
-    .pier > .go {
-      position: sticky;
-      bottom: 0;
-      z-index: 1;
     }
 
     /* Until the page knows how wide it is, the plate would push the pier out of its place. */
@@ -387,6 +643,10 @@
     .verdict {
       font-size: 32px;
     }
+
+    .sum {
+      font-size: 50px;
+    }
   }
 
   /* A phone on its side: everything on the pier has to be smaller. */
@@ -424,14 +684,52 @@
       font-size: 15px;
     }
 
-    .verdict {
+    .verdict,
+    .sum {
       margin-top: 10px;
+    }
+
+    .verdict {
       font-size: 24px;
+    }
+
+    .sum {
+      font-size: 40px;
     }
 
     .go {
       min-height: 56px;
       font-size: 18px;
+    }
+
+    .amounts button {
+      min-width: 40px;
+      min-height: 44px;
+      padding-inline: 8px;
+      font-size: 15px;
+    }
+
+    .alarm-clock {
+      font-size: 56px;
+    }
+
+    .alarm-words {
+      gap: 1px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .alarm-words .head {
+      font-size: 17px;
+      font-stretch: 100%;
+    }
+
+    .alarm {
+      min-height: 76px;
+    }
+
+    .alarm-exit b {
+      font-size: 30px;
     }
   }
 
@@ -459,6 +757,10 @@
     .go {
       min-height: 60px;
     }
+
+    .lines {
+      margin-top: 10px;
+    }
   }
 
   /* A short phone on its side: the first page is the way home, so the menu takes the whole line. */
@@ -467,7 +769,8 @@
       grid-template-columns: 1fr;
     }
 
-    .sea > .header .brand {
+    .sea > .header .brand,
+    .alarm-why {
       display: none;
     }
 
@@ -483,6 +786,94 @@
     .page-title {
       padding-top: 12px;
       font-size: 9.9cqw;
+    }
+
+    .frame {
+      --dock: 100%;
+      --edge: var(--gutter);
+      --foot: max(14px, env(safe-area-inset-bottom));
+      padding-bottom: var(--pier, 220px);
+    }
+
+    .pier {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 12;
+      max-height: calc(86svh - var(--alarm));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    /* The plate is a tab on the edge of the sheet. */
+    .tab {
+      position: fixed;
+      right: 0;
+      bottom: var(--pier, 220px);
+      z-index: 12;
+    }
+
+    .plate-label,
+    .corner {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .corner {
+      right: auto;
+      left: 0;
+      background: var(--white);
+    }
+
+    .corner button {
+      display: block;
+      min-height: 44px;
+      padding: 5px 14px 6px var(--gutter);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    /* Away from the picture the pier is one line: whose it is, and the button. */
+    .pier[data-low] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 12px;
+      padding-top: 10px;
+    }
+
+    .pier[data-low] > :not(.pier-ship, .go, .ride, .confirm, .exit) {
+      display: none;
+    }
+
+    .pier[data-low] .pier-ship {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .pier[data-low] .go {
+      width: auto;
+      min-height: 56px;
+      margin: 0;
+      padding-inline: 18px;
+      font-size: 17px;
+    }
+
+    .pier[data-low] .ride {
+      margin: 0;
+    }
+
+    .pier[data-low] :is(.confirm, .exit) {
+      grid-column: 1 / -1;
+    }
+
+    .pier[data-low]:has(.exit) .pier-ship {
+      display: none;
     }
 
     .sea > .header {
@@ -510,6 +901,101 @@
       margin-right: calc(-1 * var(--gutter));
       padding-inline: 18px;
       font-size: 16px;
+    }
+
+    .verdict {
+      margin-top: 18px;
+      font-size: clamp(21px, 6.4vw, 34px);
+      line-height: 1;
+      font-stretch: 100%;
+    }
+
+    .sum {
+      margin-top: 16px;
+      font-size: 44px;
+    }
+
+    .why {
+      margin-top: 9px;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .amounts {
+      margin-top: 9px;
+    }
+
+    .amounts button {
+      flex: 1;
+      padding-inline: 6px;
+    }
+
+    .go {
+      min-height: 64px;
+      font-size: 20px;
+    }
+
+    .gauges {
+      margin: 14px 0 10px;
+    }
+
+    .calm-go,
+    .ride {
+      margin-top: 14px;
+    }
+
+    /* The clock, whose horn it is, and the way out. Why is said on the ship itself. */
+    .alarm {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 var(--s2);
+      min-height: 0;
+      padding-top: 10px;
+    }
+
+    .alarm-clock {
+      min-width: 2.2em;
+      font-size: 52px;
+    }
+
+    .alarm-words {
+      font-size: 14px;
+      padding-right: var(--s2);
+    }
+
+    .alarm-words .head {
+      font-size: 17px;
+      font-stretch: 100%;
+      line-height: 1.1;
+    }
+
+    .alarm-why {
+      display: none;
+    }
+
+    .alarm-exit {
+      grid-column: 1 / -1;
+      margin: 10px 0 0 calc(-1 * var(--gutter));
+      padding: 9px var(--gutter) 11px;
+      font-size: 14px;
+    }
+
+    .alarm-exit b {
+      font-size: 32px;
+    }
+  }
+
+  @media (max-width: 379px) {
+    .sea > .header .brand svg {
+      height: 14px;
+    }
+
+    .header .purse-button {
+      padding-inline: 14px;
+      font-stretch: 88%;
+    }
+
+    .alarm-clock {
+      font-size: 44px;
     }
   }
 }
