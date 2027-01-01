@@ -30,6 +30,17 @@ export function follow(act: Act, show: (next: Act) => void): () => void {
 export const actFor = (result: Betrayal | null, calm: boolean): Act => (result?.code === 'PassengersAboard' && !calm ? 'pulling' : 'told');
 
 /**
+ * The horn and the dawn clear the page of a demonstration. In the render and not in an effect: the plate moves to another
+ * place at night, and a new one would take the focus and scroll the clock away before an effect could close it.
+ */
+export function useCleared(calm: boolean, clear: () => void) {
+  const [was, setWas] = useState(calm);
+  if (was === calm) return;
+  setWas(calm);
+  clear();
+}
+
+/**
  * Asks the network and plays its answer. `calm`: the night is here or on its way, and nothing may cover the page then.
  * `refuse` moves the ship and calls back once the hull has shut.
  */
@@ -38,20 +49,20 @@ export function useBetrayal(calm: boolean, refuse: (slam: () => void) => void) {
   /** Null when there is no voyage to try it on and no earlier run. */
   const [result, setResult] = useState<Betrayal | null>(null);
   const [error, setError] = useState('');
-  // The answer comes later than the press, and by then it may be night.
+  // The answer comes later than the press, and by then the horn may have cleared the page.
   const [answer, setAnswer] = useState<{ result: Betrayal | null; error: string }>();
   useEffect(() => follow(act, setAct), [act]);
-  // The horn clears the page of a demonstration.
-  useEffect(() => setAct((now) => (now === 'asking' ? now : 'none')), [calm]);
+  useCleared(calm, () => setAct('none'));
   useEffect(() => {
     if (!answer) return;
     setAnswer(undefined);
+    if (act !== 'asking') return;
     setResult(answer.result);
     setError(answer.error);
     const next = actFor(answer.result, calm);
     setAct(next);
     if (next === 'pulling') refuse(() => setAct((now) => (now === 'pulling' ? 'shut' : now)));
-  }, [answer, calm, refuse]);
+  }, [answer, act, calm, refuse]);
   const busy = act !== 'none' && act !== 'told';
   const run = (voyage: VoyageView, now: number) => {
     if (busy) return;

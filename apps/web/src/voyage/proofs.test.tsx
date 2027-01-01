@@ -1,9 +1,16 @@
+import type { VoyageView } from '@lastout/core';
+import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Wall } from '../shared/dazzle/ui/Wall';
-import type { Betrayal } from './betrayal';
-import { actFor, BetrayalReceipt, BetrayalWord, follow, type Act } from './betrayal-panel';
-import { REPLAY_NOTE, ReplayLog } from './replay-panel';
+import { betray, type Betrayal } from './betrayal';
+import { actFor, BetrayalReceipt, BetrayalWord, follow, useBetrayal, type Act } from './betrayal-panel';
+import { loadReplay } from './replay';
+import { REPLAY_NOTE, ReplayLog, useReplay } from './replay-panel';
+
+// Only what is read from the network. Each test says when it arrives.
+vi.mock('./betrayal', async (real) => ({ ...await real<object>(), betray: vi.fn() }));
+vi.mock('./replay', async (real) => ({ ...await real<object>(), loadReplay: vi.fn() }));
 
 const refused: Betrayal = {
   program: 'Program', voyage: 'Voyage', code: 'PassengersAboard', logs: ['Program log: refused'], at: '2027-01-02T12:00:00.000Z', recorded: false,
@@ -108,5 +115,56 @@ describe('the replay', () => {
   it('says when no voyage has finished or the reading failed', () => {
     expect(log({ steps: null })).toContain('No voyage of our team has finished yet.');
     expect(log({ error: 'No connection.' })).toContain('⚠ No connection.');
+  });
+});
+
+describe('the horn while a proof is open', () => {
+  const steps = [{ at: '2027-01-02T10:00:00.000Z', phase: null, text: 'The captain bought' }];
+  const voyage = {} as VoyageView;
+  /** Answers when it is told to, without waiting for a promise: a render on the server waits for none. */
+  const reading = () => {
+    let give: (what: unknown) => void = () => {};
+    return { then: (ok: typeof give) => { give = ok; }, give: (what: unknown) => give(what) };
+  };
+
+  /** Plays the moments one after another, each in its own pass of the render, and returns what is on the page at the end. */
+  function page(moments: ('press' | 'answer' | 'horn')[], answer = () => {}) {
+    function Page() {
+      const [at, setAt] = useState(0);
+      const [calm, setCalm] = useState(false);
+      const replay = useReplay(calm);
+      const betrayal = useBetrayal(calm, () => {});
+      const moment = moments[at];
+      if (moment) {
+        setAt(at + 1);
+        if (moment === 'press') { replay.run(voyage); betrayal.run(voyage, 0); }
+        if (moment === 'answer') answer();
+        if (moment === 'horn') setCalm(true);
+      }
+      return <><ReplayLog {...replay} {...press} /><BetrayalReceipt {...betrayal} {...press} screen="Voyage" /></>;
+    }
+    return renderToStaticMarkup(<Page />);
+  }
+
+  const replayed = (moments: Parameters<typeof page>[0]) => {
+    const read = reading();
+    vi.mocked(loadReplay).mockReturnValue(read as never);
+    vi.mocked(betray).mockReturnValue(reading() as never);
+    return page(moments, () => read.give(steps));
+  };
+
+  it('closes the replay and the question to the network', () => {
+    expect(replayed(['press'])).toContain('Loading…');
+    expect(replayed(['press'])).toContain('Simulating…');
+    expect(replayed(['press', 'answer'])).toContain('Recorded');
+    expect(replayed(['press', 'answer', 'horn'])).toBe('');
+  });
+
+  it('does not open a replay that was still being read', () => {
+    expect(replayed(['press', 'horn', 'answer'])).toBe('');
+  });
+
+  it('lets a replay be opened at night', () => {
+    expect(replayed(['horn', 'press', 'answer'])).toContain('Recorded');
   });
 });

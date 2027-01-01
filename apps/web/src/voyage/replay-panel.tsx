@@ -2,7 +2,7 @@
 
 import type { VoyageView } from '@lastout/core';
 import { useEffect, useRef, useState } from 'react';
-import { Receipt } from './betrayal-panel';
+import { Receipt, useCleared } from './betrayal-panel';
 import { loadReplay, playReplay, type Step } from './replay';
 import { PHASE_LABEL } from './view';
 
@@ -16,24 +16,22 @@ interface Recording {
 export const REPLAY_NOTE = 'A finished voyage of our own team, played again from what the chain recorded.';
 const NOTHING: Recording = { busy: false, error: '' };
 
-export function useReplay() {
-  const [state, setState] = useState(NOTHING);
+/** `calm`: as for the betrayal, the night is here or on its way. */
+export function useReplay(calm: boolean) {
+  const [state, setState] = useState<Recording & { asked?: object }>(NOTHING);
   const [shown, setShown] = useState(0);
-  // Closed while it was being read: what comes then is not wanted any more.
-  const turn = useRef(0);
   const { steps, busy } = state;
+  const close = () => setState(NOTHING);
+  useCleared(calm, close);
   useEffect(() => (steps ? playReplay(steps.length, setShown) : undefined), [steps]);
   const run = (voyage: VoyageView) => {
     if (busy) return;
-    const mine = ++turn.current;
-    const end = (part: Partial<Recording>) => mine === turn.current && setState({ ...NOTHING, ...part });
+    const mine = {};
+    // Closed while it was being read: what comes then is not wanted any more.
+    const end = (part: Partial<Recording>) => setState((now) => (now.asked === mine ? { ...NOTHING, ...part } : now));
     setShown(0);
-    setState({ busy: true, error: '' });
+    setState({ busy: true, error: '', asked: mine });
     loadReplay(voyage).then((read) => end({ steps: read }), (e: Error) => end({ error: e.message }));
-  };
-  const close = () => {
-    turn.current++;
-    setState(NOTHING);
   };
   return { ...state, shown, run, close };
 }

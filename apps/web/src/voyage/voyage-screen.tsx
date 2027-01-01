@@ -153,8 +153,9 @@ export function VoyageScreen({ pda }: { pda: string }) {
   useTabClock(name, left);
 
   // Two proofs that the rule holds. One is open at a time.
-  const betrayal = useBetrayal(night || picture.turning, picture.refuse);
-  const replay = useReplay();
+  const calm = night || picture.turning;
+  const betrayal = useBetrayal(calm, picture.refuse);
+  const replay = useReplay(calm);
   const busy = betrayal.busy || replay.busy;
   const tryBetrayal = () => {
     if (busy) return;

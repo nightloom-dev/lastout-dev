@@ -44,4 +44,5 @@ first, and only the answer `PassengersAboard` moves the ship and puts the word o
 program said. Any other answer or a failure goes straight to the receipt. At night the word is not shown, because it would cover
 the clock, and the proofs are blocks below the picture.
 
-**Horn Replay.** The recorded steps of a finished voyage of our team, one after another, always labelled `Recorded`.
+**Horn Replay.** The recorded steps of a finished voyage of our team, one after another, always labelled `Recorded`. The horn closes
+it, like the betrayal, so that nothing takes the focus or the clock away from whoever has to leave.
