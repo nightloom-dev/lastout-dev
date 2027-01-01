@@ -10,11 +10,10 @@ import { Headline } from '../shared/dazzle/ui/Headline';
 import { useStill } from '../shared/dazzle/ui/hooks';
 import { OpenSeaStrip, ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { Lines } from '../shared/dazzle/ui/Pier';
-import { usd } from '../shared/dazzle/words';
 import { linksFor } from '../shared/site-header';
 import { useLoad, type Load } from '../shared/use-load';
 import { account } from './betrayal-panel';
-import { FULL } from './how/story';
+import { dollars, FULL } from './how/story';
 import { Tale } from './how/Tale';
 import { useStory } from './how/use-story';
 import './how.css';
@@ -34,7 +33,6 @@ const LINKS = linksFor('/how');
 
 const programId = process.env.NEXT_PUBLIC_PROGRAM_ID;
 const share = (part: number) => `${(part * 100).toFixed(1)}%`;
-const dollars = (micro: bigint) => usd(Number(micro) / 1e6);
 
 export const TERMS: [string, string][] = [
   ['A captain locks', `${dollars(STAKE.min)} to ${dollars(STAKE.max)}`],
