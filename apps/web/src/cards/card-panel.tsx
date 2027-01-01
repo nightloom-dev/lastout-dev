@@ -70,7 +70,7 @@ export function CardMore({ card, held }: Props) {
         </div>
       )}
       <div className="vc-history">
-        <h3 className="label">History</h3>
+        <h2 className="label">History</h2>
         {held.history.length ? (
           <ul>
             {held.history.map((t) => (
