@@ -1,23 +1,12 @@
 import { STAKE } from '@lastout/core';
 import { Keypair } from '@solana/web3.js';
-import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BARE } from '../shared/dazzle/stage/pace';
 import { LaunchScreen } from './launch-screen';
+import { react, shownBy } from './press.fixture';
 import { paintFor, slipOf } from './slipway';
 
-/** The page is called as a function here, so its state lives in these slots: there is no DOM to press buttons in. */
-const react = vi.hoisted(() => ({ slots: [] as unknown[], next: 0 }));
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useEffect: () => {},
-  useCallback: (run: unknown) => run,
-  useState: (first: unknown) => {
-    const i = react.next++;
-    if (!(i in react.slots)) react.slots[i] = first;
-    return [react.slots[i], (value: unknown) => { react.slots[i] = value; }];
-  },
-}));
+vi.mock('react', async (original) => (await import('./press.fixture')).inSlots(await original()));
 const pushed = vi.hoisted(() => [] as string[]);
 vi.mock('next/navigation', () => ({ usePathname: () => '/launch', useRouter: () => ({ push: (to: string) => pushed.push(to) }) }));
 vi.mock('../shared/dazzle/ui/hooks', async (original) => ({
@@ -44,20 +33,9 @@ vi.mock('./slipway', async (original) => ({
   },
 }));
 
-interface Props { children?: ReactNode | ((data: object[]) => ReactNode); pier?: ReactNode; value?: string; inputMode?: string; disabled?: boolean; onClick?: () => void; onChange?: (e: object) => void }
+interface Props { children?: unknown; inputMode?: string; disabled?: boolean; onClick?: () => void; onChange?: (e: object) => void }
 
-/** Everything the page shows now, outermost first. */
-function shown(): Props[] {
-  react.next = 0;
-  const walk = (node: unknown): Props[] => {
-    if (Array.isArray(node)) return node.flatMap(walk);
-    if (typeof node === 'function') return walk(node([TOKEN]));
-    if (!node || typeof node !== 'object') return [];
-    const { props } = node as ReactElement<Props>;
-    return [props, ...walk(props.pier), ...walk(props.children)];
-  };
-  return walk(LaunchScreen({ mint: TOKEN.mint }));
-}
+const shown = () => shownBy<Props>(() => LaunchScreen({ mint: TOKEN.mint }), [TOKEN]);
 const button = () => shown().find((p) => p.children === 'Launch' && p.onClick)!;
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 

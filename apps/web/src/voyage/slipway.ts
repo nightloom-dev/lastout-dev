@@ -8,7 +8,7 @@ import { useFonts, useStill } from '../shared/dazzle/ui/hooks';
 import { float, pointing } from './picture';
 
 /** How long the stripes take to stand and the paint to reach the bow, ms. */
-export const LAUNCH_MS = 1700;
+const LAUNCH_MS = 1700;
 /** The sun of the style sheet in ship units: its radius, and how far behind the camera's middle it stands. */
 const SUN = { radius: 158, behind: 189 };
 
