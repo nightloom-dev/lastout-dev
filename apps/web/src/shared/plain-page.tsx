@@ -4,8 +4,27 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SiteHeader } from './site-header';
 
-/** First parts of the addresses whose screens stand in the Dazzle frame. The frame brings its own header, wallet and `<main>`. */
-const FRAMED: readonly string[] = ['how', 'v', 'captains', 'c'];
+/**
+ * First parts of the addresses whose screens stand in the Dazzle frame. The frame brings its own header, wallet and `<main>`.
+ * Each goes under the line of its own screen, so that branches moving different screens do not meet.
+ */
+const FRAMED: readonly string[] = [
+  // /
+  // /landing
+  // /ships
+  // /how
+  'how',
+  // /launch
+  // /v
+  'v',
+  // /cards
+  // /captains
+  'captains',
+  // /c
+  'c',
+  // /me
+  // /scan
+];
 
 export const isFramed = (path: string, framed = FRAMED) => framed.includes(path.split('/')[1] ?? '');
 
