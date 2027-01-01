@@ -167,16 +167,10 @@ export class Stage extends Hull {
     }
     const take = ++this.take
     const { tween, v } = this
+    const clock = { run: (turns: number) => (this.speed = turns), wait: (ms: number) => this.wait(ms), stale: () => take !== this.take }
     this.entering = false
     tween.set({ free: 0, phase: 0, sweep: PAINTED, shove: 0, heave: 0, shift: 0 })
-    await playRefusal({
-      tween,
-      v,
-      run: (turns) => (this.speed = turns),
-      wait: (ms) => this.wait(ms),
-      stale: () => take !== this.take,
-      slammed: () => this.on.slam(),
-    })
+    await playRefusal({ tween, v, ...clock, slammed: () => this.on.slam() })
   }
 
   /** The horn. Night runs out of the funnel in rings until they meet. */

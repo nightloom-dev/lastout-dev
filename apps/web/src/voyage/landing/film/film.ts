@@ -268,14 +268,8 @@ export class Film {
     this.settle()
     const take = this.take
     const { tween, v } = this
-    await playRefusal({
-      tween,
-      v,
-      run: (turns) => (this.speed = turns),
-      wait: (ms) => this.wait(ms),
-      stale: () => take !== this.take,
-      slammed: () => this.on.slam(),
-    })
+    const clock = { run: (turns: number) => (this.speed = turns), wait: (ms: number) => this.wait(ms), stale: () => take !== this.take }
+    await playRefusal({ tween, v, ...clock, slammed: () => this.on.slam() })
   }
 
   /** Who gets out first: everywhere else it is the captain. */
