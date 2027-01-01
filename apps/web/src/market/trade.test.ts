@@ -221,6 +221,18 @@ describeDb('/api/trade', () => {
     expect(upstream).toHaveBeenCalledTimes(1);
   });
 
+  test('refuses a passenger purchase when the exit of the ship cannot be sold at once', async () => {
+    await loaded();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    market('50000000', false);
+    const answered = upstream.getMockImplementation()!;
+    upstream.mockImplementation(async (url, init) => String(url).includes('jup.ag')
+      ? Response.json({ errorCode: 'NO_ROUTES_FOUND' }, { status: 400 })
+      : answered(url, init));
+    expect(await outcome(await buy(passenger, '10000000'))).toEqual([409, 'BOARDING_CLOSED']);
+    expect(await db.select().from(tradeIntents)).toEqual([]);
+  });
+
   test('does not measure a purchase of the captain', async () => {
     await loaded();
     market('50000000');

@@ -31,6 +31,8 @@ const PHASE_NAME: Record<VoyagePhase, [mark: string, word: string]> = {
 
 export function capacityText(impactBps: number | null): string {
   if (impactBps === null) return 'Not measured yet';
+  // 100% is not a measured fall: it is reported when the market has no buyers for the whole volume.
+  if (impactBps >= 10_000) return '✕ Full: the market would not take the whole crew selling at once right now';
   const level = impactBps > MAX_IMPACT_BPS ? '✕ Full' : impactBps > WARN_IMPACT_BPS ? '▲ Tight' : '✓ Room';
   return `${level}: if the whole crew sold at once, the price would move by ${(impactBps / 100).toFixed(2)}%`;
 }
