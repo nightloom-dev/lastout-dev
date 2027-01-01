@@ -27,6 +27,8 @@ function market(lost: Record<string, number>) {
 }
 
 const jupiter = vi.fn<typeof fetch>();
+/** Real time for a pass that should not have started to reach the database and the price source. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
 
 beforeEach(() => {
   // The database driver keeps its real timers.
@@ -82,9 +84,11 @@ describeDb('capacity', () => {
     expect(await notified()).toEqual(['ship']);
 
     lost.ship = 501;
-    await vi.advanceTimersByTimeAsync(29_999);
+    // Waiting above has moved the fake clock a little, so the check stays clear of the boundary.
+    await vi.advanceTimersByTimeAsync(28_000);
+    await settle();
     expect(quote).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(2_000);
     await vi.waitFor(async () => expect(await state('ship')).toEqual({ impactBps: 501, boardingOpen: false }));
     expect(await notified()).toEqual(['ship']);
 
@@ -159,6 +163,7 @@ describeDb('capacity', () => {
     const stop = start({ db, terminal });
     await vi.waitFor(() => expect(held).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(90_000);
+    await settle();
     expect(quote).toHaveBeenCalledTimes(1);
 
     let stopped = false;
