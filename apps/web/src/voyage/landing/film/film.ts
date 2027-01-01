@@ -7,6 +7,7 @@
  */
 import { patternFrom } from '../../../shared/dazzle/engine/pattern'
 import { CARD_PLAN } from '../../../shared/dazzle/engine/still'
+import { breath, ease, Pace, Waits } from '../../../shared/dazzle/stage/clock'
 import { BARE, BLAST, BREAK, glideTo, PAINTED, PULL, RUN, slamTo, STOP } from '../../../shared/dazzle/stage/pace'
 import { easeIn, easeInOut, easeOut, easeOutHard, linear, punch, slam, Tweener } from '../../../shared/dazzle/stage/tween'
 import { Crew, type CrewState } from './crew'
@@ -101,7 +102,7 @@ export class Film {
   private dawning = false
   private speed = 0
   private take = 0
-  private waits: { at: number; go: () => void }[] = []
+  private waits = new Waits()
 
   private raf = 0
   private last = 0
@@ -118,8 +119,7 @@ export class Film {
   private eager = 0
   private wantsMore = false
 
-  private pace = 16
-  private quality = 1
+  private pace = new Pace()
   private quiet = 0
   private drawn = ''
   private told: { order: number; card: number | null; dark: string; left: number; says: number; act: Act | null } = {
@@ -172,7 +172,7 @@ export class Film {
       const gap = now - this.last
       this.last = now
       if (!this.paused) {
-        this.keepPace(gap)
+        if (this.renderer) this.pace.keep(gap)
         this.update(Math.min(0.25, gap / 1000))
       }
       if (!this.blind) this.draw()
@@ -217,7 +217,7 @@ export class Film {
 
   private wait(ms: number): Promise<void> {
     if (this.still) return Promise.resolve()
-    return new Promise((go) => this.waits.push({ at: this.time * 1000 + ms, go }))
+    return this.waits.until(this.time * 1000 + ms)
   }
 
   /** Letter the bow again, once the web font is there. */
@@ -300,23 +300,10 @@ export class Film {
 
   // -------------------------------------------------------------------- frame
 
-  /** A slow machine gets fewer pixels, not fewer frames. */
-  private keepPace(gap: number) {
-    if (gap > 1000 || !this.renderer) return
-    this.pace += (Math.min(gap, 120) - this.pace) * 0.06
-    if (this.pace < 27 || this.quality < 0.5) return
-    this.quality *= 0.75
-    this.pace = 16
-  }
-
   private update(dt: number) {
     this.time += dt
     const ms = this.time * 1000
-    if (this.waits.length) {
-      const due = this.waits.filter((w) => w.at <= ms)
-      this.waits = this.waits.filter((w) => w.at > ms)
-      for (const w of due) w.go()
-    }
+    this.waits.run(ms)
     this.tween.tick(ms)
     this.v.phase += this.speed * dt
 
@@ -333,10 +320,7 @@ export class Film {
     const busy = playing || this.tween.busy || this.speed > 0 || this.scroll !== before || (this.pointer && this.time - this.pointer.at < 1.5)
     this.quiet = busy ? 0 : this.quiet + 1
 
-    const pull = 1 - Math.exp(-dt * 3.2)
-    const [px, py] = this.hand(plan)
-    this.lean[0] += (px - this.lean[0]) * pull
-    this.lean[1] += (py - this.lean[1]) * pull
+    ease(this.lean, this.hand(plan), dt)
     this.eager += ((this.wantsMore ? 1 : 0) - this.eager) * (1 - Math.exp(-dt * 5))
     this.tell(plan, y)
   }
@@ -344,7 +328,7 @@ export class Film {
   /** Where the eye leans, -1 to 1 both ways. With nobody at the mouse it breathes. */
   private hand({ width, height }: Plan): [number, number] {
     if (this.still) return [0, 0]
-    if (!this.pointer) return [0.5 * Math.sin(this.time * 0.31), 0.3 * Math.sin(this.time * 0.23 + 1)]
+    if (!this.pointer) return breath(this.time)
     return [(this.pointer.x / width) * 2 - 1, (this.pointer.y / height) * 2 - 1]
   }
 
@@ -474,7 +458,7 @@ export class Film {
     if (this.quiet > 40 && (this.still || this.quiet % 2)) return
     const { width, height: H } = plan
     const y = window.scrollY
-    const dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.6e6 / (width * H))) * this.quality)
+    const dpr = this.pace.dprFor(width, H)
     const shot: Shot = {
       width,
       height: H,

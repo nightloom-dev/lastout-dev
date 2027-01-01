@@ -11,6 +11,7 @@ import { patternFrom, pennant } from '../engine/pattern'
 import type { Vec3 } from '../engine/solid'
 import { FilmRenderer, type Livery, type Shot } from '../engine/solid-renderer'
 import { Aboard } from './aboard'
+import { breath, ease, Pace, Waits } from './clock'
 import { PAINTED } from './pace'
 import { Tweener } from './tween'
 
@@ -47,11 +48,10 @@ export abstract class Hull {
   protected take = 0
   protected time = 0
   protected quiet = 0
-  private waits: { at: number; go: () => void }[] = []
+  private readonly waits = new Waits()
   private raf = 0
   private last = 0
-  private pace = 16
-  private quality = 1
+  private readonly pace = new Pace()
   private pointer: { x: number; y: number; at: number } | null = null
   private lean: [number, number] = [0, 0]
   private seen = true
@@ -102,7 +102,7 @@ export abstract class Hull {
       const gap = now - this.last
       this.last = now
       if (this.paused) return
-      this.keepPace(gap)
+      if (this.renderer) this.pace.keep(gap)
       this.step(Math.min(0.25, gap / 1000))
     }
     this.raf = requestAnimationFrame(frame)
@@ -111,18 +111,11 @@ export abstract class Hull {
   private step(dt: number) {
     this.time += dt
     const ms = this.time * 1000
-    if (this.waits.length) {
-      const due = this.waits.filter((w) => w.at <= ms)
-      this.waits = this.waits.filter((w) => w.at > ms)
-      for (const w of due) w.go()
-    }
+    this.waits.run(ms)
     const busy = this.tween.busy || this.speed > 0 || this.aboard.busy || (this.pointer && this.time - this.pointer.at < 1.5)
     this.tween.tick(ms)
     this.v.phase += this.speed * dt
-    const pull = 1 - Math.exp(-dt * 3.2)
-    const [px, py] = this.hand()
-    this.lean[0] += (px - this.lean[0]) * pull
-    this.lean[1] += (py - this.lean[1]) * pull
+    ease(this.lean, this.hand(), dt)
     const changed = this.update(dt)
     this.quiet = busy || changed ? 0 : this.quiet + 1
     if (this.blind || !this.seen) return
@@ -163,7 +156,7 @@ export abstract class Hull {
 
   protected wait(ms: number): Promise<void> {
     if (!this.moves) return Promise.resolve()
-    return new Promise((go) => this.waits.push({ at: this.time * 1000 + ms, go }))
+    return this.waits.until(this.time * 1000 + ms)
   }
 
   /** Another address is another ship: its paint, its name on the bow, its people. */
@@ -175,23 +168,10 @@ export abstract class Hull {
     this.letter()
   }
 
-  /** A slow machine gets fewer pixels, not fewer frames. */
-  private keepPace(gap: number) {
-    if (gap > 1000 || !this.renderer) return
-    this.pace += (Math.min(gap, 120) - this.pace) * 0.06
-    if (this.pace < 27 || this.quality < 0.5) return
-    this.quality *= 0.75
-    this.pace = 16
-  }
-
-  protected dprFor(width: number, height: number): number {
-    return Math.max(0.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.6e6 / Math.max(1, width * height))) * this.quality)
-  }
-
   /** Where the eye leans, -1 to 1 both ways. With nobody at the mouse it breathes. */
   private hand(): [number, number] {
     if (this.still) return [0, 0]
-    if (!this.pointer) return [0.5 * Math.sin(this.time * 0.31), 0.3 * Math.sin(this.time * 0.23 + 1)]
+    if (!this.pointer) return breath(this.time)
     return [Math.min(1, Math.max(-1, this.pointer.x)), Math.min(1, Math.max(-1, this.pointer.y))]
   }
 
@@ -213,7 +193,7 @@ export abstract class Hull {
     return {
       width,
       height,
-      dpr: this.dprFor(width, height),
+      dpr: this.pace.dprFor(width, height),
       time: this.still ? 0 : this.time,
       lift: this.still ? 0 : Math.sin(this.time * 0.9) * 1.1 + v.heave,
       free: v.free,
