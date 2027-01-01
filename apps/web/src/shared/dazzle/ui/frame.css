@@ -1,0 +1,1172 @@
+/*
+ * The frame of every page: the picture on the left, the pier on the right. The
+ * pier is 384px on a desk, narrower on a phone that lies on its side, and the
+ * bottom sheet on a phone that stands. ui/hooks.ts asks the same question.
+ * It sits in the layer of the other shared classes, under the utilities of Tailwind.
+ */
+
+@layer components {
+  .frame {
+    --dock: 384px;
+    /* For the moment in which a headline still waits for its font. */
+    overflow-x: clip;
+    --alarm: 0px;
+    /* How far the words on the pier stand from its sides and from its foot. Whatever runs to the edge takes this back. */
+    --edge: var(--s3);
+    --foot: var(--s2);
+    position: relative;
+    min-height: 100svh;
+  }
+
+  /* The menu turns white at night, so the page under it is dark even where the picture can't be drawn. */
+  .frame[data-night] {
+    background: var(--night);
+  }
+
+  .frame[data-night] .sea {
+    color: var(--white);
+  }
+
+  /* For whoever goes by keys: the way past the picture and everything below it. */
+  .skip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    translate: 0 -120%;
+  }
+
+  .skip:focus-visible {
+    translate: none;
+    outline-color: var(--yours);
+    outline-offset: -6px;
+  }
+
+  .sea {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* What gets the focus is never left under the band or under the sheet. */
+  .sea :is(a, button, input, [tabindex]) {
+    scroll-margin: calc(var(--alarm) + 16px) 0 calc(var(--pier, 0px) + 16px);
+  }
+
+  /* However small the name is drawn, it is as easy to hit. */
+  .sea > .header .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 0;
+  }
+
+  .pier {
+    background: var(--white);
+    padding: 0 var(--edge) var(--foot);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* A low window scrolls the pier. Nothing on it is squeezed. */
+  :where(.pier) > * {
+    flex-shrink: 0;
+  }
+
+  .pier[data-tone='night'] {
+    background: var(--glass);
+    color: var(--white);
+  }
+
+  .pier[data-tone='yours'] {
+    background: var(--yours);
+  }
+
+  /* On the dark page and on the dark pier ink would be a hole. */
+  .frame[data-night] .sea .slab:not(.yours, .danger),
+  .pier[data-tone='night'] .slab:not(.yours, .danger) {
+    --a: var(--fog);
+    --b: var(--white);
+    --on: var(--ink);
+  }
+
+  :is(.frame[data-night] .sea, .pier[data-tone='night']) :is(.soft, .aside-note, .gauge ul, .lines dt, .amounts .other) {
+    color: var(--fog);
+  }
+
+  .frame[data-night] .sea :focus-visible,
+  .pier[data-tone='night'] :focus-visible {
+    outline-color: var(--white);
+  }
+
+  .pier-top {
+    display: flex;
+    align-items: center;
+    /* The wallet keeps its corner when there is no plate. */
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  /* What kind of data this is. Never in the way. */
+  .plate-label {
+    margin-right: auto;
+    padding: 1px 8px 3px;
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pier[data-tone='night'] :is(.plate-label, .choice [aria-pressed='true']),
+  .frame[data-night] .tab {
+    background: var(--fog);
+    color: var(--ink);
+  }
+
+  /* The wallet, once it is connected: whose it is and, under that, what it holds. */
+  .purse {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    :is(.purse, .wallet-list button):hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 4px;
+    }
+  }
+
+  /* == what is said == */
+
+  /* The name of a page that is a list. Its container is as wide as the picture side. */
+  .page-title {
+    padding: 102px var(--gutter) 0;
+    margin-left: -3px;
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: clamp(38px, 8.7cqw, 150px);
+    line-height: 0.84;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .verdict {
+    font-size: 36px;
+    line-height: 0.95;
+    margin-top: 20px;
+  }
+
+  :is(.verdict, .sum, .confirm, .adding, .wallets, .pier):focus {
+    outline: none;
+  }
+
+  .sum {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: 58px;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    margin-top: 20px;
+    white-space: nowrap;
+  }
+
+  .why {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  .go {
+    width: 100%;
+    min-height: 72px;
+    font-size: 22px;
+  }
+
+  /* However much the pier has to say, its button stays in sight. */
+  .pier > .go {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  .go-more {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .aside-note {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+
+  /* == dials == */
+
+  .gauges {
+    display: grid;
+    gap: 16px;
+    margin: 20px 0 16px;
+  }
+
+  .gauge p {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .gauge p b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .track {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    margin: 9px 0 7px;
+  }
+
+  .track i {
+    height: 14px;
+    background:
+      linear-gradient(currentcolor, currentcolor) 0 0 / calc(var(--k) * 100%) 100% no-repeat,
+      repeating-linear-gradient(118deg, currentcolor 0 2px, transparent 2px 8px);
+  }
+
+  .track em {
+    position: absolute;
+    top: -5px;
+    width: 16px;
+    height: 24px;
+    background: var(--white);
+    box-shadow: inset 0 0 0 4px var(--ink);
+  }
+
+  .gauge ul {
+    display: flex;
+    gap: 3px;
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--ink-soft);
+  }
+
+  .gauge li[data-here] {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  /* Which ship this is about, for when its picture is out of sight. */
+  .pier-ship {
+    display: none;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-top: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid currentcolor;
+  }
+
+  .pier[data-low] .pier-ship {
+    display: flex;
+  }
+
+  .pier-ship b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--broad);
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .pier-ship span {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  @media (hover: hover) {
+    .pier-ship:hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 4px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  /* == amounts == */
+
+  .amounts {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .amounts button {
+    min-height: 52px;
+    min-width: 48px;
+    padding-inline: 11px;
+  }
+
+  .amounts .other {
+    font: 600 16px/1 var(--text);
+    color: var(--ink-soft);
+  }
+
+  .amounts .own {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 8px;
+    font-weight: 700;
+  }
+
+  .amounts .own .field {
+    width: 78px;
+    min-height: 44px;
+    padding-inline: 6px;
+    font-weight: 700;
+  }
+
+  .lines {
+    display: grid;
+    gap: 3px;
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .lines div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lines dt {
+    color: var(--ink-soft);
+  }
+
+  .lines dd {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  /* == done on the spot == */
+
+  .calm-go {
+    margin-top: 20px;
+  }
+
+  .ride,
+  .confirm {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  /* The padding leaves room for the outlines, which the stripes would cut off. */
+  /* The one column is as wide as the pier, however long the row of amounts would like to be. */
+  .adding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px;
+    margin: 4px -6px -6px;
+  }
+
+  .adding .link {
+    justify-self: start;
+    min-height: 44px;
+  }
+
+  /* Four amounts and a fifth place share even the narrowest pier. */
+  .adding .amounts button {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 3px;
+  }
+
+  .adding .amounts .own {
+    padding-left: 2px;
+  }
+
+  .adding .amounts .own .field {
+    width: 60px;
+    padding-inline: 4px;
+  }
+
+  .adding .amounts:has(.own) button {
+    padding-inline: 1px;
+    font-size: 15px;
+  }
+
+  .confirm p {
+    margin-bottom: 6px;
+  }
+
+  :is(.confirm, .go-more) .slab.pale {
+    --a: var(--fog);
+  }
+
+  /* == notes == */
+
+  /* Both grounds are fixed, so the words keep their own colour at night. */
+  .landed-note {
+    margin: 0 calc(-1 * var(--edge));
+    padding: 12px var(--edge) 14px;
+    background: var(--yours);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  /* Not about you, so not in your colour. */
+  .landed-note.lost {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .manifest {
+    margin: auto calc(-1 * var(--edge)) calc(-1 * var(--foot));
+    padding: 14px var(--edge) 16px;
+    border-top: 2px solid currentcolor;
+    font-size: 14px;
+  }
+
+  .manifest > p {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .manifest li {
+    display: grid;
+    grid-template-columns: 46px 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 6px;
+    line-height: 1.75;
+  }
+
+  .pier[data-low] .manifest li:nth-child(n + 4) {
+    display: none;
+  }
+
+  @media (max-height: 920px) {
+    .manifest li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  @media (max-height: 820px) {
+    .manifest li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+
+  @media (max-height: 740px), (max-width: 1199px) and (max-height: 820px) {
+    .manifest {
+      display: none;
+    }
+  }
+
+  /* == next ship == */
+
+  .another {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 2px solid currentcolor;
+    text-decoration: none;
+  }
+
+  .another > span:last-child,
+  .another-ship {
+    grid-column: 1 / -1;
+  }
+
+  .another .head {
+    font-size: 22px;
+  }
+
+  .another-ship {
+    width: 100%;
+    height: 84px;
+    background: var(--fog);
+  }
+
+  @media (hover: hover) {
+    .another:hover .head {
+      text-decoration: underline;
+      text-decoration-thickness: 4px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  .by-hand {
+    width: 100%;
+  }
+
+  /* == wallets == */
+
+  .wallet-list {
+    margin: 20px 0 16px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .wallet-list li {
+    border-top: 2px solid var(--ink);
+  }
+
+  .wallet-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+  }
+
+  .wallet-list b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+  }
+
+  .wallet-list span {
+    margin-left: auto;
+    font-size: 14px;
+  }
+
+  .wallets .refusal {
+    margin-bottom: 14px;
+  }
+
+  .back {
+    min-height: 44px;
+    margin-top: 6px;
+  }
+
+  /* == alarm == */
+
+  /* A piece of night across the page of another ship. */
+  .alarm {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) var(--dock);
+    align-items: center;
+    gap: 0 var(--s3);
+    min-height: 104px;
+    padding-left: var(--gutter);
+    background: var(--night);
+    color: var(--white);
+  }
+
+  .alarm-clock {
+    min-width: 2.1em;
+    font-size: 84px;
+    color: var(--fog);
+  }
+
+  .alarm-words {
+    display: grid;
+    gap: 3px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .alarm-words a {
+    white-space: nowrap;
+    text-decoration: underline;
+  }
+
+  .alarm-exit {
+    align-self: stretch;
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    padding: 8px var(--s3) 12px;
+    background: var(--yours);
+    color: var(--ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .alarm-exit b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 112%;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .alarm-exit:hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 5px;
+      text-underline-offset: 7px;
+    }
+  }
+
+  .alarm a:focus-visible {
+    outline-color: var(--white);
+  }
+
+  /* It runs to the edge of the window, so its outline stands inside, where ink is seen best. */
+  .alarm .alarm-exit:focus-visible {
+    outline-color: var(--ink);
+    outline-offset: -6px;
+  }
+
+  /* The stripes cut off whatever is drawn past the edge of the panel: this leaves room for the outlines. */
+  .wallets {
+    padding: 0 6px 6px;
+    margin: 0 -6px -6px;
+  }
+
+  /* What turns up on a page that is already there comes in by its stripes. */
+  :is(.alarm, .wallets, .adding, .landed-note) {
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+    transition: --duty var(--turn) var(--glide);
+  }
+
+  @starting-style {
+    :is(.alarm, .wallets, .adding, .landed-note) {
+      --duty: 0;
+    }
+  }
+
+  /* == the quieter line under the picture == */
+  .sea-notes {
+    padding: var(--s3) var(--gutter);
+  }
+
+  .frame[data-night] .sea-notes {
+    color: var(--fog);
+  }
+
+  /* == at the side == */
+
+  @media (min-width: 1000px), (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .frame {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--dock);
+      grid-template-rows: auto auto 1fr;
+      align-items: start;
+    }
+
+    .alarm {
+      grid-area: 1 / 1 / auto / -1;
+    }
+
+    /* It stands over the picture alone, so the pier and its button stay where they are. */
+    .no-paint {
+      grid-area: 2 / 1;
+    }
+
+    .sea {
+      grid-area: 3 / 1;
+    }
+
+    .pier {
+      grid-area: 2 / 2 / span 2;
+      position: sticky;
+      top: var(--alarm);
+      z-index: 6;
+      height: calc(100svh - var(--alarm));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+
+    /* Nothing shows under the button while the pier is scrolled. */
+    .pier > .go {
+      bottom: calc(-1 * var(--foot));
+    }
+
+    .pier-top {
+      min-height: 76px;
+    }
+
+    .pier-top .purse-button {
+      flex: none;
+      min-height: inherit;
+      white-space: nowrap;
+      margin-right: calc(-1 * var(--edge));
+      padding-inline: 26px;
+    }
+
+    .sea > .header {
+      position: absolute;
+      z-index: 8;
+      top: 0;
+      left: 0;
+      right: 0;
+      grid-template-columns: auto 1fr;
+      min-height: 76px;
+      padding-block: 8px;
+    }
+
+    /* Seven pages on one line, clear of the title under it. */
+    .sea > .header ul {
+      gap: 0 clamp(14px, calc((100vw - 1440px) * 0.1 + 14px), var(--s3));
+    }
+
+    .sea > .header nav a {
+      font-stretch: 100%;
+    }
+
+    /* Until the page knows how wide it is, the plate would push the pier out of its place. */
+    .frame > .tabs {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1000px) and (max-width: 1439px) {
+    .sea > .header .brand svg {
+      height: 18px;
+    }
+
+    .sea > .header {
+      gap: 0 var(--s3);
+    }
+
+    .sea > .header ul {
+      gap: 0 13px;
+    }
+
+    .sea > .header nav a {
+      font-size: 15px;
+      font-stretch: 88%;
+    }
+  }
+
+  /* A narrow desk. */
+  @media (min-width: 1000px) and (max-width: 1199px) {
+    .frame {
+      --dock: 344px;
+    }
+
+    .sea > .header .brand svg {
+      height: 16px;
+    }
+
+    .sea > .header ul {
+      gap: 0 clamp(9px, calc((100vw - 1000px) * 0.1 + 9px), 20px);
+    }
+
+    .sea > .header nav a {
+      font-size: 14px;
+      font-stretch: 68%;
+    }
+
+    .pier-top .purse-button {
+      padding-inline: 16px;
+      font-size: 16px;
+    }
+
+    .verdict {
+      font-size: 32px;
+    }
+
+    .sum {
+      font-size: 50px;
+    }
+  }
+
+  /* A phone on its side: everything on the pier has to be smaller. */
+  @media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .frame {
+      --dock: 292px;
+      --edge: var(--s2);
+    }
+
+    .sea > .header {
+      min-height: 52px;
+      gap: 0 12px;
+      padding-block: 4px;
+    }
+
+    .sea > .header .brand svg {
+      height: 12px;
+    }
+
+    .sea > .header ul {
+      gap: 0 clamp(4px, calc((100vw - 844px) * 0.1 + 4px), 14px);
+    }
+
+    .sea > .header nav a {
+      font-size: 13px;
+      font-stretch: 68%;
+    }
+
+    .pier-top {
+      min-height: 52px;
+    }
+
+    .pier-top .purse-button {
+      padding-inline: 16px;
+      font-size: 15px;
+    }
+
+    .verdict,
+    .sum {
+      margin-top: 10px;
+    }
+
+    .verdict {
+      font-size: 24px;
+    }
+
+    .sum {
+      font-size: 40px;
+    }
+
+    .go {
+      min-height: 56px;
+      font-size: 18px;
+    }
+
+    .amounts button {
+      min-width: 40px;
+      min-height: 44px;
+      padding-inline: 8px;
+      font-size: 15px;
+    }
+
+    .alarm-clock {
+      font-size: 56px;
+    }
+
+    .alarm-words {
+      gap: 1px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .alarm-words .head {
+      font-size: 17px;
+      font-stretch: 100%;
+    }
+
+    .alarm {
+      min-height: 76px;
+    }
+
+    .alarm-exit b {
+      font-size: 30px;
+    }
+  }
+
+  /* Low windows: the button must not fall off the pier. */
+  @media (min-width: 1000px) and (max-height: 760px) {
+    .pier-top {
+      min-height: 60px;
+    }
+
+    .verdict {
+      font-size: 30px;
+      margin-top: 12px;
+    }
+
+    .why {
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .gauges {
+      gap: 11px;
+      margin: 13px 0 10px;
+    }
+
+    .go {
+      min-height: 60px;
+    }
+
+    .lines {
+      margin-top: 10px;
+    }
+  }
+
+  /* A short phone on its side: the first page is the way home, so the menu takes the whole line. */
+  @media (max-width: 843px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .sea > .header {
+      grid-template-columns: 1fr;
+    }
+
+    .sea > .header .brand,
+    .alarm-why {
+      display: none;
+    }
+
+    .page-title {
+      font-size: 9.9cqw;
+    }
+  }
+
+  /* == upright == */
+
+  /* The wallet sits beside the name, the pages go under both. */
+  @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+    .page-title {
+      padding-top: 12px;
+      font-size: 9.9cqw;
+    }
+
+    .frame {
+      --dock: 100%;
+      --edge: var(--gutter);
+      --foot: max(14px, env(safe-area-inset-bottom));
+      padding-bottom: var(--pier, 220px);
+    }
+
+    .pier {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 12;
+      max-height: calc(86svh - var(--alarm));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    /* The plate is a tab on the edge of the sheet. */
+    .tab {
+      position: fixed;
+      right: 0;
+      bottom: var(--pier, 220px);
+      z-index: 12;
+    }
+
+    .plate-label,
+    .corner {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .corner {
+      right: auto;
+      left: 0;
+      background: var(--white);
+    }
+
+    .corner button {
+      display: block;
+      min-height: 44px;
+      padding: 5px 14px 6px var(--gutter);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    /* Away from the picture the pier is one line: whose it is, and the button. */
+    .pier[data-low] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 12px;
+      padding-top: 10px;
+    }
+
+    .pier[data-low] > :not(.pier-ship, .go, .ride, .confirm, .exit, .landed-note) {
+      display: none;
+    }
+
+    .pier[data-low] .pier-ship {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .pier[data-low] .go {
+      width: auto;
+      min-height: 56px;
+      margin: 0;
+      padding-inline: 18px;
+      font-size: 17px;
+    }
+
+    .pier[data-low] .ride {
+      margin: 0;
+    }
+
+    .pier[data-low] :is(.confirm, .exit, .landed-note) {
+      grid-column: 1 / -1;
+    }
+
+    .pier[data-low]:has(.exit) .pier-ship {
+      display: none;
+    }
+
+    .sea > .header {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-block: 0 8px;
+    }
+
+    .sea > .header .brand {
+      grid-row: 1;
+      justify-self: start;
+    }
+
+    .sea > .header .brand svg {
+      height: clamp(16px, 5.2vw, 22px);
+    }
+
+    .sea > .header nav {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+
+    .sea > .header .purse-button {
+      align-self: start;
+      min-height: 56px;
+      margin-right: calc(-1 * var(--gutter));
+      padding-inline: 18px;
+      font-size: 16px;
+    }
+
+    .verdict {
+      margin-top: 18px;
+      font-size: clamp(21px, 6.4vw, 34px);
+      line-height: 1;
+      font-stretch: 100%;
+    }
+
+    .sum {
+      margin-top: 16px;
+      font-size: 44px;
+    }
+
+    .why {
+      margin-top: 9px;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .amounts {
+      margin-top: 9px;
+    }
+
+    .amounts button {
+      flex: 1;
+      padding-inline: 6px;
+    }
+
+    .another-ship {
+      height: 60px;
+    }
+
+    .go {
+      min-height: 64px;
+      font-size: 20px;
+    }
+
+    .gauges {
+      margin: 14px 0 10px;
+    }
+
+    .calm-go,
+    .ride {
+      margin-top: 14px;
+    }
+
+    /* Two small things share a line, one has it for itself. */
+    .go-more:not(:has(.adding)) {
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    }
+
+    .go-more > .slab {
+      padding-inline: 6px;
+      font-size: 15px;
+    }
+
+    .landed-note {
+      padding-block: 10px 11px;
+    }
+
+    /* The clock, whose horn it is, and the way out. Why is said on the ship itself. */
+    .alarm {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 var(--s2);
+      min-height: 0;
+      padding-top: 10px;
+    }
+
+    .alarm-clock {
+      min-width: 2.2em;
+      font-size: 52px;
+    }
+
+    .alarm-words {
+      font-size: 14px;
+      padding-right: var(--s2);
+    }
+
+    .alarm-words .head {
+      font-size: 17px;
+      font-stretch: 100%;
+      line-height: 1.1;
+    }
+
+    .alarm-why {
+      display: none;
+    }
+
+    .alarm-exit {
+      grid-column: 1 / -1;
+      margin: 10px 0 0 calc(-1 * var(--gutter));
+      padding: 9px var(--gutter) 11px;
+      font-size: 14px;
+    }
+
+    .alarm-exit b {
+      font-size: 32px;
+    }
+  }
+
+  @media (max-width: 379px) {
+    .sea > .header .brand svg {
+      height: 14px;
+    }
+
+    .header .purse-button {
+      padding-inline: 14px;
+      font-stretch: 88%;
+    }
+
+    .alarm-clock {
+      font-size: 44px;
+    }
+
+    .go-more > .slab {
+      font-stretch: 94%;
+    }
+
+    /* Four amounts and "Other" on one line, none of them cut off. */
+    .amounts button {
+      min-width: 44px;
+      padding-inline: 3px;
+      font-size: 15px;
+    }
+  }
+}

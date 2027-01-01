@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The last T of LASTOUT: the letter that leaves last. -->
+  <path fill="#b9c7c9" d="M0 0h64v64H0z" />
+  <path fill="#14181c" d="M7 8h50v15H42v33H22V23H7z" />
+</svg>

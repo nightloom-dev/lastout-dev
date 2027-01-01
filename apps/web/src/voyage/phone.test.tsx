@@ -43,15 +43,38 @@ describe('the link into the wallet', () => {
 });
 
 describe('the exit on a phone', () => {
-  const titles = (seen: VoyageView) => {
+  /** The sheet under the thumb, and the page that scrolls behind it. */
+  const parts = (seen: VoyageView) => {
     page.voyage = seen;
     const html = renderToStaticMarkup(<VoyageScreen pda="PdaOne" />);
-    return ['Lock', 'Board or leave', 'Chart'].sort((a, b) => html.indexOf(`aria-label="${a}"`) - html.indexOf(`aria-label="${b}"`));
+    const pier = html.indexOf('<aside');
+    return { page: html.slice(0, pier), pier: html.slice(pier) };
   };
 
-  it('moves above the lock and the chart once the horn has sounded', () => {
-    expect(titles(voyage)).toEqual(['Lock', 'Board or leave', 'Chart']);
-    expect(titles({ ...voyage, hornAt: at(-5) })).toEqual(['Board or leave', 'Lock', 'Chart']);
+  it('is always on the sheet, never behind the lock or the chart', () => {
+    for (const seen of [voyage, { ...voyage, hornAt: at(-5) }]) {
+      const { page: behind, pier } = parts(seen);
+      expect(pier).toContain('aria-label="Board or leave"');
+      for (const title of ['Lock', 'Chart']) {
+        expect(behind).toContain(`aria-label="${title}"`);
+        expect(pier).not.toContain(`aria-label="${title}"`);
+      }
+      expect(behind.indexOf('aria-label="Chart"')).toBeLessThan(behind.indexOf('aria-label="Lock"'));
+    }
+  });
+
+  it('turns the page to night and says it is too late once the horn has sounded', () => {
+    const before = parts(voyage);
+    expect(before.page).not.toContain('data-night');
+    expect(before.page).not.toContain('role="alert"');
+    const after = parts({ ...voyage, hornAt: at(-5) });
+    expect(after.page).toContain('data-night="true"');
+    expect(after.page).toMatch(/role="alert"[^>]*>▲ The horn has sounded/);
+    expect(after.pier).toContain('data-tone="night"');
+    expect(after.pier).toContain('Too late to board');
+    const closed = parts({ ...voyage, hornAt: at(-500), closedAt: at(-5) });
+    expect(closed.page).not.toContain('data-night');
+    expect(closed.pier).toContain('This voyage is over');
   });
 
   it('starts the panel with the time left and Evacuate after the horn', () => {

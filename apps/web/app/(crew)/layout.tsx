@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { PlainPage } from '../../src/shared/plain-page';
 import { WalletRoot } from '../../src/shared/wallet';
 
 export default function CrewLayout({ children }: { children: ReactNode }) {
-  return <WalletRoot><main className="mx-auto max-w-3xl px-4 py-8">{children}</main></WalletRoot>;
+  return <WalletRoot><PlainPage className="max-w-3xl py-8">{children}</PlainPage></WalletRoot>;
 }

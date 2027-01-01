@@ -1,8 +1,9 @@
 import { USDC_MINT, type BuildOutput } from '@lastout/core';
 import { Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readHoldings, tokens, type Mint } from './chain';
-import { placeMarks } from './chart';
+import { Chart, placeMarks } from './chart';
 import { afterHorn, startClock, watchVoyage } from './live';
 import { exitSale, keepExitReady, prepareExit, sendTrade, toMicroUsdc, type Order, type Ready } from './trade';
 import { countdown, hornedAt, isBoardingOpen, phaseOf, tradeState } from './view';
@@ -265,5 +266,11 @@ describe('small figures of the screen', () => {
     const candles = [{ t: now / 1000, o: 1, h: 1, l: 1, c: 1 }];
     expect(placeMarks([{ at: at(400), text: 'b' }, { at: at(-1), text: 'old' }, { at: at(10), text: 'a' }], candles))
       .toEqual([{ time: now / 1000, text: 'a' }, { time: now / 1000 + 300, text: 'b' }]);
+  });
+
+  it('names the chart without hiding the link the chart library puts inside it', () => {
+    const html = renderToStaticMarkup(<Chart candles={[]} marks={[]} />);
+    expect(html).toContain('role="group" aria-label="Price chart, 5 minute candles"');
+    expect(html).not.toContain('role="img"');
   });
 });
