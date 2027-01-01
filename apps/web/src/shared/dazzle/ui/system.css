@@ -1,0 +1,429 @@
+/*
+ * Dazzle components. No radius, no shadow, no border, no gradient that fades.
+ * They sit in the layers of Tailwind: over its reset and under its utilities, so a utility always wins.
+ */
+
+@layer base {
+  html {
+    background: var(--fog);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--fog);
+    color: var(--ink);
+    font: 450 16px/1.5 var(--text);
+    font-variant-numeric: tabular-nums;
+    color-scheme: light;
+    accent-color: var(--ink);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A field is a flat plate with a line under it, on any ground. */
+  input:not([type='radio'], [type='checkbox'], [type='range']),
+  select {
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+
+  ::placeholder {
+    color: var(--ink-soft);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--white);
+  }
+}
+
+@layer components {
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* == type == */
+
+  .huge,
+  .title,
+  .head,
+  .label {
+    font-family: var(--display);
+    font-weight: 900;
+  }
+
+  .huge {
+    font-size: clamp(56px, 7.2vw, 112px);
+    line-height: 0.84;
+    font-stretch: var(--wide);
+    letter-spacing: -0.02em;
+  }
+
+  .title {
+    font-size: clamp(34px, 4.6vw, 64px);
+    line-height: 0.94;
+    font-stretch: var(--wide);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  /*
+   * A line whose letters are as wide as the space they get: ui/fit.ts. The box is
+   * exactly as high as the capitals, so lines stack like bricks.
+   */
+  .fit-line {
+    display: inline-block;
+    font-family: var(--display);
+    font-weight: 900;
+    line-height: 1;
+    margin-top: -0.1025em;
+    white-space: nowrap;
+  }
+
+  /* What is inside never makes the box wider: the box comes first, the letters follow. */
+  .headline {
+    contain: inline-size;
+  }
+
+  .headline-row {
+    display: block;
+  }
+
+  .head {
+    font-size: clamp(19px, 1.7vw, 24px);
+    line-height: 1.08;
+    font-stretch: var(--broad);
+    font-weight: 800;
+  }
+
+  .label {
+    font-size: 16px;
+    line-height: 1.15;
+    font-stretch: var(--broad);
+    font-weight: 800;
+  }
+
+  .lead {
+    font-size: clamp(17px, 1.35vw, 20px);
+    line-height: 1.42;
+    max-width: 54ch;
+    text-wrap: pretty;
+  }
+
+  .small {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .soft {
+    color: var(--ink-soft);
+  }
+
+  b,
+  strong {
+    font-weight: 700;
+  }
+
+  /* == buttons == */
+
+  /*
+   * A slab is one paint. Pointing at it opens the stripes until the second paint
+   * has taken over: nothing fades, one colour is simply wider than the other.
+   */
+  .slab {
+    --a: var(--ink);
+    --b: var(--blue);
+    --on: var(--white);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 4px 24px 6px;
+    color: var(--on);
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 17px;
+    line-height: 1.05;
+    text-align: center;
+    text-decoration: none;
+    background: repeating-linear-gradient(
+      var(--lean),
+      var(--a) 0 calc(var(--duty) * var(--pitch)),
+      var(--b) calc(var(--duty) * var(--pitch)) var(--pitch)
+    );
+    transition: --duty var(--turn) var(--glide);
+  }
+
+  @media (hover: hover) {
+    .slab:hover {
+      --duty: 0;
+    }
+  }
+
+  .slab:active {
+    translate: 0 2px;
+  }
+
+  .slab[disabled] {
+    cursor: not-allowed;
+    --duty: 0.5;
+    --b: var(--ink-soft);
+  }
+
+  .slab.danger {
+    --a: var(--red);
+    --b: var(--ink);
+  }
+
+  .slab.pale {
+    --a: var(--white);
+    --b: var(--blush);
+    --on: var(--ink);
+  }
+
+  .slab.yours {
+    --a: var(--yours);
+    --b: var(--white);
+    --on: var(--ink);
+  }
+
+  /* Something was refused or failed. The stripes close from ink to red, so the white words can be read all the way. */
+  .refusal {
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s1) var(--s2);
+    color: var(--white);
+    overflow-wrap: anywhere;
+    background: repeating-linear-gradient(
+      var(--lean),
+      var(--red) 0 calc(var(--duty) * var(--pitch)),
+      var(--ink) calc(var(--duty) * var(--pitch)) var(--pitch)
+    );
+    transition: --duty var(--turn) var(--glide);
+  }
+
+  @starting-style {
+    .refusal {
+      --duty: 0;
+    }
+  }
+
+  /* A choice between a few amounts. The chosen one is a slab, the rest are words. */
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .choice button {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 2px 13px 4px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 17px;
+  }
+
+  @media (hover: hover) {
+    .choice button:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+  }
+
+  .choice button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--white);
+    text-decoration: none;
+  }
+
+  .field {
+    min-height: 48px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 0;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 16px;
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+
+  .field:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* Text buttons and links in running text. */
+  .link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  @media (hover: hover) {
+    .link:hover {
+      text-decoration-thickness: 4px;
+    }
+  }
+
+  /* == time == */
+
+  /* Width carries the share of time that is left. Set --left from 0 to 1. */
+  .clock {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: calc(50% + 100% * var(--left, 1));
+    font-variant-numeric: tabular-nums;
+    line-height: 0.82;
+    white-space: nowrap;
+  }
+
+  /* == windows == */
+
+  /*
+   * A dial. What is behind the handle is solid, what is ahead is still stripes.
+   * Set --at from 0 to 1.
+   */
+  .dial {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--s2);
+    align-items: baseline;
+  }
+
+  .dial input {
+    --bar: 14px;
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    cursor: grab;
+    background:
+      linear-gradient(currentcolor, currentcolor) 0 50% / calc(11px + var(--at) * (100% - 22px)) var(--bar) no-repeat,
+      repeating-linear-gradient(var(--lean), currentcolor 0 2px, transparent 2px 9px) 0 50% / 100% var(--bar) no-repeat;
+  }
+
+  .dial input:active {
+    cursor: grabbing;
+  }
+
+  .dial input::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 38px;
+    background: var(--white);
+    border: 4px solid var(--ink);
+  }
+
+  .dial input::-moz-range-thumb {
+    width: 14px;
+    height: 30px;
+    border-radius: 0;
+    background: var(--white);
+    border: 4px solid var(--ink);
+  }
+
+  /* A lit window next to a line of text: someone is aboard. An unlit one: they left. */
+  .pane {
+    display: inline-block;
+    width: 9px;
+    height: 13px;
+    background: var(--lamp);
+    box-shadow: 0 0 0 2px var(--ink);
+    flex: none;
+  }
+
+  .pane.off {
+    background: var(--ink);
+  }
+
+  .pane.captain {
+    background: var(--white);
+  }
+
+  .pane.you {
+    background: var(--yours);
+  }
+
+  /* == wordmark == */
+
+  /* A letter leaves the way everything does: its stripes thin out until none are left. */
+  .letter-paint {
+    transition: transform 520ms var(--glide);
+  }
+
+  .letter-paint[data-gone] {
+    transform: scaleX(0);
+  }
+
+  .letter[data-gone] {
+    visibility: hidden;
+    transition: visibility 0s 520ms;
+  }
+
+  /* == pages == */
+
+  .no-paint {
+    padding: 10px var(--gutter);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  /* No ships then. Their places stay, so that nothing beside them moves, and a chart needs no GPU. */
+  .no-paint ~ * canvas {
+    visibility: hidden;
+  }
+
+  .no-paint ~ * :is(.wake, .wide-chart canvas) {
+    visibility: visible;
+  }
+
+  .no-paint ~ .plan .side-names {
+    display: none;
+  }
+
+  .band {
+    padding: var(--s5) var(--gutter);
+  }
+
+  .band-head {
+    padding: 0 var(--gutter) var(--s3);
+    display: grid;
+    gap: 12px;
+  }
+
+  /* Off, not merely short: a 1ms transition on everything makes colours trickle down the tree. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
