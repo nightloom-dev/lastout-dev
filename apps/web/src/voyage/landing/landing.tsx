@@ -18,7 +18,7 @@ import type { Act, Span } from './film/cues'
 import { Film, type Plan } from './film/film'
 import bowDay from './film/stills/bow-day.webp'
 import { Foot, Horn, Light } from './night'
-import { usePoll, VoteLink } from './vote-link'
+import { AfterVote, useBallot, usePoll, VoteLink } from './vote-link'
 import './landing.css'
 
 /** The paint of the ship on this page: rays burst from the bow. It seeds a pattern and is nobody's wallet. */
@@ -76,7 +76,11 @@ export function Landing({ now, fromList }: Props) {
   const [refused, setRefused] = useState(false)
   const [flat, setFlat] = useState(false)
   const poll = usePoll(now)
+  const [ballot, setBallot] = useBallot()
   const [act, setAct] = useState<Act>('day')
+  const [asking, setAsking] = useState(false)
+  const voted = ballot === 'cast'
+  const canVote = poll.open && !voted
 
   useLayoutEffect(() => {
     const el = root.current!
@@ -159,6 +163,37 @@ export function Landing({ now, fromList }: Props) {
     sell.current?.focus({ preventScroll: true })
   }, [])
 
+  useEffect(() => film.current?.setVoted(voted), [voted, still])
+
+  // Someone we sent to the list is back in this tab.
+  useEffect(() => {
+    if (ballot !== 'asked') return
+    const back = () => document.visibilityState === 'visible' && setAsking(true)
+    const wait = window.setTimeout(back, 1500)
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      window.clearTimeout(wait)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [ballot])
+
+  const answer = (value: 'cast' | 'none') => {
+    // The words change first: they decide how high the scene is, and what there is to give the focus to.
+    flushSync(() => {
+      setAsking(false)
+      setBallot(value)
+    })
+    const find = (what: string) => root.current!.querySelector<HTMLElement>(what)
+    if (value === 'none') {
+      // The button in the corner was taken away while we asked: then it is a new one.
+      if (document.activeElement === document.body) find('.pin .slab')?.focus({ preventScroll: true })
+      return
+    }
+    const stage = find('[data-part="ballot"]')!
+    window.scrollTo(0, stage.getBoundingClientRect().top + window.scrollY)
+    stage.focus({ preventScroll: true })
+  }
+
   const inSight = usePresence(root)
   const alarm = useAlarm()
   return (
@@ -181,8 +216,8 @@ export function Landing({ now, fromList }: Props) {
                   <button ref={sell} type="button" className="slab danger" aria-describedby="sell-note" disabled={pulling} onClick={trySelling}>
                     {pulling ? 'Selling…' : 'Sell first'}
                   </button>
-                  {poll.open && <VoteLink fromList={fromList} />}
-                  <Link className={poll.open ? 'slab' : 'slab yours'} href="/ships">
+                  {canVote && <VoteLink fromList={fromList} />}
+                  <Link className={canVote ? 'slab' : 'slab yours'} href="/ships">
                     See the ships
                   </Link>
                 </div>
@@ -199,17 +234,18 @@ export function Landing({ now, fromList }: Props) {
           <Order side={side} onShow={(to) => film.current?.show(to)} />
           <Cut />
           <Horn act={act} flat={flat} />
-          <Light poll={poll} fromList={fromList} flat={flat} onEager={(on) => film.current?.setEager(on)} />
+          <Light poll={poll} voted={voted} fromList={fromList} flat={flat} onEager={(on) => film.current?.setEager(on)} />
         </main>
         <Foot />
       </div>
 
       {refused && <Refusal onClose={backToShip} />}
-      {poll.open && !inSight && !refused && (
+      {canVote && !inSight && !refused && !asking && (
         <aside className="pin" aria-label="Vote">
           <VoteLink fromList={fromList} />
         </aside>
       )}
+      {canVote && asking && <AfterVote onCast={() => answer('cast')} onClose={() => answer('none')} />}
     </div>
   )
 }

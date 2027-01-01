@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { CLOSES, pollAt } from './vote'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CLOSES, keepBallot, pollAt, readBallot } from './vote'
 
 const HOUR = 3_600_000
 const before = (hours: number) => pollAt(CLOSES - hours * HOUR)
@@ -26,5 +26,32 @@ describe('the poll', () => {
     expect(before(30 * 24).share).toBe(1)
     expect(before(84).share).toBeCloseTo(0.5)
     expect(pollAt(CLOSES - 1).share).toBeCloseTo(0)
+  })
+})
+
+describe('what the visitor did about the vote', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is kept in this browser until it is taken back', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => kept.get(key) ?? null,
+        setItem: (key: string, value: string) => void kept.set(key, value),
+        removeItem: (key: string) => void kept.delete(key),
+      },
+    })
+    expect(readBallot()).toBe('none')
+    keepBallot('asked')
+    expect(readBallot()).toBe('asked')
+    keepBallot('cast')
+    expect(readBallot()).toBe('cast')
+    keepBallot('none')
+    expect(kept.size).toBe(0)
+  })
+
+  it('is nothing yet where there is no storage', () => {
+    expect(() => keepBallot('cast')).not.toThrow()
+    expect(readBallot()).toBe('none')
   })
 })
