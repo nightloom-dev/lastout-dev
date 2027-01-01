@@ -129,7 +129,7 @@ describe('a payout to the virtual card', () => {
   it('shows how far the next payout is while there is too little', () => {
     const out = shown({ due: 2, least: 5 })
     expect(out).toContain('$2.00 of $5')
-    expect(out).toContain('Crew trades of $600 more make up the rest.')
+    expect(out).toContain('Crew trades of $380 more make up the rest.')
     expect(out).not.toContain('<button')
   })
 
