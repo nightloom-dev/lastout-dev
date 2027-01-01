@@ -186,6 +186,7 @@ export class Stage extends Hull {
     tween.set({ free: 0, phase: 0, sweep: PAINTED, shove: 0, shift: 0 })
     if (!this.moves) {
       tween.set({ night: 1, glide: 1 })
+      this.quiet = 0
       this.on.dark(true)
       return
     }
@@ -237,6 +238,7 @@ export class Stage extends Hull {
   read(x: number | null): Reading | null {
     const { room, look, candles } = this
     this.painted = ''
+    this.quiet = 0
     this.hover = null
     if (x === null || !room || !look || !candles.length) return null
     const { box } = room

@@ -27,11 +27,35 @@ function stageOf(shown: Scene, still = false) {
   const canvas = () => ({ getContext: (kind: string) => (kind === '2d' ? ctx : null), style: {} }) as unknown as HTMLCanvasElement
   const styles = new Map<string, string>()
   const host = { style: { setProperty: (name: string, value: string) => styles.set(name, value) } } as unknown as HTMLElement
-  const stage = new Stage(canvas(), canvas(), host, { slam: () => {}, dark: () => {} }, still)
+  const ship = canvas()
+  const stage = new Stage(ship, canvas(), host, { slam: () => {}, dark: () => {} }, still)
   stage.paused = true
   stage.layout(room)
   stage.show({ scene: shown, me: null, now: () => START + 150 * MINUTE }, false)
-  return { stage, said, styles }
+  return { stage, ship, said, styles }
+}
+
+/** A running stage with reduced motion that has rested long enough to stop painting. Frames are run by hand. */
+function resting() {
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run))
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  const made = stageOf(scene, true)
+  made.stage.paused = false
+  made.stage.start()
+  let at = performance.now()
+  const run = (count: number) => {
+    for (let i = 0; i < count; i++) frames.shift()!((at += 20))
+  }
+  run(60)
+  made.said.length = 0
+  run(10)
+  expect(made.said).toEqual([])
+  return { ...made, run }
 }
 
 describe('the stage of a voyage', () => {
@@ -72,27 +96,32 @@ describe('the stage of a voyage', () => {
   })
 
   it('paints a frame for new data when motion is reduced', () => {
-    const frames: FrameRequestCallback[] = []
-    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run))
-    vi.stubGlobal('cancelAnimationFrame', () => {})
-    vi.stubGlobal('IntersectionObserver', class {
-      observe() {}
-      disconnect() {}
-    })
-    const { stage, said } = stageOf(scene, true)
-    stage.paused = false
-    stage.start()
-    let at = performance.now()
-    const run = (count: number) => {
-      for (let i = 0; i < count; i++) frames.shift()!((at += 20))
-    }
-    run(60)
-    said.length = 0
-    run(10)
-    expect(said).toEqual([])
+    const { stage, said, run } = resting()
     stage.show({ scene: { ...scene, hornAt: START + 150 * MINUTE }, me: null, now: () => START + 150 * MINUTE }, false)
     run(1)
     expect(said.length).toBeGreaterThan(0)
+    stage.dispose()
+  })
+
+  it('draws and removes the line under the pointer when motion is reduced', () => {
+    const { stage, said, run } = resting()
+    stage.read(499)
+    run(1)
+    expect(said.length).toBeGreaterThan(0)
+    run(60)
+    said.length = 0
+    stage.read(null)
+    run(1)
+    expect(said.length).toBeGreaterThan(0)
+    stage.dispose()
+  })
+
+  it('paints the night when motion is reduced', async () => {
+    const { stage, ship, run } = resting()
+    const day = ship.style.clipPath
+    await stage.nightfall()
+    run(1)
+    expect(ship.style.clipPath).not.toBe(day)
     stage.dispose()
   })
 
