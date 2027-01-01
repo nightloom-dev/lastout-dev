@@ -11,7 +11,7 @@ const USDC_UNITS = 1e6;
 const USDC_PER_WINDOW = 5;
 
 interface Boarding extends SceneSeat { usdc: number; left: bigint; bought: bigint }
-export interface Exit { wallet: string; at: number; price: number | null }
+interface Exit { wallet: string; at: number; price: number | null }
 
 /** What was paid for one token as the market counts it; null while the mint has not been read. */
 function priceOf(usdc: number, units: bigint, mint: Pick<Mint, 'decimals' | 'multiplier'> | undefined): number | null {
