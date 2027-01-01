@@ -63,7 +63,8 @@ export function Chart({ candles, marks }: { candles: Candle[]; marks: Mark[] }) 
   useEffect(() => drawn.current!(candles, marks), [candles, marks]);
   return (
     <>
-      <div ref={box} className="h-72 w-full" role="img" aria-label="Price chart, 5 minute candles" />
+      {/* A group, not an image: the chart library puts its logo link inside, and an image hides what it holds. */}
+      <div ref={box} className="h-72 w-full" role="group" aria-label="Price chart, 5 minute candles" />
       <ul aria-label="Marks on the chart" className="mt-2 text-sm text-muted">
         {marks.map((m) => <li key={`${m.at}${m.text}`}>{m.text} · {new Date(m.at).toLocaleTimeString('en-US')}</li>)}
       </ul>
