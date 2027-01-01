@@ -9,14 +9,12 @@ import { Frame } from '../shared/dazzle/ui/Frame';
 import { useDesk, useSide } from '../shared/dazzle/ui/hooks';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { count } from '../shared/dazzle/words';
-import { shorten } from '../shared/format';
-import { parseTokens, TOKENS_PATH } from '../shared/market';
 import { linksFor } from '../shared/site-header';
 import { useLoad } from '../shared/use-load';
 import { useSession } from '../shared/wallet';
 import { WalletButton, Wallets } from '../shared/wallet-menu';
 import type { CaptainView } from './captains';
-import { nameOf, signed, Wait } from './captains-screen';
+import { atSea, cleanExits, fillOf, nameOf, pageOf, signed, useTokenNames, Wait, type NameOfToken } from './crew';
 import type { VoyageLog } from './metrics';
 import './captains.css';
 
@@ -31,19 +29,14 @@ export function sortCaptains(captains: CaptainView[], order: Order): CaptainView
   return [...captains].sort((a, b) => Number(a.isNew) - Number(b.isNew) || (b.cleanExitPercent ?? -1) - (a.cleanExitPercent ?? -1));
 }
 
-const atSea = (c: CaptainView) => c.voyages.filter((v) => v.phase !== 'closed');
 /** A ship to begin with: its captain has enough voyages, if there is such a captain, and its horn has not sounded. */
 export function shipToSee(captains: CaptainView[], me?: string): { captain: CaptainView; ship: VoyageLog } | undefined {
   return [...captains].sort((a, b) => Number(a.isNew) - Number(b.isNew)).filter((c) => c.wallet !== me)
     .flatMap((captain) => captain.voyages.filter((v) => v.phase === 'active').map((ship) => ({ captain, ship })))[0];
 }
 
-/** Every window of a ship is a place for one of the crew: 223 are drawn. */
-const fillOf = (v: VoyageLog) => Math.min(1, v.crew / 223);
-const pageOf = (c: CaptainView) => `/c/${c.handle ? `@${c.handle}` : c.wallet}`;
 /** The longer the name, the narrower its letters: it stays on one line while it can. */
 const lettersOf = (name: string) => (name.length > 14 ? 'narrow' : name.length > 8 ? 'plain' : undefined);
-type NameOfToken = (mint: string) => string;
 
 /** Everybody who has locked their own money, with the ships they have at sea. */
 export function CaptainsScreen() {
@@ -51,9 +44,7 @@ export function CaptainsScreen() {
   const { me } = useSession();
   const [order, setOrder] = useState<Order>('made');
   const load = useLoad('/api/captains', parseDeck, null);
-  // Only the names of the tokens. Without them a ship goes by the address of its token.
-  const tokens = useLoad(TOKENS_PATH, parseTokens, null).data;
-  const token: NameOfToken = (mint) => tokens?.find((t) => t.mint === mint)?.symbol ?? shorten(mint);
+  const token = useTokenNames();
   const captains = load.data;
   return (
     <Frame
@@ -112,7 +103,7 @@ function Band({ captain: c, mine, order, token }: { captain: CaptainView; mine: 
         <>
           <p data-of="made"><b>{c.crewRoiPercent === null ? '—' : signed(c.crewRoiPercent)}</b><span>{c.crewRoiPercent === null ? 'no sales yet' : 'crews made'}</span></p>
           <p data-of="clean">
-            <b>{c.verifiedExits ? `${c.voyages.filter((v) => v.exit === 'clean').length} of ${c.verifiedExits}` : '—'}</b>
+            <b>{c.verifiedExits ? `${cleanExits(c)} of ${c.verifiedExits}` : '—'}</b>
             <span>{c.verifiedExits ? 'clean exits' : 'no verified exits'}</span>
           </p>
         </>
