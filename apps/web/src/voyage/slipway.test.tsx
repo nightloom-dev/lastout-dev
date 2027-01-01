@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BARE } from '../shared/dazzle/stage/pace';
 import { LaunchScreen } from './launch-screen';
 import { react, shownBy } from './press.fixture';
-import { paintFor, slipOf } from './slipway';
+import { paintFor, seenToStop, slipOf } from './slipway';
 
 vi.mock('react', async (original) => (await import('./press.fixture')).inSlots(await original()));
 const pushed = vi.hoisted(() => [] as string[]);
@@ -80,20 +80,18 @@ describe('the stripes of the launch page', () => {
 });
 
 describe('the wait for the ship to stop', () => {
-  // The test mocks the hook for the page above; this is the real wait behind it.
-  const wait = async () => (await vi.importActual<typeof import('./slipway')>('./slipway')).seenToStop;
+  // Only the hook is mocked for the page above: this is the real wait behind it.
   const drawn = (canDraw: boolean) => ({ current: { canDraw, launch: async () => {} } as { canDraw: boolean; launch: () => Promise<void> } | null });
 
   it('ends with the voyage for a captain who stayed', async () => {
-    expect(await (await wait())(drawn(true), true, () => {})).toBe(true);
+    expect(await seenToStop(drawn(true), true, () => {})).toBe(true);
   });
 
   it('keeps away a captain who left before the lock was confirmed', async () => {
-    expect(await (await wait())({ current: null }, true, () => {})).toBe(false);
+    expect(await seenToStop({ current: null }, true, () => {})).toBe(false);
   });
 
   it('keeps away a captain who left while the stripes were stopping', async () => {
-    const seenToStop = await wait();
     vi.useFakeTimers();
     const stage = drawn(true);
     const stood = seenToStop(stage, false, () => {});
@@ -104,7 +102,7 @@ describe('the wait for the ship to stop', () => {
   });
 
   it('is none where no ship can be drawn', async () => {
-    expect(await (await wait())(drawn(false), false, () => {})).toBe(true);
+    expect(await seenToStop(drawn(false), false, () => {})).toBe(true);
   });
 });
 
