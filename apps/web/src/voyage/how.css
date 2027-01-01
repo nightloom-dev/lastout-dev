@@ -8,36 +8,158 @@
     container: how / inline-size;
   }
 
-  /* The picture is as large as all of this, and the words stand on its sky. */
-  .how-hero {
-    position: relative;
-    overflow: hidden;
-    height: max(calc(100svh - var(--alarm)), 560px);
+  /* One picture that one dial turns. */
+  .how-tale {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: max(calc(100svh - var(--alarm)), 700px);
   }
 
-  .how-hero canvas {
+  .no-paint ~ * .how-tale {
+    height: auto;
+  }
+
+  /* Night runs over the words as well, so the picture is as large as all of this. */
+  .how-view {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .how-view[data-shade='night'] {
+    background: var(--night);
+    color: var(--white);
+  }
+
+  .how-view canvas {
     position: absolute;
-    left: 0;
-    bottom: 0;
+    z-index: 2;
+    inset: 0;
     width: 100%;
-    height: 66%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .how-view[data-shade='turning'] canvas {
+    z-index: 5;
+  }
+
+  .how[data-spreading] .sea > .header {
+    z-index: 4;
   }
 
   .how-words {
     position: relative;
-    padding: 98px var(--gutter) 0;
+    z-index: 3;
+    padding: 98px var(--gutter) 18px;
   }
 
   .how-title {
     max-height: 9.2cqw;
   }
 
+  /* Two lines, whether they are needed or not: the ship below may not jump. */
   .how-line {
+    min-height: 2.84em;
     max-width: 70ch;
     margin-top: 20px;
   }
 
+  /* == the dial == */
+
+  /* White, like the pier: this is where the hands go. */
+  .how-dial {
+    position: relative;
+    z-index: 6;
+    padding: 8px var(--gutter) 14px;
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  /* Night is only in the picture. What lies under it keeps to the day, its focus included. */
+  .how[data-night] .sea :is(.how-dial, .how-rest) :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .how-name {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+  }
+
+  .how-name label {
+    white-space: nowrap;
+  }
+
+  .how-name .link {
+    min-width: 76px;
+    min-height: 44px;
+    text-align: left;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .how-dial output {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* A name stands under the place where the handle goes when it is picked. */
+  .how-stops {
+    position: relative;
+    height: 44px;
+  }
+
+  .how-stops li {
+    position: absolute;
+    left: calc(11px + var(--at) * (100% - 22px));
+    translate: -50%;
+  }
+
+  .how-stops li:first-child {
+    left: -10px;
+    translate: none;
+  }
+
+  .how-stops li:last-child {
+    left: auto;
+    right: -10px;
+    translate: none;
+  }
+
+  .how-stops button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px 2px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .how-stops [aria-current] {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  @media (hover: hover) {
+    .how-stops button:not([aria-current]):hover {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  .how-example {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+
   /* == the pier == */
+
+  .how .pier-ship {
+    text-align: left;
+  }
 
   /* The answer has a "g" over a "d", and the usual lines would touch. */
   .how-said {
@@ -67,23 +189,22 @@
     min-height: 44px;
   }
 
+  .how-rest {
+    background: var(--fog);
+    color: var(--ink);
+  }
+
   /* == rows: a name, what it means, and where to check it == */
 
-  .how-story,
   .how-check {
     padding: 72px var(--gutter) 48px;
   }
 
-  .how-story {
-    padding-bottom: 72px;
-    background: var(--white);
-  }
-
-  :is(.how-story, .how-check) .title {
+  .how-check .title {
     font-size: clamp(30px, 4.9cqw, 68px);
   }
 
-  .how-check .lead {
+  :is(.how-cant, .how-check) .lead {
     margin-top: 16px;
   }
 
@@ -103,11 +224,6 @@
 
   .how-rows span {
     text-wrap: pretty;
-  }
-
-  .how-story span {
-    max-width: 62ch;
-    font-size: clamp(16px, 1.6cqw, 19px);
   }
 
   .how-rows i {
@@ -273,20 +389,74 @@
       font-size: 15cqw;
     }
 
-    .how-story,
     .how-check {
       padding-top: 56px;
     }
   }
 
+  @container how (max-width: 719px) {
+    /* Six names need the whole width. They keep their order and give up their exact places. */
+    .how-stops {
+      display: flex;
+      justify-content: space-between;
+      margin-inline: -7px;
+    }
+
+    .how-stops li,
+    .how-stops li:first-child,
+    .how-stops li:last-child {
+      position: static;
+      translate: none;
+    }
+
+    .how-dial .how-stops button {
+      padding-inline: 7px;
+    }
+  }
+
+  /* The smallest phones: narrower letters before anything else. */
+  @container how (max-width: 419px) {
+    .how-dial output {
+      font-size: 13px;
+    }
+  }
+
+  @container how (max-width: 383px) {
+    .how-dial .how-name label,
+    .how-dial .how-stops button {
+      font-stretch: 76%;
+    }
+  }
+
+  @container how (max-width: 339px) {
+    .how-dial .how-name {
+      grid-column: 1 / -1;
+    }
+
+    .how-dial output {
+      text-align: left;
+    }
+
+    .how-dial .how-stops button {
+      font-stretch: 62%;
+    }
+  }
+
+  /* == phones == */
+
   /* A phone on its side. */
   @media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
-    .how-hero {
-      height: max(calc(100svh - var(--alarm)), 320px);
+    .how .sea > .header {
+      position: absolute;
+      inset: 0 0 auto;
+    }
+
+    .how-tale {
+      height: max(calc(100svh - var(--alarm)), 400px);
     }
 
     .how-words {
-      padding-top: 56px;
+      padding: 56px var(--gutter) 6px;
     }
 
     .how-title {
@@ -294,59 +464,72 @@
     }
 
     .how-line {
+      min-height: 2.7em;
       margin-top: 8px;
       font-size: 14px;
       line-height: 1.35;
     }
-  }
 
-  /* So short that the menu takes two lines: the words start under both, and the picture gets what they leave. */
-  @media (max-width: 719px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
-    .how-hero {
-      display: flex;
-      flex-direction: column;
+    .how-dial {
+      padding: 0 var(--gutter) 4px;
     }
 
-    .how-hero canvas {
-      position: static;
-      order: 1;
-      flex: 1;
-      min-height: 0;
+    .how-stops button {
+      font-size: 13px;
+      font-stretch: 92%;
     }
 
-    .how-words {
-      padding-top: 98px;
+    .how-example {
+      margin-top: 0;
+      font-size: 13px;
     }
   }
 
-  /* A phone that stands: the header is above the picture, the sheet under it. */
+  /* A phone that stands: the menu takes as many lines as it needs, and the picture starts under it. */
   @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
-    .how-hero {
-      display: flex;
-      flex-direction: column;
-      height: max(calc(100svh - var(--pier, 220px) - var(--alarm) - 108px), 360px);
-    }
-
-    /* What the words leave, so the rigging never runs through them. */
-    .how-hero canvas {
-      position: static;
-      order: 1;
-      flex: 1;
-      min-height: 0;
+    .how-tale {
+      height: max(calc(100svh - var(--pier, 220px) - var(--alarm) - 152px), 440px);
     }
 
     .how-words {
-      padding-top: 8px;
+      padding: var(--s1) var(--gutter) 10px;
     }
 
     .how-title {
-      max-height: 30cqw;
+      max-height: 12cqw;
     }
 
     .how-line {
+      min-height: 4.2em;
       margin-top: 12px;
       font-size: 16px;
       line-height: 1.4;
+    }
+
+    .how-dial {
+      padding: 0 var(--gutter) 6px;
+    }
+
+    .how-name {
+      gap: 12px;
+    }
+
+    .how-name label {
+      font-stretch: 92%;
+    }
+
+    .how-name .link {
+      min-width: 44px;
+    }
+
+    .how-stops button {
+      font-size: 14px;
+      font-stretch: 92%;
+    }
+
+    .how-example {
+      margin-top: 2px;
+      font-size: 13px;
     }
   }
 }

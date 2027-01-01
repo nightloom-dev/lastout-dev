@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useSide } from '../shared/dazzle/ui/hooks';
-import { betray, type Betrayal } from './betrayal';
-import { account } from './betrayal-panel';
+import type { Betrayal } from './betrayal';
+import { account, useBetrayal } from './betrayal-panel';
 
 export interface Attempt {
   /** Null when there is no voyage to try it on and no earlier run. */
@@ -13,19 +13,16 @@ export interface Attempt {
   error: string;
 }
 
-/** Asks the network what it would answer to a captain who leaves now. `scene` changes with every answer. */
-export function useAttempt(now: number) {
-  const [attempt, setAttempt] = useState<Attempt>({ busy: false, error: '' });
-  const run = () => {
-    setAttempt({ busy: true, error: '' });
-    betray(undefined, now).then(
-      (result) => setAttempt({ result, busy: false, error: '' }),
-      (e: Error) => setAttempt({ busy: false, error: e.message }),
-    );
-  };
-  const { result, busy, error } = attempt;
+/**
+ * Asks the network what it would answer to a captain who leaves now, and lets the picture play a refusal before it is told.
+ * `scene` changes with every answer.
+ */
+export function useAttempt(now: number, refuse: (shut: () => void) => void) {
+  const { act, busy, skip, run, ...said } = useBetrayal(false, refuse);
+  const result = act === 'told' && !said.error ? said.result : undefined;
+  const error = act === 'told' ? said.error : '';
   const scene = busy ? 'busy' : error ? 'failed' : result ? 'told' : result === null ? 'nobody' : '';
-  return { ...attempt, scene, run };
+  return { result, error, busy, act, skip, scene, run: () => run(undefined, now) };
 }
 
 /** The pier of /how: one try to take the captain's money out, and what the program says to it. */

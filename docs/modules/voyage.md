@@ -54,5 +54,11 @@ first, and only the answer `PassengersAboard` moves the ship and puts the word o
 program said. Any other answer or a failure goes straight to the receipt. At night the word is not shown, because it would cover
 the clock, and the proofs are blocks below the picture.
 
+**The tale on `/how`.** One example voyage from the open sea to the last light, turned by one dial (`how/`). `story.ts` says what is
+true at every place of the dial and takes its limits from `packages/core`; `use-story.ts` plays it and moves the picture;
+`Tale.tsx` draws it. The numbers are made up and the page says so. The story plays once per visit and only while it is on screen;
+with reduced motion it stands still. `Simulate Betrayal` on this page asks the real network and plays a refusal in the same
+picture; turning the dial meanwhile cuts the play short, and the answer stays on the pier.
+
 **Horn Replay.** The recorded steps of a finished voyage of our team, one after another, always labelled `Recorded`. The horn closes
 it, like the betrayal, so that nothing takes the focus or the clock away from whoever has to leave.

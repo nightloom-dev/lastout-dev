@@ -64,7 +64,7 @@ export function useBetrayal(calm: boolean, refuse: (slam: () => void) => void) {
     if (next === 'pulling') refuse(() => setAct((now) => (now === 'pulling' ? 'shut' : now)));
   }, [answer, act, calm, refuse]);
   const busy = act !== 'none' && act !== 'told';
-  const run = (voyage: VoyageView, now: number) => {
+  const run = (voyage: VoyageView | undefined, now: number) => {
     if (busy) return;
     setAct('asking');
     betray(voyage, now).then(
@@ -72,7 +72,9 @@ export function useBetrayal(calm: boolean, refuse: (slam: () => void) => void) {
       (e: Error) => setAnswer({ result: null, error: e.message }),
     );
   };
-  return { act, result, error, busy, run, close: () => setAct('none') };
+  /** The picture was needed for something else: the rest of the act is left out, and what the network said stays. */
+  const skip = () => setAct((was) => (was === 'none' || was === 'asking' ? was : 'told'));
+  return { act, result, error, busy, run, skip, close: () => setAct('none') };
 }
 
 const ABOARD = [
