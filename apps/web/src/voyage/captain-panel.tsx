@@ -4,7 +4,8 @@ import type { VoyagePhase, VoyageView } from '@lastout/core';
 import { addStake, soundHorn, withdraw, type VoyageRef } from '@lastout/core/program';
 import { useWallet } from '@solana/wallet-adapter-react';
 import type { TransactionInstruction } from '@solana/web3.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Confirm } from '../shared/dazzle/ui/Pier';
 import { Button, ErrorText } from '../shared/ui';
 import { sendCaptain, stakeUnits, voyageRef, whenWithdrawWorks } from './captain';
@@ -27,6 +28,7 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(false);
+  const horn = useRef<HTMLButtonElement>(null);
   const [canWithdraw, setCanWithdraw] = useState(false);
   const stake = holdings ? stakeUnits(amount, mint, holdings.captain) : null;
   const { pda, captain, mint: address, voyageId } = voyage;
@@ -63,16 +65,20 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
       });
   };
   const off = busy || !signTransaction;
+  // The button is shown again first: a hidden one cannot take the focus back.
+  const notYet = () => {
+    flushSync(() => setAsking(false));
+    horn.current?.focus({ preventScroll: true });
+  };
 
   return (
     <div>
       {phase === 'active' && (
         <>
-          {/* Hidden, not removed: the focus comes back to it when the answer is no. */}
-          <Button className="go calm-go" hidden={asking} disabled={off} onClick={() => setAsking(true)}>Sound horn</Button>
+          <button type="button" ref={horn} className="slab go calm-go" hidden={asking} disabled={off} onClick={() => setAsking(true)}>Sound horn</button>
           {asking ? (
             <div className="adding">
-              <Confirm danger yes="Sound the horn" onYes={() => { setAsking(false); run(soundHorn); }} onNo={() => setAsking(false)}>
+              <Confirm danger yes="Sound the horn" onYes={() => { setAsking(false); run(soundHorn); }} onNo={notYet}>
                 {HORN_NOTE}
               </Confirm>
             </div>
