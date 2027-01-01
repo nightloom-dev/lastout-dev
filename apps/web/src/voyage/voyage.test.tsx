@@ -297,6 +297,14 @@ describe('/how', () => {
     }
   });
 
+  it('tells one voyage and says that its numbers are made up', () => {
+    const html = renderToStaticMarkup(<HowScreen />);
+    expect(html).toContain('An example, not a real voyage: the numbers are made up.');
+    for (const stop of ['Open sea', 'Lock', 'Board', 'Horn', 'Crew', 'Captain']) expect(html).toContain(`>${stop}</button>`);
+    expect(html).toContain('aria-valuetext="');
+    expect(html).not.toContain('Demo data');
+  });
+
   const load = { data: undefined, error: '', loadedAt: now, stale: false, retry: () => {} };
   const counted = (over: object) => renderToStaticMarkup(<ShipsNow load={{ ...load, ...over }} now={now} />);
   const fleet = {
