@@ -1,0 +1,23 @@
+/* A word as large as what it stands on: ui/Wall.tsx. Every line shuts like a door. */
+@layer components {
+  .wall-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: block;
+    text-align: center;
+    animation: shut 110ms linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wall-row {
+      animation: none;
+    }
+  }
+}
+
+@keyframes shut {
+  from {
+    transform: scaleY(0);
+  }
+}

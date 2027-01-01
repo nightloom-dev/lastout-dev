@@ -6,6 +6,11 @@ Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 
 **Public API.** Pages only.
 
+**Landing.** `/landing` for now: nothing links to it and search engines are told to stay away, until it takes over `/`. One
+WebGL canvas is fixed behind the page, and `measure` tells the film where the sections stand. Scenes of the film that the page
+does not have yet are placed below its end. Without WebGL the ship is a picture. The seconds it promises are the shortest
+headstart the program allows.
+
 **Rules.** The timer is corrected by the time of the last block. The withdraw button turns on only after a successful simulation.
 A purchase without a lock survives a closed tab (`localStorage`) and is never repeated. The limits of the guarantee are shown
 next to the lock.
