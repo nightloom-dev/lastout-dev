@@ -117,8 +117,11 @@ function Row({ voyage: v, now, tokens, on }: Props & { voyage: VoyageView; on: b
 /** The pier of the page: whether to board the first ship of the list, and the way to it. */
 export function FeaturedVoyage({ voyage, now, tokens }: Props & { voyage: VoyageView }) {
   const f = factsOf(voyage, now, tokens);
-  const open = isBoardingOpen(voyage, now);
-  const { title, why } = open && f.slippage === null && f.gate === 'unknown'
+  // One gate decides the heading, the gauges and the "Now" line, so they cannot disagree.
+  const open = mayBoard(f.gate) || f.gate === 'unknown';
+  // In the last minutes, or while the exit is over the limit, the server may still take passengers: neither word is true then.
+  const status = open ? '✓ Boarding is open' : isBoardingOpen(voyage, now) ? null : '✕ Boarding is closed';
+  const { title, why } = f.slippage === null && f.gate === 'unknown'
     ? { title: 'Way out not measured', why: 'Boarding is open, but what everyone leaving at once would lose has not been measured yet.' }
     : verdictOf({ ...f, headstart: voyage.headstartSecs, toHorn: f.phase === 'active' ? f.left : null });
   return (
@@ -135,7 +138,7 @@ export function FeaturedVoyage({ voyage, now, tokens }: Props & { voyage: Voyage
       <Link href={`/v/${voyage.pda}`} className="slab go">Open the voyage</Link>
       <Lines
         rows={[
-          ['Now', open ? '✓ Boarding is open' : '✕ Boarding is closed'],
+          ...(status ? [['Now', status] as [string, string]] : []),
           ['Captain', captainName(voyage)],
           ...(voyage.isGenesis ? [['Who', 'Genesis Captain (our team)'] as [string, string]] : []),
         ]}

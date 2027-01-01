@@ -43,6 +43,22 @@ describe('voyage phases on the home page', () => {
     }
   });
 
+  it.each([
+    ['The horn is about to sound', { autoHornAt: at(138) }],
+    ['The lifeboats are full', { impactBps: 900 }],
+  ])('does not call boarding open under "%s", even while the server still takes passengers', (title, over) => {
+    const shown = (more: Partial<VoyageView>) => renderToStaticMarkup(
+      <FeaturedVoyage voyage={voyage({ entryPrice: '1', impactBps: 120, ...more })} now={now} tokens={[{ mint: 'MintAaaaBbbb', symbol: 'Steady', price: 1.1 }]} />,
+    );
+    const html = shown(over);
+    expect(html).toContain(title);
+    expect(html).not.toMatch(/Boarding is (open|closed)/);
+    expect(html).not.toContain('class="gauges"');
+    // The same ship with time and room to leave has both.
+    expect(shown({})).toContain('✓ Boarding is open');
+    expect(shown({})).toContain('class="gauges"');
+  });
+
   it('formats long waits in days', () => {
     expect(duration(90_061_000)).toBe('1d 1h');
     expect(duration(-5)).toBe('0m 00s');
