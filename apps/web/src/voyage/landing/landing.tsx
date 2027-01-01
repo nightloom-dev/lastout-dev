@@ -4,11 +4,13 @@
 
 import { HEADSTART_SECS } from '@lastout/core'
 import Link from 'next/link'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { CAPTAIN_SHARE } from '../../shared/dazzle/money'
 import { Header } from '../../shared/dazzle/ui/Header'
 import { Headline } from '../../shared/dazzle/ui/Headline'
 import { useStill } from '../../shared/dazzle/ui/hooks'
+import { Plastic } from '../../shared/dazzle/ui/Plastic'
 import { Wall } from '../../shared/dazzle/ui/Wall'
 import { clock } from '../../shared/dazzle/words'
 import type { Act, Span } from './film/cues'
@@ -35,9 +37,18 @@ const SAY = {
     ['COPY A TRADER', 'WHO CAN’T SELL', 'BEFORE YOU.'],
     ['COPY A', 'TRADER WHO', 'CAN’T SELL', 'BEFORE YOU.'],
   ],
+  no: [['NO'], ['N', 'O']],
+  crew: [
+    ['YOU CAN’T SELL', 'BEFORE YOUR CREW.', 'NO CAPTAIN CAN.'],
+    ['YOU CAN’T SELL BEFORE', 'YOUR CREW. NO CAPTAIN CAN.'],
+  ],
   order: [['WHO GETS OUT FIRST?'], ['WHO GETS', 'OUT FIRST?']],
   captain: [['CAPTAIN'], ['CAP', 'TAIN']],
   you: [['YOU']],
+  why: [
+    ['WHY WOULD', 'A TRADER AGREE?'],
+    ['WHY WOULD', 'A TRADER', 'AGREE?'],
+  ],
 }
 
 /** Who gets out first: everywhere else, or here. */
@@ -57,8 +68,11 @@ export function Landing({ now, fromList }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLDivElement>(null)
   const film = useRef<Film | null>(null)
+  const sell = useRef<HTMLButtonElement>(null)
   const still = useStill()
   const [side, setSide] = useState<Side>('before')
+  const [pulling, setPulling] = useState(false)
+  const [refused, setRefused] = useState(false)
   const [flat, setFlat] = useState(false)
   const poll = usePoll(now)
   const [act, setAct] = useState<Act>('day')
@@ -76,14 +90,16 @@ export function Landing({ now, fromList }: Props) {
       OURS,
       {
         entered: () => (seen = true),
+        slam: () => {
+          setPulling(false)
+          setRefused(true)
+        },
         order: (share) => {
           lanes.style.setProperty('--swap', share.toFixed(4))
           el.toggleAttribute('data-behind', share < 0.5)
           setSide(share < 0.5 ? 'before' : 'after')
         },
-        // Nobody is refused on this page yet, and no card is cut.
-        slam: () => undefined,
-        card: () => undefined,
+        card: (open) => void el.toggleAttribute('data-card', open !== null),
         dark: (on, deep) => {
           el.toggleAttribute('data-dark', on)
           el.toggleAttribute('data-deep', deep)
@@ -130,12 +146,24 @@ export function Landing({ now, fromList }: Props) {
     }
   }, [still])
 
+  const trySelling = () => {
+    if (pulling) return
+    setPulling(true)
+    void film.current?.refuse()
+  }
+
+  const backToShip = useCallback(() => {
+    // The page is inert until the dialog is gone, and nothing inert takes the focus.
+    flushSync(() => setRefused(false))
+    sell.current?.focus({ preventScroll: true })
+  }, [])
+
   const inSight = usePresence(root)
   return (
     <div ref={root} className="landing" data-flat={flat || undefined}>
       <div ref={screen} aria-hidden />
 
-      <div className="shell">
+      <div className="shell" inert={refused}>
         <Header links={LINKS} />
         <main>
           <section data-part="hero" className="hero">
@@ -147,11 +175,17 @@ export function Landing({ now, fromList }: Props) {
                   Their coins are locked on Solana. When they want out, a horn sounds and you get at least {LEAST} seconds to sell first.
                 </p>
                 <div className="pair">
+                  <button ref={sell} type="button" className="slab danger" aria-describedby="sell-note" disabled={pulling} onClick={trySelling}>
+                    {pulling ? 'Selling…' : 'Sell first'}
+                  </button>
                   {poll.open && <VoteLink fromList={fromList} />}
                   <Link className={poll.open ? 'slab' : 'slab yours'} href="/ships">
                     See the ships
                   </Link>
                 </div>
+                <p id="sell-note" className="small aside">
+                  Play the trader: try to sell before your crew.
+                </p>
               </div>
             </div>
             <p className="caption head">
@@ -160,13 +194,15 @@ export function Landing({ now, fromList }: Props) {
           </section>
 
           <Order side={side} onShow={(to) => film.current?.show(to)} />
+          <Cut />
           <Horn act={act} flat={flat} />
           <Light poll={poll} fromList={fromList} flat={flat} onEager={(on) => film.current?.setEager(on)} />
         </main>
         <Foot />
       </div>
 
-      {poll.open && !inSight && (
+      {refused && <Refusal onClose={backToShip} />}
+      {poll.open && !inSight && !refused && (
         <aside className="pin" aria-label="Vote">
           <VoteLink fromList={fromList} />
         </aside>
@@ -181,6 +217,7 @@ function measure(root: HTMLElement, canvas: HTMLElement, part: (name: string) =>
   const box = (name: string) => part(name).getBoundingClientRect()
   const span = (name: string): Span => ({ top: box(name).top + y, height: box(name).height })
   const [copy, words] = [box('copy'), box('stand')]
+  const [stage, card] = [box('cut-stage'), box('plastic')]
   const timer = part('clock')
   const ballot = span('ballot')
   const vote = part('ballot').querySelector('.slab')!.getBoundingClientRect()
@@ -191,11 +228,10 @@ function measure(root: HTMLElement, canvas: HTMLElement, part: (name: string) =>
     copy: { top: copy.top + y, right: copy.right },
     hero: span('hero'),
     order: span('order'),
-    // The film can also cut a card. That scene lies below the end of the page, where nobody scrolls.
-    card: { top: root.getBoundingClientRect().bottom + y + height, height },
+    card: span('cut'),
     horn: span('horn'),
     ballot,
-    plastic: { x: 0, y: 0, width: 1, height: 1 },
+    plastic: { x: card.left - stage.left, y: card.top - stage.top, width: card.width, height: card.height },
     sky: timer.offsetTop + timer.offsetHeight * 0.45,
     stand: { top: words.top + y - ballot.top, right: words.right },
     lamp: [vote.right, vote.top + vote.height / 2 + y - ballot.top],
@@ -218,6 +254,45 @@ function usePresence(root: { current: HTMLElement | null }): boolean {
     return () => eye.disconnect()
   }, [root])
   return on
+}
+
+// ------------------------------------------------------------------- scenes
+
+export function Refusal({ onClose }: { onClose: () => void }) {
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    button.current?.focus({ preventScroll: true })
+    const html = document.documentElement
+    html.style.overflow = 'hidden'
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', key)
+    return () => {
+      html.style.overflow = ''
+      window.removeEventListener('keydown', key)
+    }
+  }, [onClose])
+  return (
+    <div className="denial" role="alertdialog" aria-modal="true" aria-labelledby="no" aria-describedby="no-text">
+      <Wall splits={SAY.no} className="shout" />
+      <div className="denial-words">
+        <Headline id="no" label="No. You can’t sell before your crew. No captain can." splits={SAY.crew} />
+        <div id="no-text" className="denial-text">
+          <p className="head">withdraw() fails: PassengersAboard</p>
+          <p className="small">
+            This was a picture: nothing was sent. On a ship’s page, Simulate Betrayal puts the same question to the program on Solana.
+          </p>
+        </div>
+        <div className="pair">
+          <button ref={button} type="button" className="slab" onClick={onClose}>
+            Back to the ship
+          </button>
+          <Link className="slab yours" href="/ships">
+            See the ships
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** Two in a queue. Once it has been looked at, they change places. */
@@ -262,5 +337,34 @@ function Note({ before, after }: { before: string; after: string }) {
       <span data-for="before">{before}</span>
       <span data-for="after">{after}</span>
     </p>
+  )
+}
+
+/** The virtual card is cut out of the hull. The words were behind it all the time. */
+function Cut() {
+  return (
+    <section data-part="cut" className="cut" aria-labelledby="cut">
+      <div className="cut-copy">
+        <div className="cut-words">
+          <Headline id="cut" label="Why would a trader agree?" splits={SAY.why} />
+          <p className="lead">
+            Because you pay them to stay. {CAPTAIN_SHARE * 100}% of our fee on every trade their crew makes goes to the captain, who can take it to a virtual card. They don’t need to dump on you to get paid.
+          </p>
+          <p className="small soft">
+            Guests see a sandbox card. No real money moves on it. The lock has limits: <Link href="/how">see what it can’t stop</Link>.
+          </p>
+          <div className="pair">
+            <Link className="slab" href="/launch">
+              Launch a ship
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div data-part="cut-stage" className="cut-stage">
+        <div data-part="plastic" className="cut-card">
+          <Plastic address={OURS} state="live" back={false} />
+        </div>
+      </div>
+    </section>
   )
 }
