@@ -2,19 +2,15 @@
 
 import { CAPTAIN_SHARE_BPS } from '@lastout/core';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Counters } from '../shared/counters';
-import { Frame } from '../shared/dazzle/ui/Frame';
 import { useDesk, useSide } from '../shared/dazzle/ui/hooks';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { count } from '../shared/dazzle/words';
 import { shorten } from '../shared/format';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
-import { linksFor } from '../shared/site-header';
+import { PageFrame } from '../shared/page-frame';
 import { useLoad } from '../shared/use-load';
 import { useSession } from '../shared/wallet';
-import { WalletButton, Wallets } from '../shared/wallet-menu';
 import type { CaptainView } from './captains';
 import { nameOf, signed, Wait } from './captains-screen';
 import type { VoyageLog } from './metrics';
@@ -47,7 +43,6 @@ type NameOfToken = (mint: string) => string;
 
 /** Everybody who has locked their own money, with the ships they have at sea. */
 export function CaptainsScreen() {
-  const path = usePathname();
   const { me } = useSession();
   const [order, setOrder] = useState<Order>('made');
   const load = useLoad('/api/captains', parseDeck, null);
@@ -56,12 +51,8 @@ export function CaptainsScreen() {
   const token: NameOfToken = (mint) => tokens?.find((t) => t.mint === mint)?.symbol ?? shorten(mint);
   const captains = load.data;
   return (
-    <Frame
+    <PageFrame
       className="captains"
-      links={linksFor(path)}
-      notes={<Counters />}
-      wallet={(short) => <WalletButton short={short} />}
-      wallets={(what) => <Wallets what={what} />}
       pierLabel="Whom to sail with"
       pier={<Choose captains={captains} me={me?.wallet} token={token} />}
     >
@@ -91,7 +82,7 @@ export function CaptainsScreen() {
         )}
         {captains && load.stale && <p className="cap-foot small">Data from {new Date(load.loadedAt).toLocaleTimeString('en-US')}.</p>}
       </div>
-    </Frame>
+    </PageFrame>
   );
 }
 
