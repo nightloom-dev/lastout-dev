@@ -199,6 +199,14 @@
 
   /* == less room == */
 
+  /* The button names the card, so on the narrowest pier it needs smaller letters to stay on one line. */
+  @media (max-width: 379px), (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .balance .go {
+      padding-inline: 12px;
+      font-size: 17px;
+    }
+  }
+
   @media (min-width: 1000px) and (max-height: 760px) {
     .balance {
       gap: var(--s1);

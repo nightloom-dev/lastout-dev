@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { api } from '../shared/api';
 import { CAPTAIN_SHARE } from '../shared/dazzle/money';
-import { useDesk, useSide } from '../shared/dazzle/ui/hooks';
+import { useDesk } from '../shared/dazzle/ui/hooks';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { Plastic } from '../shared/dazzle/ui/Plastic';
 import { shorten, usd } from '../shared/format';
@@ -135,7 +135,7 @@ function Balance({ wallet, load }: { wallet: string; load: Load<EarningsView> })
 }
 
 function Payout({ wallet, data, loadedAt, retry }: { wallet: string; data: EarningsView } & Pick<Load<EarningsView>, 'loadedAt' | 'retry'>) {
-  const [desk, side] = [useDesk(), useSide()];
+  const desk = useDesk();
   const [message, setMessage] = useState('');
   // A payout keeps the button off until the numbers are newer than its answer.
   const [busyUntil, setBusyUntil] = useState(0);
@@ -156,7 +156,7 @@ function Payout({ wallet, data, loadedAt, retry }: { wallet: string; data: Earni
   return (
     <>
       <p className="sum" tabIndex={-1} data-arrive>{usd(data.balance)}</p>
-      {side && <p className="why">{CAPTAIN_SHARE * 100}% of our fee on every trade your crews make.</p>}
+      {desk && <p className="why">{CAPTAIN_SHARE * 100}% of our fee on every trade your crews make.</p>}
       {desk && <Plastic className="my-card" address={data.shares[0]?.pda ?? wallet} state={!card ? 'blank' : isWaiting(card) ? 'waiting' : 'live'} last4={card?.last4} back={false} />}
       <label className="small to-payout">
         {percent < 100 ? `${usd(goal - balance)} more to the next payout of ${usd(goal)}` : open ? 'The next payout opens when this one arrives' : 'Ready for a payout'}

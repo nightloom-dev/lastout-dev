@@ -11,7 +11,7 @@ vi.mock('../shared/wallet', () => ({ useSession: () => ({ me: outside.me }), Sig
 vi.mock('../shared/use-load', () => ({
   useLoad: (path: string | null) => ({ error: '', loadedAt: 0, retry: () => {}, ...(path === '/api/me/earnings' ? outside.load : {}) }),
 }));
-vi.mock('../shared/dazzle/ui/hooks', async (original) => ({ ...await original<object>(), useDesk: () => outside.desk, useSide: () => outside.desk }));
+vi.mock('../shared/dazzle/ui/hooks', async (original) => ({ ...await original<object>(), useDesk: () => outside.desk }));
 
 const earnings = (over: Partial<EarningsView> = {}): EarningsView => ({
   balance: '42680000', payouts: [], cards: [{ id: 'c', type: 'online', last4: '4242', minimum: '5000000' }],
