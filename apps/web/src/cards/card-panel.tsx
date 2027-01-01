@@ -41,7 +41,7 @@ interface Props { card: CardRow; held: HeldCard }
 export function CardSum({ card, held }: Props) {
   const { state, busy, error, stale } = held;
   const pending = isPending(card, held);
-  const status = busy ? 'Working…' : !state ? 'Loading…' : pending ? 'Waiting for the first top-up, then switches on in a few minutes' : state.frozen ? 'Frozen: payments are blocked' : 'Active';
+  const status = busy ? 'Working…' : !state ? (stale ? 'Unavailable' : 'Loading…') : pending ? 'Waiting for the first top-up, then switches on in a few minutes' : state.frozen ? 'Frozen: payments are blocked' : 'Active';
   const next = actsOf(card, held).find(([act]) => act === nextAct(card, held));
   return (
     <>

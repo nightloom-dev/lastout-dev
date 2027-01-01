@@ -29,7 +29,8 @@ export function useIssue(mode: CardRow['mode'], done: () => Promise<void>) {
     // Three refused numbers stop new cards for everyone, so a wrong one is caught here.
     const bad = type === 'standard' && !/^\+[1-9]\d{7,14}$/.test(compact);
     setBadPhone(bad);
-    if (bad) field.current?.focus();
+    // The words about the mistake push the field down, so it is brought into sight once they are there.
+    if (bad) requestAnimationFrame(() => { field.current?.focus(); field.current?.scrollIntoView({ block: 'nearest' }); });
     if (busy || bad) return;
     setBusy(true);
     setError('');

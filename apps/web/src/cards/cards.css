@@ -200,6 +200,8 @@
 
   .vc .pier .vc-phone .field {
     background: var(--fog);
+    /* The button stays at the foot of the pier, over whatever is scrolled under it. */
+    scroll-margin-bottom: 96px;
   }
 
   .vc-more {
