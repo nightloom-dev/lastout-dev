@@ -3,6 +3,7 @@
 import { MIN_BOARDING, type TradeQuote, type TradeView, type VoyageView } from '@lastout/core';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Lines } from '../shared/dazzle/ui/Pier';
 import { usd } from '../shared/format';
 import { Button, ErrorText } from '../shared/ui';
 import { readHoldings, tokens, type Holdings, type Mint } from './chain';
@@ -10,12 +11,17 @@ import {
   buildTrade, exitSale, prepareExit, quoteTrade, sendTrade, toMicroUsdc, type Order, type Ready,
 } from './trade';
 
+/** Dollars offered at a press. Any other amount is typed. */
+const PRESETS = ['1', '5', '25', '100'];
+
 interface Props {
   voyage: VoyageView;
   mint: Mint;
   holdings?: Holdings;
   /** The server and the chain agree that the phase is active and there is room. */
   open: boolean;
+  /** What speaks against boarding though it is open, to go on the same line. */
+  doubt?: string;
   /** The horn has sounded, whatever happened after it. */
   leaving: boolean;
   /** The time the captain still has to wait, in words. Shown with Evacuate once the horn has sounded. */
@@ -46,7 +52,7 @@ function useQuote(wallet: string | undefined, mint: string, usdc: bigint | null,
   return quote && quote.usdc === usdc ? quote.value : undefined;
 }
 
-export function TradePanel({ voyage, mint, holdings, open, leaving, unlock, trades, changed, children }: Props) {
+export function TradePanel({ voyage, mint, holdings, open, doubt = '', leaving, unlock, trades, changed, children }: Props) {
   const { publicKey, signTransaction } = useWallet();
   const wallet = publicKey?.toBase58();
   const [amount, setAmount] = useState('1');
@@ -96,54 +102,62 @@ export function TradePanel({ voyage, mint, holdings, open, leaving, unlock, trad
   const mine = trades.filter((t) => t.wallet === wallet);
   const pending = sent.filter((s) => s.wallet === wallet && !trades.some((t) => t.signature === s.signature));
   const signer = Boolean(wallet && signTransaction);
+  const captain = wallet === voyage.captain;
+  const aboard = !captain && BigInt(held ?? 0) > 0n;
+  // Whoever has a seat, or hears the horn, finds the way out first. Everyone else finds the way in.
+  const exitFirst = leaving || aboard;
+  const last = mine.reduce<TradeView | undefined>((a, t) => (!a || t.at > a.at ? t : a), undefined);
+  const refused = error && <ErrorText>{error}</ErrorText>;
   // Never closed by the phase: a passenger can always leave.
-  const exit = (
-    <>
-      <Button onClick={evacuate} disabled={!signer || busy.sell}>Evacuate</Button>
-      {error && <ErrorText>{error}</ErrorText>}
-    </>
-  );
+  const exit = (look: string) => <Button className={look} onClick={evacuate} disabled={!signer || busy.sell}>Evacuate</Button>;
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      {leaving && (
-        <>
-          <p className="font-semibold text-warn">{unlock}</p>
-          {exit}
-        </>
+    <div>
+      {leaving && <p className="unlock">{unlock}</p>}
+      {!captain && held === '0' && last?.side === 'sell' && (
+        <p className="landed-note">You are off this ship. Your last sale brought {usd(last.usdcAmount)}.</p>
       )}
-      {!signer && <p>Connect a wallet that can sign transactions to board or leave.</p>}
-      <p>{open ? '✓ Boarding is open' : '✕ Boarding is closed'}</p>
-      <label className="flex flex-col gap-1 text-sm">
-        Amount, USDC
-        <input
-          className="rounded-box border border-line bg-page px-3 py-2 text-base" inputMode="decimal"
-          value={amount} onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
-      {quote && <p>You get about {tokens(quote.amountOut, mint)}, at least {tokens(quote.minAmountOut, mint)}. The tokens stay on your wallet.</p>}
-      {holdings?.rent !== undefined && (
-        <p className="text-sm text-muted">
-          First purchase of this token also sets aside {(holdings.rent / 1e9).toFixed(5)} SOL as rent for your token account.
-        </p>
+      {exitFirst && (
+        <div className="ride">
+          {exit(aboard ? 'go yours' : 'go')}
+          {refused}
+          <p className="aside-note">Sells all you hold of this token for USDC. You can do it at any moment, horn or no horn.</p>
+        </div>
       )}
+      {!signer && <p className="small needs-wallet">Connect a wallet that can sign transactions to board or leave.</p>}
+      <div className="choice amounts" role="group" aria-label="How much to board with">
+        {PRESETS.map((n) => (
+          <button key={n} type="button" aria-pressed={amount === n} onClick={() => setAmount(n)}>${n}</button>
+        ))}
+        <label className="own">
+          <span className="sr-only">Amount, USDC</span>
+          <span aria-hidden="true">$</span>
+          <input className="field" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+      </div>
       <Button
-        onClick={board}
+        className={exitFirst || captain ? 'again pale' : 'go'} onClick={board}
         disabled={!signer || !open || busy.buy || usdc === null || usdc < MIN_BOARDING || held === undefined}
       >
         Board
       </Button>
-      <p>Your balance: <span data-testid="your-balance">{held === undefined ? '–' : tokens(held, mint)}</span></p>
-      {!leaving && exit}
+      {!exitFirst && refused}
+      <p className="small gate">{open ? `✓ Boarding is open${doubt}` : '✕ Boarding is closed'}</p>
+      {quote && <p className="small adding">You get about {tokens(quote.amountOut, mint)}, at least {tokens(quote.minAmountOut, mint)}. The tokens stay on your wallet.</p>}
+      <Lines rows={[
+        ['Your balance', <span data-testid="your-balance">{held === undefined ? '–' : tokens(held, mint)}</span>],
+        ...(holdings?.rent === undefined ? [] : [['Token account, once', `${(holdings.rent / 1e9).toFixed(5)} SOL`] as [string, string]]),
+      ]} />
+      {!exitFirst && <div className="go-more">{exit('pale')}</div>}
       {children}
       {mine.length + pending.length > 0 && (
-        <ul aria-label="Your trades" className="flex flex-col gap-1 text-sm">
+        <ul aria-label="Your trades" className="small log">
           {mine.map((t) => (
             <li key={t.signature}>
               {t.side === 'buy' ? 'Bought' : 'Sold'} {tokens(t.tokenAmount, mint)} for {usd(t.usdcAmount)} · ✓ Confirmed
             </li>
           ))}
-          {pending.map((s) => <li key={s.signature}>{s.side === 'buy' ? 'Buy' : 'Sale'} sent · waiting for the chain</li>)}
+          {pending.map((s) => <li key={s.signature} className="adding">{s.side === 'buy' ? 'Buy' : 'Sale'} sent · waiting for the chain</li>)}
         </ul>
       )}
     </div>

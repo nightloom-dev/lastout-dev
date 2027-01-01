@@ -51,11 +51,16 @@ export function Ship({ voyage, now, name }: { voyage: VoyageView; now: number; n
   return <ScenePicture className="ship" address={voyage.pda} lock={1} fill={fill} night={phase === 'active' ? 0 : 1} label={label} />;
 }
 
-/** Whether it is worth boarding, in one line, and why. */
-export function Verdict({ voyage, now, gain, kind }: { voyage: VoyageView; now: number; gain: number | null; kind: Kind }) {
+/** May anyone board now, and what the verdict makes of the time and the room left. */
+export function gateAt(voyage: VoyageView, now: number) {
   const slippage = voyage.impactBps === null ? null : voyage.impactBps / 100;
   const toHorn = Date.parse(voyage.autoHornAt) - now;
-  const gate = gateOf({ phase: phaseOf(voyage, now), slippage, toHorn, boardingOpen: voyage.boardingOpen });
+  return { slippage, toHorn, gate: gateOf({ phase: phaseOf(voyage, now), slippage, toHorn, boardingOpen: voyage.boardingOpen }) };
+}
+
+/** Whether it is worth boarding, in one line, and why. */
+export function Verdict({ voyage, now, gain, kind }: { voyage: VoyageView; now: number; gain: number | null; kind: Kind }) {
+  const { gate, slippage, toHorn } = gateAt(voyage, now);
   const { title, why } = verdictOf({ gate, stand: standOf(gain, kind), gain, slippage, headstart: voyage.headstartSecs, toHorn });
   return (
     <>

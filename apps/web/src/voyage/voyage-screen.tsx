@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Block } from '../shared/block';
 import { Counters } from '../shared/counters';
 import { Frame } from '../shared/dazzle/ui/Frame';
+import type { Gate } from '../shared/dazzle/verdict';
 import { BetrayalPanel } from './betrayal-panel';
 import { CaptainPanel } from './captain-panel';
 import { CardExit } from './card-exit-panel';
@@ -13,7 +14,7 @@ import { parseTokens, TOKENS_PATH } from '../shared/market';
 import { linksFor } from '../shared/site-header';
 import { useLoad, type Load } from '../shared/use-load';
 import { Chart, parseCandles, type Candle, type Mark } from './chart';
-import { gainOf, Heading, Ship, Verdict } from './heading';
+import { gainOf, gateAt, Heading, Ship, Verdict } from './heading';
 import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chain';
 import { afterHorn, useChainNow, watchVoyage } from './live';
 import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
@@ -34,6 +35,9 @@ const parseVoyage = (json: unknown) => {
 const PHASE_NAME: Record<VoyagePhase, [mark: string, word: string]> = {
   active: ['●', 'Active'], horn: ['▲', 'Horn'], unlocked: ['◇', 'Unlocked'], closed: ['✓', 'Closed'],
 };
+
+/** The verdict above the button can be against boarding while the server still takes passengers: then the button says so too. */
+const DOUBT: Partial<Record<Gate, string>> = { soon: ', but the horn is close', unknown: ', but the way out is not measured yet' };
 
 export function capacityText(impactBps: number | null): string {
   if (impactBps === null) return 'Not measured yet';
@@ -146,7 +150,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
       {({ trades }) => (
         <TradePanel
           voyage={seen!.voyage} mint={chain.mint!} holdings={chain.holdings} trades={trades}
-          {...trading!} unlock={countdown(seen!.voyage, seen!.now)}
+          {...trading!} doubt={DOUBT[gateAt(seen!.voyage, seen!.now).gate]} unlock={countdown(seen!.voyage, seen!.now)}
           changed={() => { reload(); chain.reread(); }}
         >
           <CardExit
@@ -167,6 +171,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
       pier={(
         <>
           {seen && <Verdict voyage={seen.voyage} now={seen.now} gain={gain} kind={kind} />}
+          {bridge}
           {boarding}
         </>
       )}
@@ -189,7 +194,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
         )}
       </div>
       <div className="below">
-        <div>{lock}{bridge}{capacity}</div>
+        <div>{lock}{capacity}</div>
         <div>
           <Block title="Betrayal test" load={load}>{() => <BetrayalPanel voyage={seen!.voyage} now={seen!.now} />}</Block>
           <Block title="Replay" load={load}>{() => <ReplayPanel voyage={seen!.voyage} />}</Block>
