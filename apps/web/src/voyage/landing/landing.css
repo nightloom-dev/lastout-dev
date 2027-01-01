@@ -85,6 +85,10 @@
     min-width: 168px;
   }
 
+  .landing .aside {
+    margin-top: -8px;
+  }
+
   /* Further down the camera is up against the hull, and this is said on a plate. */
   .landing .caption {
     position: absolute;
@@ -231,6 +235,103 @@
 
   .landing .rank.last {
     top: 50%;
+  }
+
+  /* ---------------------------------------------------------------- card */
+
+  /* No z-index on the section: the words go under the film, the card over it. */
+  .landing .cut {
+    position: relative;
+    display: grid;
+    height: 170svh;
+  }
+
+  .landing .cut-copy,
+  .landing .cut-stage {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: grid;
+    align-items: center;
+  }
+
+  .landing .cut-copy {
+    z-index: 0;
+  }
+
+  .landing .cut-stage {
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .landing .cut-words {
+    display: grid;
+    gap: 22px;
+    width: calc(var(--gutter) + 38vw);
+    padding: 0 0 0 var(--gutter);
+  }
+
+  .landing .cut-card {
+    justify-self: end;
+    width: min(50vw, 118svh);
+    margin-right: var(--gutter);
+    visibility: hidden;
+  }
+
+  .landing[data-card] .cut-card {
+    visibility: visible;
+  }
+
+  .landing:not([data-card]) .cut-card .face {
+    --duty: 0;
+  }
+
+  /* ------------------------------------------------------------- refusal */
+
+  .landing .denial {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--red);
+    color: var(--white);
+  }
+
+  .landing .shout {
+    position: relative;
+    /* The line boxes are higher than the letters. */
+    overflow: clip;
+    min-height: 180px;
+    contain: size;
+  }
+
+  .landing .denial-words {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    gap: 16px var(--s4);
+    align-items: end;
+    padding: 12px var(--gutter) 30px;
+  }
+
+  .landing .denial-words .headline {
+    max-height: 17svh;
+  }
+
+  .landing .denial-text {
+    display: grid;
+    gap: 6px;
+  }
+
+  .landing .denial-words .pair {
+    flex-direction: column;
+  }
+
+  .landing .denial-words .slab {
+    min-height: 60px;
   }
 
   /* ---------------------------------------------------------------- horn */
@@ -467,6 +568,10 @@
     height: 70svh;
   }
 
+  .landing[data-flat] .cut-card .plastic {
+    background: url('./film/stills/card.webp') 0 0 / 100% 100%;
+  }
+
   /* ------------------------------------------------------------- upright */
 
   /* The same line as isTall() in film/views.ts: the ship stands above the words. */
@@ -515,6 +620,11 @@
       order: 1;
       display: grid;
       grid-template-columns: auto 1fr;
+    }
+
+    .landing .hero .aside {
+      order: 2;
+      margin-top: -6px;
     }
 
     .landing .hero .lead {
@@ -593,6 +703,32 @@
       gap: 4px;
       padding-top: 18px;
     }
+
+    .landing .cut-copy,
+    .landing .cut-stage {
+      align-items: start;
+    }
+
+    .landing .cut-card {
+      justify-self: center;
+      width: min(100% - 2 * var(--gutter), 52svh);
+      margin: 28px 0 0;
+    }
+
+    .landing .cut-words {
+      width: 100%;
+      padding: calc(28px + min(100vw - 2 * var(--gutter), 52svh) / 1.586 + 30px) var(--gutter) 0;
+      gap: 16px;
+    }
+
+    .landing .denial-words {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 18px;
+    }
+
+    .landing .cut .headline {
+      max-height: 23svh;
+    }
   }
 
   /* A short phone: the picture keeps its size, and the last lines are a thumb away. */
@@ -603,6 +739,27 @@
 
     .landing .hero .shot {
       min-height: calc(100svh + 96px);
+    }
+
+    .landing .cut-card {
+      width: min(100% - 2 * var(--gutter), 44svh);
+      margin-top: 20px;
+    }
+
+    .landing .cut-words {
+      padding-top: calc(20px + min(100vw - 2 * var(--gutter), 44svh) / 1.586 + 22px);
+      gap: 12px;
+    }
+  }
+
+  /* Shorter still: the card gives way, so the button under the words stays clear of the vote. */
+  @media (max-aspect-ratio: 95/100) and (max-height: 600px) {
+    .landing .cut-card {
+      width: min(100% - 2 * var(--gutter), 34svh);
+    }
+
+    .landing .cut-words {
+      padding-top: calc(20px + min(100vw - 2 * var(--gutter), 34svh) / 1.586 + 22px);
     }
   }
 
@@ -627,6 +784,14 @@
     .landing .lane-note {
       font-size: 16px;
       font-stretch: 100%;
+    }
+
+    .landing .cut .lead {
+      font-size: 15px;
+    }
+
+    .landing .cut .slab {
+      min-height: 46px;
     }
   }
 
@@ -668,6 +833,7 @@
       font-size: 16px;
     }
 
+    .landing .aside,
     .landing .where {
       display: none;
     }
@@ -696,6 +862,50 @@
 
     .landing .pin .slab {
       min-height: 48px;
+    }
+
+    .landing .cut-words {
+      gap: 10px;
+      width: calc(var(--gutter) + 47vw);
+    }
+
+    .landing .cut-card {
+      width: 42vw;
+    }
+
+    .landing .cut .headline {
+      max-height: 34svh;
+    }
+
+    .landing .cut .lead {
+      font-size: 15px;
+    }
+
+    .landing .cut .slab {
+      min-height: 46px;
+    }
+
+    .landing .shout {
+      min-height: 120px;
+    }
+
+    .landing .denial-words {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px var(--s3);
+      padding-bottom: 12px;
+    }
+
+    .landing .denial-words .headline {
+      max-height: 26svh;
+    }
+
+    .landing .denial-words .pair {
+      flex-direction: row;
+      grid-column: 1 / -1;
+    }
+
+    .landing .denial-words .slab {
+      min-height: 46px;
     }
   }
 }

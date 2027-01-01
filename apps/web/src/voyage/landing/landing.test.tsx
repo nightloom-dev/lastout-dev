@@ -1,10 +1,12 @@
 import { HEADSTART_SECS } from '@lastout/core'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { isFramed } from '../../shared/plain-page'
 import LandingPage, { metadata } from '../../../app/(trade)/landing/page'
-import { Landing } from './landing'
+import { Landing, Refusal } from './landing'
 import { CLOSES, LIST } from './vote'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/landing' }))
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
@@ -17,6 +19,7 @@ describe('the landing', () => {
     expect(html).toMatch(/<a class="slab" href="\/ships">See the ships</)
     expect(over).toMatch(/<a class="slab yours" href="\/ships">See the ships</)
     expect(html).toMatch(/href="\/launch"[^>]*>Launch</)
+    expect(html).toMatch(/<a class="slab" href="\/launch">Launch a ship</)
   })
 
   it('asks for the vote in the first scene and in the last one, while there is a vote', () => {
@@ -63,7 +66,7 @@ describe('the landing', () => {
 
   it('has one title, and a name for every part after it', () => {
     expect(html.match(/<h1/g)).toHaveLength(1)
-    for (const id of ['order', 'ballot']) {
+    for (const id of ['order', 'cut', 'ballot']) {
       expect(html).toContain(`aria-labelledby="${id}"`)
       expect(html).toMatch(new RegExp(`<h2 id="${id}"[^>]*aria-label="`))
     }
@@ -74,5 +77,20 @@ describe('the landing', () => {
   it('stands in its own frame and stays out of search engines', () => {
     expect(isFramed('/landing')).toBe(true)
     expect(metadata.robots).toEqual({ index: false, follow: false })
+  })
+})
+
+describe('the refusal', () => {
+  const html = renderToStaticMarkup(<Refusal onClose={() => undefined} />)
+
+  it('is a dialog that names the error and admits that nothing was sent', () => {
+    expect(html).toContain('role="alertdialog"')
+    expect(text(html)).toContain('withdraw() fails: PassengersAboard')
+    expect(text(html)).toContain('nothing was sent')
+  })
+
+  it('leads back to the ship and on to the real ones', () => {
+    expect(html).toMatch(/<button[^>]*>Back to the ship</)
+    expect(html).toContain('href="/ships"')
   })
 })
