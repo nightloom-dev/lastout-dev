@@ -1,0 +1,114 @@
+/* The scanner. What a wallet did stands on the picture side and is measured against it. */
+@layer components {
+  .found {
+    container: found / inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .found .page-title {
+    font-size: clamp(0px, 6.2cqw, 112px);
+  }
+
+  .found > :is(.lead, section) {
+    padding-inline: var(--gutter);
+  }
+
+  .found > .lead {
+    max-width: none;
+  }
+
+  .found > .refusal {
+    margin-left: var(--gutter);
+    max-width: calc(100% - 2 * var(--gutter));
+  }
+
+  .found-sea {
+    width: 100%;
+    height: clamp(96px, 19cqw, 240px);
+    border-block: 2px solid var(--ink);
+  }
+
+  /* Nothing is asked yet, so the sea has all the room. */
+  .found-sea:last-child {
+    height: clamp(160px, 45cqw, 56svh);
+  }
+
+  .found section {
+    display: grid;
+    gap: var(--s2);
+  }
+
+  .found section > p {
+    max-width: 72ch;
+  }
+
+  .found .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .found dl {
+    border-top: 2px solid var(--ink);
+  }
+
+  .found dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s2);
+    padding-block: var(--s1) 10px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .found dd {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: clamp(17px, 2cqw, 24px);
+    line-height: 1.15;
+    text-align: right;
+  }
+
+  /* The answer to the question of the page. */
+  .found dl div:first-child dd {
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: clamp(28px, 5cqw, 64px);
+    line-height: 1;
+  }
+
+  .scan .pier form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+
+  .scan .pier .verdict {
+    margin-bottom: var(--s1);
+  }
+
+  /* White on the white pier would not be seen. */
+  .scan .pier .field {
+    background: var(--fog);
+  }
+
+  @container found (max-width: 559px) {
+    /* Less room, narrower letters: the name stays on one line. */
+    .found .page-title {
+      font-size: 8.4cqw;
+      font-stretch: var(--plain);
+    }
+
+    .found {
+      gap: var(--s2);
+    }
+
+    /* The sheet takes the lower half, so the answer comes up to meet it. */
+    .found-sea:not(:last-child) {
+      height: var(--s4);
+    }
+  }
+}
