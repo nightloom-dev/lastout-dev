@@ -6,7 +6,7 @@ import { Block } from '../shared/block';
 import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
-import { HowScreen } from './how-screen';
+import { HowScreen, ShipsNow } from './how-screen';
 import { FeaturedVoyage, ShipList } from './ships';
 import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
@@ -197,6 +197,38 @@ describe('/how', () => {
     const html = renderToStaticMarkup(<HowScreen />);
     for (const part of ['second wallet', 'did not lock', 'freeze or pause', 'replace the program', 'until January 6']) {
       expect(html).toContain(part);
+    }
+  });
+
+  const load = { data: undefined, error: '', loadedAt: now, stale: false, retry: () => {} };
+  const counted = (over: object) => renderToStaticMarkup(<ShipsNow load={{ ...load, ...over }} now={now} />);
+  const fleet = {
+    skew: 0,
+    voyages: [voyage(), voyage({ pda: 'b' }), voyage({ pda: 'c', hornAt: at(-5) }), voyage({ pda: 'd', closedAt: at(-1) })],
+  };
+
+  it('counts the locked ships apart from those after the horn and leaves out the closed', () => {
+    const html = counted({ data: fleet });
+    expect(html).toContain('<p class="how-sum">2</p>');
+    expect(html).toContain('the crew goes first</dt><dd>1</dd>');
+    expect(html).toContain('the captain can leave</dt><dd>0</dd>');
+    expect(html).not.toContain('Showing data from');
+  });
+
+  it('never shows a number it has not read', () => {
+    expect(counted({})).toContain('Loading…');
+    const failed = counted({ error: 'The list is off.' });
+    expect(failed).toContain('The list is off.');
+    expect(failed).toContain('Retry');
+    for (const html of [counted({}), failed]) expect(html).not.toContain('how-sum');
+    expect(counted({ data: { skew: 0, voyages: [] } })).toContain('No voyage is locked right now');
+  });
+
+  it('says how old the numbers are once the list stops answering', () => {
+    for (const over of [{ stale: true }, { error: 'The list is off.' }]) {
+      const html = counted({ data: fleet, ...over });
+      expect(html).toContain('Showing data from');
+      expect(html).toContain('<p class="how-sum">2</p>');
     }
   });
 });
