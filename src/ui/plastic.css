@@ -1,0 +1,96 @@
+/* The virtual card: ui/Plastic.tsx. */
+
+/* A card is one object: everything on it is measured in shares of its width. */
+.plastic {
+  position: relative;
+  aspect-ratio: 1.586;
+  background: var(--white);
+  container-type: inline-size;
+}
+
+.plastic canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* No WebGL 2: a card in one flat paint. */
+.no-paint ~ * .plastic {
+  background: var(--ink);
+}
+
+/* The faces open and close with the paint behind them. */
+.face {
+  --duty: 1;
+  position: absolute;
+  inset: 0;
+  mask-image: repeating-linear-gradient(118deg, #000 0 calc(var(--duty) * 40px), transparent calc(var(--duty) * 40px) 40px);
+  transition: --duty 520ms var(--glide);
+}
+
+.plastic:not([data-back]) .rear,
+.plastic[data-back] .front {
+  --duty: 0;
+}
+
+.plate {
+  position: absolute;
+  background: var(--white);
+  color: var(--ink);
+  transition: background-color 0s 450ms;
+}
+
+.plate.mark {
+  top: 0;
+  left: 0;
+  padding: 2cqw 2.4cqw 2cqw 2.2cqw;
+}
+
+.plate.mark svg {
+  height: 4cqw;
+}
+
+.plate.number {
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 1.6cqw;
+  padding: 1.1cqw 2.2cqw 1.5cqw;
+  white-space: nowrap;
+}
+
+.plate.number b {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: var(--wide);
+  font-size: max(18px, 4.7cqw);
+  line-height: 1;
+}
+
+.strap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--s3);
+  padding: 16px 20px 18px;
+  background: var(--white);
+}
+
+.strap b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: var(--plain);
+  font-size: max(17px, 3.8cqw);
+}
+
+.plastic[data-state='frozen'] .plate,
+.plastic[data-state='frozen'] .strap {
+  background: var(--fog);
+}

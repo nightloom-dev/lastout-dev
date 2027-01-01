@@ -1,0 +1,878 @@
+/*
+ * The voyage. Layers, from the back: the clock of the night (1), the chart (2),
+ * the words (3), the pier (6), the ship (7), the plates and the header (8). The
+ * ship is above the pier because its bow leans over it. At night it goes behind
+ * the words, and while night or day is on its way it covers everything but the pier.
+ */
+.voyage .hero {
+  position: relative;
+  height: max(calc(100svh - var(--alarm)), 700px, var(--need, 0px));
+}
+
+.voyage .hero[data-night] {
+  background: var(--night);
+  color: var(--white);
+}
+
+.voyage[data-night] {
+  background: var(--night);
+}
+
+.voyage .below {
+  position: relative;
+  background: var(--fog);
+}
+
+.wake,
+.boat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+
+.wake {
+  z-index: 2;
+  width: 100%;
+}
+
+.boat {
+  z-index: 7;
+  width: calc(100% + 26px);
+  pointer-events: none;
+}
+
+.hero[data-night] .wake {
+  visibility: hidden;
+}
+
+.hero[data-night] .boat {
+  z-index: 3;
+}
+
+.voyage[data-spreading] .sea > .header,
+.hero[data-turning] .plates,
+.hero[data-turning] .fleet {
+  z-index: 4;
+}
+
+/* ------------------------------------------------------- on the sky */
+
+.words {
+  position: relative;
+  z-index: 3;
+  width: calc(var(--w, 1056px) * 0.57);
+  padding: 94px 0 0 40px;
+}
+
+.ticker {
+  width: 100%;
+  margin-left: -4px;
+  max-height: calc(var(--w, 1056px) * 0.094);
+}
+
+.quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  margin-top: 13px;
+}
+
+.quote small {
+  font: 450 15px/1.2 var(--text);
+}
+
+.passport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 7px;
+  color: var(--ink-soft);
+}
+
+.passport b {
+  color: var(--ink);
+}
+
+.claims {
+  display: grid;
+  gap: 12px;
+  width: calc(var(--w, 1056px) * 0.428);
+  margin-top: 14px;
+  font-size: clamp(15px, calc(var(--w, 1056px) * 0.0118), 18px);
+  line-height: 1.35;
+}
+
+.claims > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(150px, calc(var(--w, 1056px) * 0.18), 200px);
+  gap: 8px 18px;
+  align-items: center;
+}
+
+.claims small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.claims .slab {
+  padding-inline: 8px;
+  font-stretch: 96%;
+  white-space: nowrap;
+}
+
+.master {
+  text-wrap: pretty;
+}
+
+/* One line above the chart, whatever is read from it: nothing here may push the chart. */
+.frames {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 34px;
+  margin: 10px 0 0 -8px;
+}
+
+.frames .choice {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.frames button {
+  min-width: 42px;
+  min-height: 34px;
+  padding: 0 9px 2px;
+  font-size: 14px;
+}
+
+.reading {
+  position: relative;
+  display: grid;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.reading b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 14px;
+}
+
+.chart-place {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+}
+
+.chart-touch {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.chart-touch:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ------------------------------------------------- at the edge of the pier */
+
+.plates {
+  position: absolute;
+  z-index: 8;
+  inset: 0 0 auto auto;
+  pointer-events: none;
+}
+
+.plate-price {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.plate-price small {
+  font: 450 13px/1 var(--text);
+}
+
+.plate-price.now {
+  top: var(--now);
+  height: 30px;
+  background: var(--ink);
+  color: var(--white);
+}
+
+.plate-price.paid {
+  top: var(--paid);
+  height: 27px;
+  background: var(--white);
+}
+
+.gap {
+  position: absolute;
+  top: var(--gap-at);
+  right: 0;
+  width: 20px;
+  height: var(--gap);
+  background: repeating-linear-gradient(118deg, var(--ink) 0 4px, var(--white) 4px 9px);
+}
+
+/* ------------------------------------------------------------- the fleet */
+
+.fleet {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.fleet ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.fleet a {
+  display: block;
+  text-decoration: none;
+}
+
+.fleet a > span {
+  display: block;
+  padding-left: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.fleet li:first-child a > span {
+  padding-left: 40px;
+}
+
+.fleet small {
+  font-size: 14px;
+}
+
+.fleet .mini {
+  width: 100%;
+  height: 88px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.fleet [aria-current] .mini {
+  padding-bottom: 0;
+  border-bottom-width: 10px;
+}
+
+@media (hover: hover) {
+  .fleet a:hover .label {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* ------------------------------------------------------------- betrayal */
+
+/* Behind the word, so that it is there when the word opens. */
+.receipt {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  top: calc(var(--w, 1056px) * 0.094 + 144px);
+  width: min(540px, 100%);
+  padding: 20px 24px 22px 40px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  background: var(--red);
+  color: var(--white);
+}
+
+.receipt:focus {
+  outline: none;
+}
+
+.receipt summary {
+  min-height: 32px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.receipt li {
+  overflow-wrap: anywhere;
+}
+
+.receipt :focus-visible {
+  outline-color: var(--white);
+}
+
+.receipt-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 4px;
+}
+
+.receipt .link {
+  min-height: 44px;
+}
+
+/* ---------------------------------------------------------------- night */
+
+.night-words {
+  padding-top: 84px;
+}
+
+.horn-clock {
+  position: relative;
+  z-index: 1;
+  margin-left: 26px;
+  font-size: min(calc((var(--w, 1056px) - 40px) / var(--digits)), calc(var(--h, 900px) * 0.4));
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  color: var(--fog);
+}
+
+.horn-words {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  gap: 14px;
+  width: calc(var(--w, 1056px) * 0.38);
+  margin: 40px 0 0 40px;
+}
+
+.horn-words .title {
+  font-size: clamp(30px, calc(var(--w, 1056px) * 0.0436), 62px);
+}
+
+.horn-left {
+  margin-top: 14px;
+  font-size: 18px;
+}
+
+.horn-left b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: var(--broad);
+}
+
+.exits li {
+  display: grid;
+  grid-template-columns: 48px 18px minmax(0, 1fr);
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.exits .pane,
+.manifest .pane {
+  width: 8px;
+  height: 11px;
+}
+
+.hero[data-night] .pane {
+  box-shadow: 0 0 0 2px var(--hull-night);
+}
+
+.hero[data-night] .pane.off {
+  background: var(--glass);
+}
+
+/* -------------------------------------------------------- on the pier */
+
+.exit {
+  flex: 1;
+  margin: 0 calc(-1 * var(--edge)) calc(-1 * var(--foot));
+  padding: 34px 30px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.exit small {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.exit-word {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 84%;
+  font-size: 117px;
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .exit:hover .exit-word {
+    text-decoration: underline;
+    text-decoration-thickness: 9px;
+    text-underline-offset: 12px;
+  }
+}
+
+.exit:focus-visible {
+  outline-offset: -8px;
+  outline-width: 5px;
+}
+
+.ride-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  min-height: 44px;
+  margin-top: 6px;
+}
+
+.ride-more .link {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.rehearse {
+  display: grid;
+  gap: 10px;
+  margin: 18px calc(-1 * var(--edge)) 0;
+  padding: 14px var(--edge) 18px;
+  background: var(--fog);
+}
+
+/* ------------------------------------------- the chart below the picture */
+
+.wide-chart {
+  position: relative;
+  --lead: 16px;
+  margin-inline: calc(-1 * var(--gutter));
+}
+
+.wide-chart canvas {
+  width: 100%;
+  height: 236px;
+  touch-action: pan-y;
+}
+
+.wide-chart .frames {
+  height: 44px;
+  margin: 0 0 6px 7px;
+}
+
+.wide-chart .frames button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.wide-chart .plate-price {
+  height: auto;
+  padding: 1px 8px 3px;
+  font: 600 13px/1.4 var(--text);
+}
+
+.wide-chart .plate-price.paid {
+  top: auto;
+}
+
+.wide-chart .plate-price.now {
+  top: auto;
+}
+
+/* ------------------------------------------------- a narrower desk */
+
+/* A low window: the words move together, so that the whole chart is above the fold. */
+@media (min-width: 1000px) and (max-height: 799px) {
+  .words {
+    padding-top: 84px;
+  }
+
+  .ticker {
+    max-height: min(calc(var(--w, 1056px) * 0.094), 70px);
+  }
+
+  .quote {
+    margin-top: 9px;
+  }
+
+  .passport {
+    margin-top: 4px;
+  }
+
+  .claims {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .claims small {
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  .frames {
+    margin-top: 6px;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1399px) {
+  /* A few px more, and the promises take a line less each. */
+  .claims {
+    width: calc(var(--w, 896px) * 0.45);
+  }
+
+  .claims > div {
+    grid-template-columns: minmax(0, 1fr) 148px;
+    column-gap: 14px;
+  }
+}
+
+/* No room for both: while the chart is read, the reading stands where the choice was. */
+@media (max-width: 1199px) {
+  .frames:has(.reading b) .choice {
+    visibility: hidden;
+  }
+
+  .reading {
+    position: absolute;
+    left: var(--lead, 41px);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1399px) {
+  .claims .slab {
+    font-size: 15px;
+    font-stretch: 84%;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  /* The words take more lines here, and the chart begins below them. */
+  .voyage .hero {
+    height: max(calc(100svh - var(--alarm)), 780px, var(--need, 0px));
+  }
+
+  .quote {
+    font-size: 17px;
+    gap: 0 12px;
+  }
+
+  /* It ends before the stern does. */
+  .frames .reading,
+  .frames .reading b {
+    font-size: 13px;
+  }
+
+  .claims > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .claims .slab {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  .exit-word {
+    font-size: 102px;
+  }
+}
+
+/* --------------------------------------------------- a phone on its side */
+
+@media (max-width: 999px) {
+  /* What the pier has no room for. */
+  .promises {
+    display: grid;
+    gap: 28px;
+  }
+
+  .promises .lines {
+    margin-top: 8px;
+  }
+
+  .promises .aboard {
+    margin-top: 7px;
+  }
+
+  .voyage .sea > .header {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+  }
+
+  .claims {
+    width: auto;
+    max-width: 600px;
+    margin-top: 0;
+  }
+
+  .claims > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 4px;
+  }
+
+  .claims button.link {
+    min-height: 44px;
+  }
+
+  .proofs {
+    position: absolute;
+    z-index: 8;
+    left: var(--gutter);
+    display: grid;
+    gap: 8px;
+  }
+
+  .proofs .slab {
+    width: 104px;
+    min-height: 48px;
+    padding-inline: 6px;
+    font-size: 14px;
+    font-stretch: 84%;
+  }
+
+  .hero[data-turning] .proofs {
+    z-index: 4;
+  }
+
+  .receipt {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    padding: 18px var(--gutter) 16px;
+  }
+}
+
+@media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+  .voyage .hero {
+    height: max(calc(100svh - var(--alarm)), 330px);
+  }
+
+  .words {
+    padding: 58px 0 0 var(--gutter);
+    width: 62%;
+  }
+
+  .ticker {
+    width: 80%;
+  }
+
+  .quote {
+    margin-top: 8px;
+    font-size: 15px;
+    gap: 0 8px;
+  }
+
+  .quote small {
+    font-size: 13px;
+  }
+
+  .proofs {
+    top: 148px;
+  }
+
+  .night-words {
+    padding-top: 56px;
+  }
+
+  .horn-clock {
+    margin-left: 12px;
+  }
+
+  .horn-words {
+    gap: 6px;
+    margin: 16px 0 0 var(--gutter);
+  }
+
+  .horn-words .title {
+    font-size: 24px;
+  }
+
+  .horn-words .lead {
+    font-size: 14px;
+  }
+
+  .horn-left {
+    margin-top: 0;
+    font-size: 15px;
+  }
+
+  .exits {
+    display: none;
+  }
+
+  .exit {
+    padding: 18px var(--edge) 20px;
+    font-size: 15px;
+  }
+
+  .exit-word {
+    font-size: 84px;
+  }
+}
+
+/* --------------------------------------------------- a phone that stands */
+
+@media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+  .voyage .hero {
+    height: max(calc(100svh - var(--pier, 250px) - var(--alarm)), 480px);
+  }
+
+  .boat {
+    width: 100%;
+  }
+
+  .words {
+    width: auto;
+    padding: 110px 14px 0;
+  }
+
+  .ticker {
+    margin-left: 0;
+    max-height: calc(var(--w, 390px) * 0.143);
+  }
+
+  .quote {
+    margin-top: 12px;
+    padding-left: 2px;
+    font-size: 17px;
+    font-stretch: 112%;
+    gap: 0 8px;
+  }
+
+  .quote small {
+    font-size: 14px;
+  }
+
+  .plate-price.paid {
+    height: auto;
+    padding: 1px 16px 3px 8px;
+    font: 600 13px/1.5 var(--text);
+  }
+
+  .proofs {
+    top: calc(var(--w, 390px) * 0.143 + 160px);
+  }
+
+  .night-words {
+    padding-top: 76px;
+  }
+
+  .voyage[data-night] .header nav {
+    display: none;
+  }
+
+  .horn-clock {
+    margin-left: 12px;
+    font-size: min(calc((var(--w, 390px) - 24px) / var(--digits)), calc(var(--h, 634px) * 0.24));
+  }
+
+  .horn-words {
+    position: static;
+    width: auto;
+    margin: 20px var(--gutter) 0;
+    gap: 4px;
+  }
+
+  .horn-words > * {
+    position: relative;
+    z-index: 4;
+  }
+
+  .horn-words .title {
+    font-size: 22px;
+    font-stretch: 112%;
+  }
+
+  .horn-words .lead {
+    font-size: 15px;
+  }
+
+  .horn-left {
+    margin: 6px 0 0;
+    font-size: 16px;
+  }
+
+  .exits {
+    display: none;
+  }
+
+  .exit {
+    flex: none;
+    width: calc(100% + 2 * var(--edge));
+    min-height: 168px;
+    padding: 14px var(--edge) max(20px, env(safe-area-inset-bottom));
+    font-size: 16px;
+  }
+
+  .exit br,
+  .exit-what {
+    display: none;
+  }
+
+  .exit-word {
+    font-size: min(13.6vw, 84px);
+    font-stretch: 112%;
+  }
+
+  .ride-more {
+    margin-top: 2px;
+  }
+
+  /* One line under the sheet: it ends where the phone does. */
+  .rehearse {
+    margin: 4px calc(-1 * var(--edge)) calc(-1 * var(--foot));
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .rehearse .slab {
+    min-height: 44px;
+    font-size: 14px;
+    font-stretch: 84%;
+    padding-inline: 12px;
+  }
+
+  .promises {
+    padding-block: 20px 24px;
+  }
+
+  .voyage .pier .aside-note {
+    margin-top: 9px;
+    line-height: 1.3;
+  }
+}
+
+/* A short phone: the picture needs the line more than a sentence nobody can act on. */
+@media (max-width: 999px) and (min-height: 521px) and (max-height: 720px) and (orientation: portrait) {
+  .ride-more .tell:not(:has(button)) {
+    display: none;
+  }
+}

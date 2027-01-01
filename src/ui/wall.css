@@ -1,0 +1,37 @@
+/* A word as large as what it stands on: ui/Wall.tsx. It shuts like a door and opens by its stripes. */
+.wall {
+  position: absolute;
+  z-index: 9;
+  inset: 0 0 auto;
+  height: 100svh;
+  max-height: 100%;
+  color: var(--red);
+  pointer-events: none;
+}
+
+.wall[data-closing] {
+  --duty: 0;
+  mask-image: repeating-linear-gradient(118deg, #000 0 calc(var(--duty) * 60px), transparent calc(var(--duty) * 60px) 60px);
+  transition: --duty 480ms var(--glide);
+}
+
+@starting-style {
+  .wall[data-closing] {
+    --duty: 1;
+  }
+}
+
+.wall-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  text-align: center;
+  animation: shut 110ms linear;
+}
+
+@keyframes shut {
+  from {
+    transform: scaleY(0);
+  }
+}

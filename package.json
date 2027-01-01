@@ -1,0 +1,33 @@
+{
+  "name": "lastout",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LastOut: social trading where the captain's position is locked until the crew has left. Front end and the Dazzle design system.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^6.0.2",
+    "@fontsource-variable/golos-text": "^6.0.1",
+    "earcut": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

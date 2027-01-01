@@ -1,0 +1,74 @@
+/*
+ * Dazzle tokens.
+ *
+ * Paints are named after what they are, not where they go: the rules for use
+ * live in docs/design-system.md. The engine keeps the same values in
+ * src/engine/paints.ts, and test/tokens.test.ts checks that they agree.
+ */
+
+@font-face {
+  /* Anybody draws plus and minus as specks. These two signs come from Golos. */
+  font-family: 'Signs';
+  src: url('@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+2B, U+2212;
+}
+
+/*
+ * The one motion value. A surface is a set of stripes; --duty is how thick they
+ * are. 1 is solid, 0 is gone. Everything opens and closes by this number.
+ */
+@property --duty {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+:root {
+  /* Day */
+  --fog: #b9c7c9;
+  --ink: #14181c;
+  --white: #f7f9f8;
+  --blue: #1f4e8c;
+  --pink: #b98aa6;
+  --blush: #e3c3cf;
+
+  /* Danger only: betrayal, a full ship, a failed call. Never decoration. */
+  --red: #c93a24;
+
+  /* Night, after the horn */
+  --night: #10252e;
+  --hull-night: #0a181e;
+  --lamp: #ffc864;
+  --lamp-dim: #d99a3c;
+  --glass: #15303a;
+  --yours: #ff9ec4;
+
+  /* Ink with the fog showing through, for secondary text. 5.8:1 on fog. */
+  --ink-soft: #39434a;
+
+  /* Type. Width is data: the less time is left, the narrower the letters.
+     Anybody has no Cyrillic, so Russian letters in a heading come from Golos. */
+  --display: 'Signs', 'Anybody Variable', 'Golos Text Variable', 'Arial Black', sans-serif;
+  --text: 'Golos Text Variable', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --wide: 150%;
+  --broad: 122%;
+  --plain: 100%;
+
+  /* Space: one step is 8px. */
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 40px;
+  --s5: 64px;
+  --gutter: clamp(16px, 2.8vw, 40px);
+
+  /* Time */
+  --turn: 320ms;
+  --glide: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Stripes used by the interface itself */
+  --lean: 118deg;
+  --pitch: 18px;
+}

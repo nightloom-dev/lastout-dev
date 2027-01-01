@@ -1,0 +1,356 @@
+/* The virtual card: one huge object, and the ships it can be painted like. */
+.vc-sea {
+  container: vc / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: max(calc(100svh - var(--alarm)), 640px);
+  padding-top: 96px;
+}
+
+.vc-holder {
+  --tall: calc((max(100svh - var(--alarm), 640px) - 96px - 250px) * 1.586);
+  position: relative;
+  width: min(100cqw - 2 * var(--gutter), var(--tall), 1180px);
+  margin-left: var(--gutter);
+}
+
+.vc-holder .wall {
+  height: 100%;
+}
+
+/* What has just been paid. It opens and closes by its stripes, like everything else. */
+.vc-slip {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 34%;
+  padding: 16px 28px 18px 22px;
+  background: var(--yours);
+  color: var(--ink);
+  font-size: clamp(15px, 1.7cqw, 20px);
+  line-height: 1.3;
+  mask-image: repeating-linear-gradient(118deg, #000 0 calc(var(--duty) * 40px), transparent calc(var(--duty) * 40px) 40px);
+  animation: slip 2200ms var(--glide) both;
+}
+
+.vc-slip b {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: var(--wide);
+  font-size: clamp(28px, 4.6cqw, 62px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+@keyframes slip {
+  0%,
+  100% {
+    --duty: 0;
+  }
+
+  18%,
+  82% {
+    --duty: 1;
+  }
+}
+
+/* --------------------------------------------------------------- paint */
+
+.vc-paint {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.vc-paint h2 {
+  padding: 0 var(--gutter) 10px;
+  font: 500 15px/1.4 var(--text);
+}
+
+.vc-paint ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-bottom: 2px solid var(--ink);
+}
+
+.vc-paint button {
+  display: block;
+  width: 100%;
+  padding: 0 0 8px;
+}
+
+.vc-paint canvas {
+  width: 100%;
+  height: clamp(40px, 9.4cqw, 132px);
+}
+
+.vc-paint button[aria-pressed='true'] {
+  box-shadow: inset 0 -8px 0 var(--ink);
+}
+
+.vc-paint button:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .vc-paint button:hover:not([aria-pressed='true']) {
+    box-shadow: inset 0 -4px 0 var(--ink);
+  }
+}
+
+.no-paint ~ * .vc-paint {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- pier */
+
+/* Which money it is says the plate on every other page. Here it can be switched, and the two share the row. */
+.pier-top:has(.vc-modes) .purse-button {
+  padding-inline: 18px;
+  font-stretch: 108%;
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .pier-top:has(.vc-modes) .purse-button {
+    padding-inline: 14px;
+    font-stretch: 84%;
+  }
+}
+
+.pier-top .vc-modes {
+  flex-wrap: nowrap;
+  margin: 0 auto 0 -10px;
+}
+
+.pier-top .vc-modes button {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 15px;
+  font-stretch: 108%;
+}
+
+.vc-kinds {
+  margin: 14px 0 0 -13px;
+}
+
+.vc-kinds + .lines {
+  margin-top: 8px;
+}
+
+.vc-phone {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+.vc .pier .vc-phone .field {
+  background-color: var(--fog);
+}
+
+.vc-more {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.vc-more .slab {
+  --a: var(--fog);
+  --b: var(--blush);
+  --on: var(--ink);
+  min-height: 50px;
+  font-size: 16px;
+}
+
+.vc-more .slab[disabled] {
+  --b: var(--white);
+}
+
+.vc-fees {
+  align-self: start;
+  min-height: 44px;
+  margin-top: 4px;
+  text-align: left;
+}
+
+.vc-code {
+  margin-top: 14px;
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 138%;
+  font-size: 52px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bank ol {
+  display: grid;
+  gap: 7px;
+}
+
+.manifest.bank li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: baseline;
+  line-height: 1.35;
+}
+
+.bank small {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.bank li[data-refused] span {
+  justify-self: start;
+  margin-left: -6px;
+  padding: 1px 6px 2px;
+  background: var(--red);
+  color: var(--white);
+}
+
+/* ---------------------------------------------------------------- below */
+
+.vc-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 56px;
+  padding: 64px var(--gutter) 88px;
+}
+
+.vc-about dl {
+  margin-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+
+.vc-about dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0 11px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.vc-about dd {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 20px;
+}
+
+.vc-rules p {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+
+@media (min-width: 1000px) and (max-height: 860px) {
+  .manifest.bank li:nth-child(n + 3) {
+    display: none;
+  }
+
+  .vc-more .slab {
+    min-height: 46px;
+  }
+}
+
+@media (min-width: 1000px) and (max-height: 740px) {
+  .manifest.bank {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------ a phone on its side */
+
+@media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+  .vc-sea {
+    min-height: max(calc(100svh - var(--alarm)), 330px);
+    padding-top: 60px;
+  }
+
+  .vc-holder {
+    --tall: calc((max(100svh - var(--alarm), 330px) - 60px - 104px) * 1.586);
+  }
+
+  .vc-paint {
+    padding-top: 10px;
+  }
+
+  .vc-paint h2 {
+    display: none;
+  }
+
+  .vc-more .slab {
+    font-size: 14px;
+    font-stretch: 100%;
+  }
+
+  .vc-code {
+    font-size: 40px;
+  }
+
+  /* The switch takes its room. */
+  .pier-top:has(.vc-modes) .pane {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------ a phone that stands */
+
+@media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+  .vc-sea {
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .vc-sea .vc-modes {
+    margin: 6px 0 12px 3px;
+  }
+
+  .vc-holder {
+    width: calc(100cqw - 2 * var(--gutter));
+    max-width: 640px;
+  }
+
+  .vc-paint {
+    padding-top: 18px;
+  }
+
+  .vc-page {
+    display: grid;
+    gap: 22px;
+    padding-block: 24px 0;
+  }
+
+  .vc-page:empty {
+    display: none;
+  }
+
+  .vc-page > * {
+    margin-top: 0;
+  }
+
+  .vc-page .vc-more .slab {
+    --a: var(--white);
+  }
+
+  .vc-page .bank {
+    display: block;
+    margin: 0;
+    padding: 14px 0 0;
+  }
+
+  .vc-page .bank li:nth-child(n) {
+    display: grid;
+  }
+
+  .vc-about {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 44px;
+  }
+}

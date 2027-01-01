@@ -1,0 +1,522 @@
+/*
+ * How the lock works. One picture that one dial turns, and under it what the lock
+ * is not. Measured against the width that is left next to the pier.
+ */
+.how-tale {
+  container: how / inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: max(calc(100svh - var(--alarm)), 700px);
+}
+
+/* Night runs over the words as well, so the picture is as large as all of this. */
+.how-view {
+  position: relative;
+  overflow: hidden;
+}
+
+.how-view[data-shade='night'] {
+  background: var(--night);
+  color: var(--white);
+}
+
+.how-view canvas {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.how-view[data-shade='turning'] canvas {
+  z-index: 5;
+}
+
+.how[data-spreading] .sea > .header {
+  z-index: 4;
+}
+
+.how-words {
+  position: relative;
+  z-index: 3;
+  padding: 98px var(--gutter) 18px;
+}
+
+.how-title {
+  max-height: 9.2cqw;
+}
+
+/* Two lines, whether they are needed or not: the ship below may not jump. */
+.how-line {
+  min-height: 2.84em;
+  max-width: 70ch;
+  margin-top: 20px;
+}
+
+.no-paint ~ * .how-tale {
+  height: auto;
+}
+
+/* ------------------------------------------------------------- the dial */
+
+/* White, like the pier: this is where the hands go. */
+.how-dial {
+  position: relative;
+  z-index: 6;
+  padding: 16px var(--gutter) 14px;
+  background: var(--white);
+}
+
+.how-name {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.how-name label {
+  white-space: nowrap;
+}
+
+.how-name .link {
+  min-width: 76px;
+  text-align: left;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.how-dial output {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A name stands under the place where the handle goes when it is picked. */
+.how-stops {
+  position: relative;
+  height: 44px;
+}
+
+.how-stops li {
+  position: absolute;
+  left: calc(11px + var(--at) * (100% - 22px));
+  translate: -50%;
+}
+
+.how-stops li:first-child {
+  left: -10px;
+  translate: none;
+}
+
+.how-stops li:last-child {
+  left: auto;
+  right: -10px;
+  translate: none;
+}
+
+.how-stops button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px 2px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.how-stops [aria-current] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+@media (hover: hover) {
+  .how-stops button:not([aria-current]):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* The smallest phones: narrower letters before anything else. */
+@container how (max-width: 383px) {
+  .how-dial .how-name label,
+  .how-stops .how-stop {
+    font-stretch: 76%;
+  }
+
+  .how-dial output {
+    font-size: 13px;
+  }
+}
+
+@container how (max-width: 339px) {
+  .how-dial .how-name {
+    grid-column: 1 / -1;
+  }
+
+  .how-dial output {
+    text-align: left;
+  }
+
+  .how-stops .how-stop {
+    font-stretch: 62%;
+  }
+}
+
+/* ------------------------------------------------------------- the pier */
+
+.how-no b {
+  overflow-wrap: anywhere;
+}
+
+.how-no {
+  margin-top: 16px;
+}
+
+.how-no ol {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.how-no li {
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------- what it can't */
+
+.how-rest {
+  container: rest / inline-size;
+}
+
+.how-cant {
+  padding: 64px var(--gutter) 72px;
+  background: var(--ink);
+  color: var(--white);
+}
+
+.how-cant-title {
+  max-height: 11cqw;
+}
+
+.how-cant dl {
+  margin-top: 40px;
+}
+
+.how-cant dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 10px 40px;
+  padding: 18px 0 26px;
+  border-top: 2px solid var(--white);
+}
+
+.how-cant dt {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 108%;
+  font-size: clamp(24px, 3.5cqw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.how-cant dd {
+  padding-top: 0.3em;
+  font-size: clamp(16px, 1.6cqw, 19px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.how-cant :focus-visible {
+  outline-color: var(--white);
+}
+
+/* -------------------------------------------------------------- two seas */
+
+.how-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--fog);
+}
+
+.how-pair > div {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  align-content: start;
+  padding-top: 44px;
+}
+
+.how-pair > div > :not(canvas) {
+  margin-inline: var(--gutter);
+}
+
+.how-pair canvas {
+  width: 100%;
+  aspect-ratio: 1034 / 470;
+}
+
+.how-pair > div:first-child canvas {
+  border-bottom: 2px solid var(--ink);
+}
+
+.how-pair .title {
+  margin-top: 26px;
+  font-size: clamp(22px, 2.9cqw, 40px);
+}
+
+.how-sum {
+  margin-top: 10px;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(48px, 7.6cqw, 112px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-stretch: 92%;
+  white-space: nowrap;
+}
+
+.how-sum b {
+  font-weight: inherit;
+}
+
+.how-what {
+  margin-top: 10px;
+  font-size: clamp(16px, 1.6cqw, 19px);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.how-count {
+  margin-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+
+.how-count div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.how-count dt {
+  font-size: 16px;
+}
+
+.how-count a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: var(--broad);
+  font-size: 17px;
+}
+
+.how-note {
+  grid-column: 1 / -1;
+  padding: 22px var(--gutter) 0;
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------- to check */
+
+.how-check {
+  padding: 72px var(--gutter) 48px;
+  background: var(--fog);
+}
+
+.how-check .title {
+  font-size: clamp(30px, 4.9cqw, 68px);
+}
+
+.how-check .lead {
+  margin-top: 16px;
+}
+
+.how-check ul {
+  margin-top: 32px;
+}
+
+.how-check li {
+  display: grid;
+  grid-template-columns: 22cqw minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 4px 28px;
+  padding: 16px 0 20px;
+  border-top: 2px solid var(--ink);
+}
+
+.how-check li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+
+/* Stripes that stand mean: not yet. The words keep a flat plate. */
+.how-check i {
+  padding: 3px 10px 5px;
+  background: var(--white);
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.how-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 20px;
+}
+
+.how-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ------------------------------------------------------------ less room */
+
+@container rest (max-width: 879px) {
+  .how-cant dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .how-check li {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .how-check li span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@container rest (max-width: 619px) {
+  .how-cant {
+    padding-block: 48px 52px;
+  }
+
+  .how-cant dl {
+    margin-top: 28px;
+  }
+
+  .how-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .how-sum {
+    font-size: 15cqw;
+  }
+
+  .how-check {
+    padding-top: 56px;
+  }
+}
+
+/* ------------------------------------------------------ a phone on its side */
+
+@media (max-width: 999px) {
+  .how .sea > .header {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+  }
+}
+
+@media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+  .how-tale {
+    height: max(calc(100svh - var(--alarm)), 340px);
+  }
+
+  .how-words {
+    padding: 56px var(--gutter) 6px;
+  }
+
+  .how-title {
+    max-height: 7.4cqw;
+  }
+
+  .how-line {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.35;
+    min-height: 2.7em;
+  }
+
+  .how-dial {
+    padding: 4px var(--gutter) 0;
+  }
+
+  .how-dial .dial input {
+    height: 34px;
+  }
+
+  .how-stops {
+    height: 40px;
+  }
+
+  .how-stops button {
+    font-size: 13px;
+    font-stretch: 92%;
+  }
+}
+
+/* ------------------------------------------------------ a phone that stands */
+
+@media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+  .how-tale {
+    height: max(calc(100svh - var(--pier, 220px) - var(--alarm)), 520px);
+  }
+
+  .how-words {
+    padding: 112px var(--gutter) 10px;
+  }
+
+  .how-title {
+    max-height: 12cqw;
+  }
+
+  .how-line {
+    min-height: 5.6em;
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .how-dial {
+    padding: 10px var(--gutter) 4px;
+  }
+
+  .how-name {
+    gap: 12px;
+  }
+
+  .how-name label {
+    font-stretch: 92%;
+  }
+
+  .how-name .link {
+    min-width: 0;
+  }
+
+  /* Six names need the whole width. They keep their order and give up their exact places. */
+  .how-stops {
+    display: flex;
+    justify-content: space-between;
+    margin-inline: -7px;
+  }
+
+  .how-stops li,
+  .how-stops li:first-child,
+  .how-stops li:last-child {
+    position: static;
+    translate: none;
+  }
+
+  .how-stops button {
+    padding-inline: 7px;
+    font-size: 14px;
+    font-stretch: 92%;
+  }
+}

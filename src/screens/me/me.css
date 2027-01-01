@@ -1,0 +1,456 @@
+/* Your ships. Rows are as wide as the picture side, so they are measured against it. */
+.mine {
+  container: mine / inline-size;
+  --row: clamp(100px, 12.1cqw, 168px);
+  padding-bottom: 48px;
+}
+
+.mine-head {
+  margin-top: 44px;
+  padding: 0 var(--gutter) 8px;
+  border-bottom: 2px solid var(--ink);
+  font: 500 16px/1.4 var(--text);
+  color: var(--ink-soft);
+}
+
+.page-title + .mine-head {
+  margin-top: clamp(40px, 7cqw, 96px);
+}
+
+.mine-off {
+  margin: 28px 0 -16px;
+  padding-inline: var(--gutter);
+  font-size: 16px;
+}
+
+/* ---------------------------------------------------------------- rows */
+
+.mine-list li {
+  display: grid;
+  grid-template-columns: 21cqw 20.5cqw 16cqw minmax(0, 1fr) max-content;
+  grid-template-rows: var(--row);
+  align-items: center;
+  gap: 0 1.3cqw;
+  padding-right: 24px;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* A piece of night: this ship's horn has sounded. */
+.mine-list li[data-horn] {
+  background: var(--night);
+  color: var(--white);
+}
+
+.mine-list li[data-horn] .slab:not(.yours) {
+  --a: var(--fog);
+  --b: var(--white);
+  --on: var(--ink);
+}
+
+.mine-list li[data-horn] :focus-visible {
+  outline-color: var(--white);
+}
+
+.m-ship {
+  align-self: end;
+  width: 100%;
+  height: calc(var(--row) - 14px);
+}
+
+.m-name a {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: calc(clamp(32px, 4.1cqw, 72px) * var(--fit, 1));
+  line-height: 0.72;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .m-name a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 5px;
+    text-underline-offset: 8px;
+  }
+}
+
+.m-money,
+.m-time,
+.m-none p {
+  display: grid;
+  font-size: clamp(14px, 1.35cqw, 18px);
+  line-height: 1.3;
+}
+
+.mine-list li :is(.m-money, .m-time, .m-none p) > b,
+.m-none p > b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: clamp(19px, 2cqw, 28px);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.m-time .clock {
+  font-size: clamp(32px, 3.5cqw, 60px);
+  margin-bottom: 5px;
+}
+
+.m-do {
+  display: flex;
+  width: clamp(190px, 22.6cqw, 330px);
+}
+
+.m-do .slab {
+  flex: 1;
+  min-height: 56px;
+  padding-inline: 12px;
+  font-stretch: 104%;
+  white-space: nowrap;
+}
+
+.m-do .slab.pale {
+  flex: none;
+  padding-inline: 18px;
+}
+
+.m-none .m-do .slab {
+  flex: 1;
+}
+
+.m-none {
+  grid-template-columns: 21cqw minmax(0, 1fr) max-content !important;
+}
+
+.m-none p {
+  text-wrap: pretty;
+}
+
+/* What the captain is about to do, in the same row. */
+.m-more {
+  grid-column: 2 / -1;
+  max-width: 560px;
+  padding-bottom: 22px;
+}
+
+.m-more .confirm,
+.m-more .adding {
+  margin-top: 0;
+}
+
+.m-more .confirm {
+  grid-template-columns: 1fr 1fr;
+}
+
+.m-more .confirm p {
+  grid-column: 1 / -1;
+}
+
+.mine .slab.pale {
+  --a: var(--white);
+}
+
+.mine-more {
+  display: flex;
+  gap: 0 28px;
+  padding: 10px var(--gutter) 0;
+}
+
+.mine-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ------------------------------------------------------------ came home */
+
+.mine-home li {
+  position: relative;
+  grid-template-columns: 11cqw max-content minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  gap: 0 18px;
+  min-height: 60px;
+  padding-right: var(--gutter);
+  border-bottom-width: 1px;
+  font-size: 16px;
+}
+
+.home-ship {
+  align-self: end;
+  width: 100%;
+  height: clamp(44px, 5cqw, 70px);
+}
+
+.mine-home a {
+  min-width: 84px;
+  text-decoration: none;
+}
+
+.mine-home a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.mine-home a:focus-visible {
+  outline: none;
+}
+
+.mine-home a:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: -5px;
+}
+
+@media (hover: hover) {
+  .mine-home li:hover .label {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* --------------------------------------------------------------- reach */
+
+.horn-ways {
+  padding: 64px var(--gutter) 0;
+}
+
+.horn-ways ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+
+.horn-ways li {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.horn-ways li b {
+  font-size: 16px;
+}
+
+.mine-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 28px;
+  padding: 40px var(--gutter) 0;
+  font-size: 15px;
+}
+
+.mine-foot .link {
+  min-height: 44px;
+}
+
+/* --------------------------------------------------------------- on the pier */
+
+.sum-of {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.sum-of + .sum {
+  margin-top: 5px;
+}
+
+.my-card {
+  margin-top: 18px;
+}
+
+.pay-says {
+  margin-top: 10px;
+}
+
+/* ------------------------------------------------------------ less room */
+
+@container mine (max-width: 879px) {
+  .mine-list li {
+    grid-template-columns: 24cqw minmax(0, 1fr) minmax(0, 0.9fr) 196px;
+    grid-template-rows: auto auto;
+    gap: 0 14px;
+    align-content: center;
+    min-height: var(--row);
+  }
+
+  .m-ship {
+    grid-row: 1 / 3;
+  }
+
+  .m-name {
+    align-self: end;
+    padding-bottom: 8px;
+  }
+
+  .m-name a {
+    font-size: calc(27px * var(--fit, 1));
+  }
+
+  .m-money {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .m-money span {
+    white-space: nowrap;
+  }
+
+  .m-time {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  .m-do {
+    grid-column: 4;
+    grid-row: 1 / 3;
+    width: 100%;
+  }
+
+  .m-do .slab {
+    padding-inline: 8px;
+    font-size: 15px;
+    font-stretch: 84%;
+  }
+
+  .m-do .slab.pale {
+    padding-inline: 12px;
+  }
+
+  .m-none {
+    grid-template-columns: 24cqw minmax(0, 1fr) 196px !important;
+  }
+
+  .m-none p {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .m-none .m-do {
+    grid-column: 3;
+  }
+
+  .m-more {
+    grid-row: 3;
+  }
+
+  .mine-home li {
+    grid-template-columns: 15cqw max-content minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+  }
+
+  .horn-ways ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container mine (max-width: 559px) {
+  .mine-list:not(.mine-home) li {
+    grid-template-columns: 31cqw minmax(0, 1fr) auto;
+    grid-template-rows: 52px 44px auto !important;
+    gap: 0 12px;
+    padding-right: 0;
+  }
+
+  .m-ship {
+    height: 84px;
+  }
+
+  .m-name a {
+    font-size: calc(31px * var(--fit, 1));
+  }
+
+  .m-money {
+    align-self: start;
+  }
+
+  .mine-list li :is(.m-money, .m-time) > b {
+    font-size: 18px;
+  }
+
+  .m-time {
+    grid-row: 1 / 3;
+    padding-right: var(--gutter);
+    text-align: right;
+  }
+
+  .m-time span {
+    display: none;
+  }
+
+  .mine-list li[data-horn] .m-time span {
+    display: none;
+  }
+
+  .m-do {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .m-do .slab {
+    font-size: 17px;
+    font-stretch: 112%;
+  }
+
+  .m-none p {
+    grid-column: 2 / -1;
+    grid-row: 1 / 3;
+    padding-right: var(--gutter);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .m-none .m-do {
+    grid-column: 1 / -1;
+  }
+
+  .m-more {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    padding: 16px var(--gutter) 20px;
+  }
+
+  .mine-home li {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 8px;
+  }
+
+  .mine-home li .home-ship {
+    grid-row: 1 / 3;
+    height: 30px;
+    align-self: center;
+  }
+
+  .mine-home li span {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    font-size: 15px;
+  }
+
+  .mine-pier {
+    display: grid;
+    gap: 28px;
+    padding-bottom: 0;
+  }
+
+  .mine-pier .lines {
+    margin: 0;
+  }
+
+  .mine-pier .earned {
+    display: block;
+    margin: 0;
+    padding: 12px 0 0;
+  }
+}
