@@ -8,8 +8,9 @@
 import { patternFrom } from '../../../shared/dazzle/engine/pattern'
 import { CARD_PLAN } from '../../../shared/dazzle/engine/still'
 import { breath, ease, Pace, Waits } from '../../../shared/dazzle/stage/clock'
-import { BARE, BLAST, BREAK, glideTo, PAINTED, PULL, RUN, slamTo, STOP } from '../../../shared/dazzle/stage/pace'
-import { easeIn, easeInOut, easeOut, easeOutHard, linear, punch, slam, Tweener } from '../../../shared/dazzle/stage/tween'
+import { BARE, BLAST, BREAK, glideTo, PAINTED, RUN, STOP } from '../../../shared/dazzle/stage/pace'
+import { playRefusal } from '../../../shared/dazzle/stage/refusal'
+import { easeInOut, easeOut, easeOutHard, linear, punch, slam, Tweener } from '../../../shared/dazzle/stage/tween'
 import { Crew, type CrewState } from './crew'
 import { actAt, CUT, DAWN, HEADSTART, HORN, leftAt, Scene, standAt, SWAP, ticks, type Act, type Span } from './cues'
 import { between, see, type Lens } from '../../../shared/dazzle/engine/lens'
@@ -267,21 +268,14 @@ export class Film {
     this.settle()
     const take = this.take
     const { tween, v } = this
-    this.speed = RUN.betrayal
-    void tween.to({ free: 1 }, 700, easeIn)
-    void tween.to({ sweep: BARE }, 820, easeInOut)
-    void tween.to({ shove: 1 }, PULL, easeIn)
-    await this.wait(PULL)
-    if (take !== this.take) return
-    this.speed = 0
-    void tween.to({ phase: slamTo(v.phase), free: 0 }, 90, linear)
-    void tween.to({ sweep: PAINTED }, 130, linear)
-    void tween.to({ shove: 0 }, 900, slam)
-    v.heave = -5
-    void tween.to({ heave: 0 }, 1100, slam)
-    this.on.slam()
-    await this.wait(1100)
-    if (take === this.take) tween.set({ phase: 0 })
+    await playRefusal({
+      tween,
+      v,
+      run: (turns) => (this.speed = turns),
+      wait: (ms) => this.wait(ms),
+      stale: () => take !== this.take,
+      slammed: () => this.on.slam(),
+    })
   }
 
   /** Who gets out first: everywhere else it is the captain. */

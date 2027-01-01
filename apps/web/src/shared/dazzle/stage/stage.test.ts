@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listening } from './canvas.fixture'
 import type { Scene } from './scene'
 import { Stage, type Room } from './stage'
 
@@ -22,18 +23,7 @@ const scene: Scene = {
 
 /** A stage on canvases that cannot draw in 3D, as in a browser without WebGL. */
 function stageOf(shown: Scene) {
-  const said: string[] = []
-  const ctx = new Proxy(
-    {},
-    {
-      get: (_, key) => {
-        if (key === 'fillText') return (text: string) => said.push(text)
-        if (key === 'measureText') return (text: string) => ({ width: text.length * 7 })
-        return () => undefined
-      },
-      set: () => true,
-    },
-  )
+  const { ctx, said } = listening()
   const canvas = () => ({ getContext: (kind: string) => (kind === '2d' ? ctx : null), style: {} }) as unknown as HTMLCanvasElement
   const styles = new Map<string, string>()
   const host = { style: { setProperty: (name: string, value: string) => styles.set(name, value) } } as unknown as HTMLElement

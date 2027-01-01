@@ -11,7 +11,8 @@ import { between, see, type Lens } from '../engine/lens'
 import { WHISTLE } from '../engine/solid'
 import type { Water } from './aboard'
 import { EYE, HEADING, Hull } from './hull'
-import { BARE, BLAST, BREAK, glideTo, PAINTED, PULL, RUN, slamTo, STOP } from './pace'
+import { BARE, BLAST, BREAK, glideTo, PAINTED, RUN, STOP } from './pace'
+import { playRefusal } from './refusal'
 import type { Scene, SceneCandle } from './scene'
 import { easeIn, easeInOut, easeOut, linear, slam } from './tween'
 import { paintWake, rangeOf, yOf, type ChartBox, type WakeShot } from './wake'
@@ -168,21 +169,14 @@ export class Stage extends Hull {
     const { tween, v } = this
     this.entering = false
     tween.set({ free: 0, phase: 0, sweep: PAINTED, shove: 0, heave: 0, shift: 0 })
-    this.speed = RUN.betrayal
-    void tween.to({ free: 1 }, 700, easeIn)
-    void tween.to({ sweep: BARE }, 820, easeInOut)
-    void tween.to({ shove: 1 }, PULL, easeIn)
-    await this.wait(PULL)
-    if (take !== this.take) return
-    this.speed = 0
-    void tween.to({ phase: slamTo(v.phase), free: 0 }, 90, linear)
-    void tween.to({ sweep: PAINTED }, 130, linear)
-    void tween.to({ shove: 0 }, 900, slam)
-    v.heave = -5
-    void tween.to({ heave: 0 }, 1100, slam)
-    this.on.slam()
-    await this.wait(1100)
-    if (take === this.take) tween.set({ phase: 0 })
+    await playRefusal({
+      tween,
+      v,
+      run: (turns) => (this.speed = turns),
+      wait: (ms) => this.wait(ms),
+      stale: () => take !== this.take,
+      slammed: () => this.on.slam(),
+    })
   }
 
   /** The horn. Night runs out of the funnel in rings until they meet. */
