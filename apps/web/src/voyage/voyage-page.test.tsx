@@ -258,6 +258,7 @@ describe('small figures of the screen', () => {
     expect(capacityText(200)).toContain('Room');
     expect(capacityText(201)).toContain('Tight');
     expect(capacityText(501)).toContain('Full');
+    expect(capacityText(10_000)).toBe('✕ Full: the market would not take the whole crew selling at once right now');
   });
 
   it('puts a mark on its candle and drops those before the chart', () => {

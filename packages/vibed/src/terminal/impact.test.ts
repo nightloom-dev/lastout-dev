@@ -72,6 +72,31 @@ describe('sellImpactBps', () => {
     await expect(impact()).rejects.toMatchObject({ status: 0, code: 'NO_ANSWER' });
   });
 
+  // The bodies of refusals of Jupiter recorded on 01.01.2027.
+  const jupiterRefuses = (errorCode: string, status = 400) => Response.json({ error: 'refused', errorCode }, { status });
+  const NO_BUYERS = ['ROUTE_PLAN_DOES_NOT_CONSUME_ALL_THE_AMOUNT', 'NO_ROUTES_FOUND'];
+
+  it.each(NO_BUYERS)('counts the price as gone when Jupiter answers %s to the whole volume', async (code) => {
+    sources(refused, () => jupiterRefuses(code));
+    expect(await impact()).toBe(10_000n);
+    expect(asked).toEqual([`terminal ${WHOLE}`, `jupiter ${WHOLE}`]);
+  });
+
+  it.each(NO_BUYERS)('fails when Jupiter answers %s to the small part only', async (code) => {
+    sources(refused, (amount) => (amount === String(WHOLE) ? '100000000' : jupiterRefuses(code)));
+    await expect(impact()).rejects.toMatchObject({ status: 400, code });
+  });
+
+  it.each([
+    ['a token it does not trade', () => jupiterRefuses('TOKEN_NOT_TRADABLE')],
+    ['no known code', () => new Response('bad request', { status: 400 })],
+    ['too many requests', () => jupiterRefuses('NO_ROUTES_FOUND', 429)],
+    ['a server failure', () => jupiterRefuses('NO_ROUTES_FOUND', 503)],
+  ])('fails when Jupiter refuses the whole volume with %s', async (_, answer) => {
+    sources(refused, answer);
+    await expect(impact()).rejects.toMatchObject({ code: 'REFUSED' });
+  });
+
   it('finds no impact in a volume worth less than the small part', async () => {
     sources(() => '4000000');
     expect(await impact()).toBe(0n);

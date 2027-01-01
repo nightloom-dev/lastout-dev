@@ -150,6 +150,25 @@ describeDb('capacity', () => {
     expect(jupiter.mock.calls.every(([url]) => String(url).includes('jup.ag'))).toBe(true);
   });
 
+  test('closes the boarding of a ship that cannot be sold at once and opens it when a quote returns', async () => {
+    const { db, add, state, notified } = await setup();
+    await add('ship', { impactBps: 100 });
+    let buyers = false;
+    jupiter.mockImplementation(async (url) => {
+      if (!buyers) return Response.json({ errorCode: 'NO_ROUTES_FOUND' }, { status: 400 });
+      const amount = BigInt(new URL(String(url)).searchParams.get('amount')!);
+      return Response.json({ outAmount: String(amount * 100n) });
+    });
+    start({ db, terminal: createTerminalClient('') });
+    await vi.waitFor(async () => expect(await state('ship')).toEqual({ impactBps: 10_000, boardingOpen: false }));
+    expect(await notified()).toEqual(['ship']);
+
+    buyers = true;
+    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.waitFor(async () => expect(await state('ship')).toEqual({ impactBps: 0, boardingOpen: true }));
+    expect(await notified()).toEqual(['ship']);
+  });
+
   test('does not start a pass over a running one, and stop() waits for it', async () => {
     const { db, add, state } = await setup();
     await add('ship');
