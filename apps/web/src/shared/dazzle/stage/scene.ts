@@ -14,6 +14,15 @@ export interface SceneSeat {
   out?: { at: number }
 }
 
+/** One candle of the market. `t` is when it opens. */
+export interface SceneCandle {
+  t: number
+  o: number
+  h: number
+  l: number
+  c: number
+}
+
 export interface Scene {
   address: string
   seats: readonly SceneSeat[]
