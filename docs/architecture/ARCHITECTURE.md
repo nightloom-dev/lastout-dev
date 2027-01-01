@@ -54,10 +54,6 @@ other: the only link is PostgreSQL. A `NOTIFY` carries an id, the receiver reads
 | `card` | card id | card webhook → web (cards stream) |
 | `card_otp` | card id | card webhook → bot |
 
-## Not in the code yet
-
-Designed but not merged: `capacity` (M2), and with it data flow 6.
-
 ## Data flows
 
 1. **Launch.** Browser → `/api/trade/build` → Vibed `/build`; the wallet signs the purchase and `open_voyage` together; the
