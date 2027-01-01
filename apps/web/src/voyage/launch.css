@@ -3,7 +3,8 @@
 @layer components {
   /* == picture == */
 
-  /* Everything stands on the water: the ship is as large as the room over it allows. */
+  /* Everything stands on the water: the ship is as large as the room over it allows. --k is the length of one ship unit,
+     --shore is how far the bow keeps from the edge. */
   .slip {
     --tall: max(calc(100svh - var(--alarm)), 620px);
     --water: calc(var(--tall) * 0.68);
@@ -14,7 +15,8 @@
   }
 
   .slip > * {
-    --boat: min(66cqw, calc((var(--water) - 86px) / 0.55));
+    --shore: 25px;
+    --k: min(calc(100cqw / 825), calc((var(--water) - 86px) / 411));
   }
 
   .l-sky {
@@ -25,11 +27,11 @@
     border-bottom: 2px solid var(--ink-soft);
   }
 
-  /* The sun looks out from behind the stern. A long voyage starts with it high. */
+  /* The sun looks out from behind the stern. A long voyage starts with it high. The ship is placed by it: slipway.ts. */
   .l-sky i {
-    --r: calc(var(--boat) * 0.24);
+    --r: calc(158 * var(--k));
     position: absolute;
-    right: calc(var(--boat) * 0.55);
+    right: calc(var(--shore) + 179 * var(--k));
     top: calc(var(--water) - var(--high) * 1.55 * var(--r));
     width: calc(2 * var(--r));
     height: calc(2 * var(--r));
@@ -67,11 +69,14 @@
   .l-boat {
     position: absolute;
     z-index: 3;
-    right: 10px;
-    top: calc(var(--water) - var(--boat) * 0.55);
-    width: var(--boat);
-    height: calc(var(--boat) * 0.625);
+    inset: 0;
     pointer-events: none;
+  }
+
+  .l-boat > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   /* == time == */
@@ -331,7 +336,7 @@
     }
 
     .slip > * {
-      --boat: min(50cqw, calc((var(--water) - 56px) / 0.55));
+      --k: min(calc(100cqw / 825), calc((var(--water) - 56px) / 411));
     }
 
     .l-title {
@@ -394,7 +399,8 @@
     }
 
     .slip > * {
-      --boat: min(96cqw, calc((var(--water) - 40px) / 0.55));
+      --shore: 10px;
+      --k: min(calc(100cqw / 620), calc((var(--water) - 40px) / 411));
     }
 
     .l-title {

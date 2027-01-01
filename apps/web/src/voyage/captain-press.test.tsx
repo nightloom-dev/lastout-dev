@@ -1,23 +1,10 @@
 import type { VoyageView } from '@lastout/core';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { CaptainPanel } from './captain-panel';
+import { react, shownBy } from './press.fixture';
 
-/** The panel is called as a function here, so its state lives in these slots: there is no DOM to press buttons in. */
-const react = vi.hoisted(() => ({ slots: [] as unknown[], next: 0, changed: false }));
-vi.mock('react', async (original) => ({
-  ...(await original<typeof import('react')>()),
-  useEffect: () => {},
-  useRef: () => ({ current: null }),
-  useState: (first: unknown) => {
-    const i = react.next++;
-    if (!(i in react.slots)) react.slots[i] = first;
-    return [react.slots[i], (value: unknown) => {
-      react.changed ||= react.slots[i] !== value;
-      react.slots[i] = value;
-    }];
-  },
-}));
+vi.mock('react', async (original) => (await import('./press.fixture')).inSlots(await original()));
 // The wallet extension and the chain are outside the app.
 const wallet = vi.hoisted(() => ({ signTransaction: undefined as unknown }));
 vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => wallet }));
@@ -33,25 +20,10 @@ vi.mock('./captain', async (original) => ({
 
 interface Props { children?: ReactNode; disabled?: boolean; hidden?: boolean; yes?: string; onClick?: () => void; onYes?: () => void; onChange?: (e: object) => void }
 
-/** Everything the panel shows now, outermost first. */
-function shown(): Props[] {
-  let tree: ReactNode;
-  do {
-    react.next = 0;
-    react.changed = false;
-    tree = CaptainPanel({
-      voyage: {} as VoyageView, phase: 'active', holdings: { vault: '1', captain: '5000000' }, changed: () => {},
-      mint: { address: 'Mint', program: 'Program', decimals: 6, multiplier: 1 },
-    });
-  } while (react.changed);
-  const walk = (node: ReactNode): Props[] => {
-    if (Array.isArray(node)) return node.flatMap(walk);
-    if (!node || typeof node !== 'object') return [];
-    const { props } = node as ReactElement<Props>;
-    return [props, ...walk(props.children)];
-  };
-  return walk(tree);
-}
+const shown = () => shownBy<Props>(() => CaptainPanel({
+  voyage: {} as VoyageView, phase: 'active', holdings: { vault: '1', captain: '5000000' }, changed: () => {},
+  mint: { address: 'Mint', program: 'Program', decimals: 6, multiplier: 1 },
+}));
 const button = (name: string) => shown().find((p) => p.onClick && p.children === name)!;
 const question = () => shown().find((p) => p.yes === 'Sound the horn');
 

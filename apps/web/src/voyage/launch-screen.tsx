@@ -11,7 +11,6 @@ import { CAPTAIN_SHARE } from '../shared/dazzle/money';
 import { askWallet } from '../shared/dazzle/ui/dock';
 import { Frame } from '../shared/dazzle/ui/Frame';
 import { useBeat, useSide } from '../shared/dazzle/ui/hooks';
-import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { Lines } from '../shared/dazzle/ui/Pier';
 import { coins, moment } from '../shared/dazzle/words';
 import { usd } from '../shared/format';
@@ -26,6 +25,7 @@ import { tokens } from './chain';
 import { Choice, TimeLine, timesOf, TokenPicker } from './launch-form';
 import { toMicroUsdc } from './trade';
 import { LockLimits, STOCK_NOTICE } from './lock-limits';
+import { paintFor, useSlipway } from './slipway';
 import { WalletButton, Wallets } from '../shared/wallet-menu';
 import './launch.css';
 
@@ -88,6 +88,9 @@ export function LaunchScreen({ mint }: { mint?: string }) {
     setMissing(false);
   }, [publicKey]);
 
+  const usdc = toMicroUsdc(amount);
+  const slipway = useSlipway((publicKey ?? SystemProgram.programId).toBase58(), paintFor(token !== null || pending !== null, usdc), busy);
+
   const run = async (task: (captain: Captain) => Promise<string>) => {
     if (!publicKey) return;
     setBusy(true);
@@ -97,7 +100,8 @@ export function LaunchScreen({ mint }: { mint?: string }) {
       if (!programId) throw new Error('Launch is not available: the program is not set up.');
       if (!signAllTransactions) throw new Error('This wallet cannot sign two transactions at once. Use another one.');
       const pda = await task({ programId: new PublicKey(programId), wallet: publicKey, sign: signAllTransactions });
-      router.push(`/v/${pda}`);
+      setStep('Locked. Opening your voyage…');
+      if (await slipway.launched()) router.push(`/v/${pda}`);
     } catch (e) {
       setError((e as Error).message);
       setMissing(e instanceof NotBought);
@@ -107,7 +111,6 @@ export function LaunchScreen({ mint }: { mint?: string }) {
     }
   };
 
-  const usdc = toMicroUsdc(amount);
   const start = () => run((captain) => launch(
     captain,
     { mint: token!.mint, usdc: usdc!, headstartSecs: headstart, maxDurationSecs: duration },
@@ -201,16 +204,14 @@ export function LaunchScreen({ mint }: { mint?: string }) {
 
   return (
     <Frame
-      className="launch" links={linksFor(path)} notes={<Counters />} scene={pending ? 'halfway' : 'form'} pier={pier}
+      className="launch" links={linksFor(path)} notes={<Counters />} scene={pending ? 'halfway' : 'form'} pier={pier} sails={slipway.sails}
       wallet={(short) => <WalletButton short={short} />} wallets={(what) => <Wallets what={what} />}
     >
-      <section className="slip" aria-label="Your ship" style={{ '--high': sunFor(duration) } as CSSProperties}>
-        <div className="l-sky" aria-hidden><i /></div>
+      <section ref={slipway.hero} className="slip" aria-label="Your ship" style={{ '--high': sunFor(duration) } as CSSProperties} {...slipway.point}>
+        <div className="l-sky" aria-hidden><i ref={slipway.sun} /></div>
         <h1 className="l-title" aria-label="Launch Studio">Launch</h1>
         {side && <div className="l-words">{lead}</div>}
-        <ShipPicture
-          className="l-boat" address={(publicKey ?? SystemProgram.programId).toBase58()} bare={!token && !pending} turn={0.0021} mirror={0.12}
-        />
+        <div ref={slipway.dock} className="l-boat" aria-hidden />
         {now && !pending && <TimeLine now={now} headstart={headstart} duration={duration} />}
       </section>
       {!side && <div className="band l-page">{lead}{!pending && voyage}<LockLimits /></div>}
