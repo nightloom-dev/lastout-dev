@@ -1,0 +1,545 @@
+/* The captains, and one of them. Measured against the width that is left next to the pier. */
+
+@layer components {
+  .fleets {
+    container: fleets / inline-size;
+    padding-bottom: var(--s4);
+  }
+
+  .cap-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 14px 40px;
+    padding: var(--s3) var(--gutter) 30px;
+  }
+
+  .cap-head .lead {
+    flex: 1 1 300px;
+    max-width: 34ch;
+  }
+
+  .cap-head .choice {
+    margin: 0 -13px -12px;
+  }
+
+  .cap-wait {
+    padding: 22px var(--gutter);
+    border-top: 2px solid var(--ink);
+  }
+
+  /* == a fleet == */
+
+  .cap-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17cqw 15cqw 15.5cqw;
+    align-items: start;
+    gap: 0 1.6cqw;
+    padding: 22px var(--gutter) 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .cap-who h2 {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: clamp(25px, 4cqw, 64px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .cap-who h2[data-letters='plain'] {
+    font-stretch: var(--broad);
+  }
+
+  .cap-who h2[data-letters='narrow'] {
+    font-stretch: 70%;
+  }
+
+  .cap-who a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .cap-who a:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 5px;
+      text-underline-offset: 9px;
+    }
+  }
+
+  .cap-band > p,
+  .cap-who p,
+  .cap-none p {
+    display: grid;
+    font-size: clamp(14px, 1.4cqw, 18px);
+    line-height: 1.35;
+  }
+
+  .cap-who p {
+    margin-top: 8px;
+  }
+
+  .cap-band > p b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 82%;
+    font-size: clamp(20px, 2.9cqw, 46px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  /* What the list is sorted by has the widest letters. */
+  .cap-band[data-by='made'] > [data-of='made'] b,
+  .cap-band[data-by='clean'] > [data-of='clean'] b {
+    font-stretch: 134%;
+  }
+
+  .cap-new {
+    grid-column: 2 / 4;
+  }
+
+  /* The fleet, bow to stern along one waterline. */
+  .cap-sea {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    min-height: 60px;
+    margin: 10px calc(-1 * var(--gutter)) 0;
+  }
+
+  .cap-sea a {
+    display: block;
+    width: 25%;
+    text-decoration: none;
+  }
+
+  .cap-sea a > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 5px;
+    padding: 4px 4px 2px 10px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .cap-sea b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+  }
+
+  .cap-sea canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1000 / 446;
+  }
+
+  @media (hover: hover) {
+    .cap-sea a:hover b {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .cap-sea a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* A piece of night: this ship's horn has sounded. */
+  .cap-sea a[data-horn] {
+    background: var(--night);
+    color: var(--white);
+  }
+
+  .cap-ashore {
+    padding: 10px var(--gutter) 20px;
+    font-size: 15px;
+  }
+
+  .cap-none {
+    display: grid;
+    grid-template-columns: 25cqw minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0 2cqw;
+    padding-right: var(--gutter);
+    border-block: 2px solid var(--ink);
+  }
+
+  .cap-none-ship {
+    align-self: end;
+    width: 100%;
+    aspect-ratio: 1000 / 446;
+  }
+
+  .cap-none p b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: clamp(19px, 2.1cqw, 30px);
+    line-height: 1.2;
+  }
+
+  .cap-foot {
+    padding: 16px var(--gutter) 0;
+    color: var(--ink-soft);
+  }
+
+  /* On the pier: the ship to begin with. */
+  .cap-best {
+    width: calc(100% + 2 * var(--edge));
+    height: 138px;
+    margin: 18px calc(-1 * var(--edge)) 0;
+    background: var(--fog);
+  }
+
+  .cap-best + .why {
+    margin-top: 14px;
+  }
+
+  .no-paint ~ * canvas.cap-best {
+    display: none;
+  }
+
+  /* == one captain, both sides == */
+
+  .cap-wait-bare {
+    border: 0;
+  }
+
+  .plan {
+    padding-top: 112px;
+  }
+
+  .plan h1,
+  .plan .lead {
+    margin-inline: var(--gutter);
+  }
+
+  /* As wide as the picture. Names have tails, and the words below keep clear of them. */
+  .plan-name {
+    max-height: 9.4cqw;
+    margin-bottom: 4.5cqw;
+  }
+
+  .plan .lead {
+    max-width: none;
+    margin-top: 16px;
+  }
+
+  /* Bows to the edges, sterns together, one waterline. */
+  .sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 10px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .sides canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1000 / 446;
+  }
+
+  .side-names {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 4px 24px;
+    padding: 10px var(--gutter) 0;
+  }
+
+  .side-names span:last-child {
+    text-align: right;
+  }
+
+  .no-paint ~ * :is(.sides, .side-names) {
+    display: none;
+  }
+
+  .facts {
+    padding: 52px var(--gutter) 0;
+  }
+
+  .facts p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 32px;
+    padding: 12px 0 16px;
+    border-top: 2px solid var(--ink);
+    font-size: clamp(20px, 2.7cqw, 40px);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+  }
+
+  .facts p:last-child {
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .facts b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: 138%;
+    font-size: 1.1em;
+    white-space: nowrap;
+  }
+
+  .facts .cap-loose b {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .facts small {
+    font-size: 15px;
+    letter-spacing: 0;
+    color: var(--ink-soft);
+  }
+
+  /* What the captain can sell before the crew is told. */
+  .facts .cap-loose small {
+    padding: 2px 8px 3px;
+    background: var(--red);
+    color: var(--white);
+  }
+
+  .past {
+    padding-top: 60px;
+  }
+
+  .past .title {
+    padding: 0 var(--gutter) 18px;
+    font-size: clamp(30px, 4.4cqw, 68px);
+  }
+
+  .past ul {
+    border-block: 2px solid var(--ink);
+  }
+
+  .past li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 14cqw 19cqw minmax(0, 1fr) 11cqw 15cqw;
+    align-items: center;
+    gap: 0 1.6cqw;
+    min-height: 66px;
+    padding-right: var(--gutter);
+  }
+
+  .past li + li {
+    border-top: 1px solid var(--ink);
+  }
+
+  .past-ship {
+    align-self: end;
+    width: 100%;
+    height: clamp(44px, 5.9cqw, 84px);
+  }
+
+  .past li p {
+    display: grid;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .past-name a,
+  .past li p b {
+    white-space: nowrap;
+    text-decoration: none;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: clamp(17px, 1.7cqw, 24px);
+    line-height: 1.2;
+  }
+
+  /* The whole row leads to the ship. */
+  .past-name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .past-name a:focus-visible {
+    outline: none;
+  }
+
+  .past-name a:focus-visible::after {
+    outline: 3px solid var(--ink);
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) {
+    .past li:hover .past-name a {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  .cap-all {
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+  }
+
+  /* == less room == */
+
+  @container fleets (max-width: 879px) {
+    .side-names {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .side-names span:nth-child(2) {
+      order: 3;
+      grid-column: 1 / -1;
+    }
+
+    .past li {
+      grid-template-columns: 13cqw 22cqw minmax(0, 1fr) 13cqw 18cqw;
+    }
+  }
+
+  @container fleets (max-width: 559px) {
+    .plan {
+      padding-top: 10px;
+    }
+
+    .plan-name {
+      max-height: 13cqw;
+      margin-bottom: 6cqw;
+    }
+
+    /* One side under the other, each as wide as the screen. */
+    .sides {
+      grid-template-columns: minmax(0, 1fr);
+      border-bottom: 0;
+    }
+
+    .sides canvas {
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .facts {
+      padding-top: 36px;
+    }
+
+    .past li {
+      grid-template-columns: 74px minmax(0, 1fr) auto;
+      grid-template-areas: 'ship name made' 'state state skin';
+      gap: 6px 10px;
+      padding: 10px var(--gutter) 12px 0;
+    }
+
+    .past-ship {
+      grid-area: ship;
+      height: 36px;
+    }
+
+    .past-name {
+      grid-area: name;
+    }
+
+    .past-name a {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .past-made {
+      grid-area: made;
+      text-align: right;
+    }
+
+    .past li .past-state {
+      grid-area: state;
+      padding-left: var(--gutter);
+    }
+
+    .past-skin {
+      grid-area: skin;
+      text-align: right;
+    }
+
+    .cap-head {
+      padding-block: 14px 22px;
+    }
+
+    .cap-band {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+      gap: 0 12px;
+      padding-top: 16px;
+    }
+
+    .cap-who {
+      grid-column: 1 / -1;
+      margin-bottom: 12px;
+    }
+
+    .cap-who h2 {
+      font-size: 9cqw;
+    }
+
+    .cap-who p {
+      margin-top: 4px;
+    }
+
+    .cap-band > p b {
+      font-size: 22px;
+    }
+
+    .cap-band > p span {
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .cap-new {
+      grid-column: 1 / 3;
+      max-width: 24ch;
+    }
+
+    .cap-sea a {
+      width: 50%;
+    }
+
+    .cap-none {
+      grid-template-columns: 34cqw minmax(0, 1fr);
+      gap: 0 14px;
+    }
+
+    .cap-none p {
+      padding: 14px 0 10px;
+    }
+
+    .cap-none .slab {
+      grid-column: 1 / -1;
+      margin-right: calc(-1 * var(--gutter));
+    }
+  }
+
+  @media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    :is(.captains, .profile) .page-title,
+    .plan {
+      padding-top: 62px;
+    }
+
+    .plan-name {
+      max-height: 13cqw;
+    }
+  }
+
+  /* One word, so it can be larger than the name of any other page. */
+  @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+    .captains .page-title {
+      font-size: 12.2cqw;
+    }
+  }
+}

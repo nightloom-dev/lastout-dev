@@ -2,20 +2,16 @@
 
 import type { VoyageListOutput } from '@lastout/core';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared/api';
-import { Counters } from '../shared/counters';
-import { Frame } from '../shared/dazzle/ui/Frame';
 import { useSide } from '../shared/dazzle/ui/hooks';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { Plastic } from '../shared/dazzle/ui/Plastic';
 import { shorten } from '../shared/format';
-import { linksFor } from '../shared/site-header';
 import { Button, ErrorText } from '../shared/ui';
+import { SiteFrame } from '../shared/site-frame';
 import { useLoad } from '../shared/use-load';
 import { SignIn, useSession } from '../shared/wallet';
-import { WalletButton, Wallets } from '../shared/wallet-menu';
 import { CardMore, cardName, CardSum, nextAct } from './card-panel';
 import { IssueButton, IssueForm, useIssue } from './issue-form';
 import { useCard } from './use-card';
@@ -28,7 +24,6 @@ type Mode = CardRow['mode'];
 const readVoyages = (json: unknown) => (json as VoyageListOutput).voyages;
 
 export function CardHub() {
-  const path = usePathname();
   const side = useSide();
   const { me } = useSession();
   const [list, setList] = useState<CardList>();
@@ -110,12 +105,8 @@ export function CardHub() {
   };
 
   return (
-    <Frame
+    <SiteFrame
       className="vc"
-      links={linksFor(path)}
-      notes={<Counters />}
-      wallet={(short) => <WalletButton short={short} />}
-      wallets={(what) => <Wallets what={what} />}
       pierLabel="Your virtual card"
       plate={mode === 'live' ? 'Live' : 'Sandbox'}
       plateSwitch={modes}
@@ -163,7 +154,7 @@ export function CardHub() {
       {!side && card && <section className="band vc-page vc-card" aria-label={cardName(card, held)}>{mode === 'sandbox' && <p className="plate-label small">Sandbox</p>}<CardMore card={card} held={held} /></section>}
       {!side && canIssue && <div className="band vc-page"><IssueForm order={order} /></div>}
       <About open={list?.open} />
-    </Frame>
+    </SiteFrame>
   );
 }
 

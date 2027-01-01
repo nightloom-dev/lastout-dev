@@ -23,7 +23,9 @@ const FRAMED: readonly string[] = [
   // /cards
   'cards',
   // /captains
+  'captains',
   // /c
+  'c',
   // /me
   'me',
   // /scan
