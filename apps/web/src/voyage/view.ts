@@ -13,7 +13,7 @@ export const parseVoyages = (json: unknown) => {
   return { voyages: list.voyages, skew: Date.parse(list.chainTime) - Date.now() };
 };
 
-const timesOf = (v: VoyageView) => ({
+export const timesOf = (v: VoyageView) => ({
   headstartSecs: v.headstartSecs,
   autoHornAt: new Date(v.autoHornAt),
   hornAt: v.hornAt ? new Date(v.hornAt) : null,

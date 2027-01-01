@@ -22,6 +22,8 @@ interface Props {
   night?: boolean
   /** Night is spreading over the picture right now. */
   spreading?: boolean
+  /** For a page with a moving ship: false when it cannot be drawn, and the page then says why. */
+  sails?: boolean
   /** The band over the page when the horn of another ship has sounded. */
   alarm?: ReactNode
   /** The wallet button. Short where there is little room. */
@@ -49,7 +51,7 @@ interface Props {
  * picture is on top and the pier lies under your thumb. It knows nothing of the
  * data: the alarm, the wallet and the pier come from the page.
  */
-export function Frame({ links, notes, className, pier, pierLabel = 'What you can do', tone = 'day', night = false, spreading = false, alarm, wallet, wallets, plate, plateSwitch, bare = false, away, corner, scene, children }: Props) {
+export function Frame({ links, notes, className, pier, pierLabel = 'What you can do', tone = 'day', night = false, spreading = false, sails, alarm, wallet, wallets, plate, plateSwitch, bare = false, away, corner, scene, children }: Props) {
   const side = useSide()
   const desk = useDesk()
   const asking = useAsking()
@@ -102,7 +104,7 @@ export function Frame({ links, notes, className, pier, pierLabel = 'What you can
       <button type="button" className="slab skip" onClick={() => dock.current?.focus()}>
         Skip to: {pierLabel}
       </button>
-      <NoPaint />
+      <NoPaint sails={sails} />
       {alarm}
       <div className="sea">
         <Header links={links} night={night}>

@@ -1,5 +1,7 @@
 /*
- * The voyage. The sky with the words and the ship on top, the chart under it, and everything else below the picture.
+ * The voyage. The picture with the words on it, then the chart in full, and everything else below. Layers of the picture,
+ * from the back: the chart (2), the words (3), the pier (6), the ship (7), whose bow leans over the pier, the plates and
+ * the header (8). At night the ship goes behind the words, and while night or day is on its way it covers all but the pier.
  * These rules come after the shared ones: a block on the sky or on the pier has no panel of its own.
  */
 .voyage {
@@ -19,15 +21,12 @@
 }
 
 .voyage .hero {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  min-height: max(calc(100svh - var(--alarm)), 700px);
+  position: relative;
 }
 
 /* Nothing has been read yet: no room is kept for a picture. */
-.voyage .hero:not(:has(.ship)) {
-  min-height: 0;
+.voyage .hero:has(.boat) {
+  height: max(calc(100svh - var(--alarm)), 700px, var(--need, 0px));
 }
 
 .voyage .hero[data-night] {
@@ -35,25 +34,54 @@
   color: var(--white);
 }
 
-.voyage .sky {
-  position: relative;
-  flex: 1;
-  min-height: 380px;
+.voyage :is(.wake, .boat) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
 }
 
-.voyage .hero:not(:has(.ship)) .sky {
-  min-height: 0;
+.voyage .wake {
+  z-index: 2;
+  width: 100%;
 }
 
+.voyage .boat {
+  z-index: 7;
+  width: calc(100% + 26px);
+  pointer-events: none;
+}
+
+.voyage .boat > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.voyage .hero[data-night] .wake {
+  visibility: hidden;
+}
+
+.voyage .hero[data-night] .boat {
+  z-index: 2;
+}
+
+.voyage[data-spreading] .sea > .header,
+.voyage .hero[data-turning] .plates {
+  z-index: 4;
+}
+
+/* The name is fitted to its box once, before the picture has been measured, so that box goes by the width of the words. */
 .voyage .words {
+  container-type: inline-size;
   position: relative;
-  z-index: 1;
+  z-index: 3;
   width: 57%;
-  padding: 94px 0 var(--s2) var(--gutter);
+  padding: 94px 0 0 var(--gutter);
 }
 
 .voyage .ticker {
-  max-height: 9.4cqw;
+  max-height: 17.6cqw;
   margin-left: -4px;
 }
 
@@ -84,50 +112,122 @@
 }
 
 /* The ship begins to the right of these lines. */
-.voyage :is(.quote, .passport, .horned, .words > .small) {
-  max-width: 40cqw;
+.voyage .hero:not([data-night]) :is(.quote, .passport, .words > .small) {
+  max-width: calc(var(--w, 1056px) * 0.4);
 }
 
-.voyage .horned {
-  width: fit-content;
-  margin-block: var(--s2);
-  padding: 10px 14px;
-  background: var(--lamp);
-  color: var(--ink);
-  font-weight: 600;
-}
+/* ------------------------------------------------- at the edge of the pier */
 
-.voyage .ship {
+.voyage .plates {
   position: absolute;
-  inset: 76px 0 0 auto;
-  width: 57%;
-  height: calc(100% - 76px);
+  z-index: 8;
+  inset: 0 0 auto auto;
+  pointer-events: none;
 }
 
-/* The line of the water goes on from the picture to the edge of the page. */
-.voyage .hero:not([data-night]) .sky:has(.ship)::before {
-  content: '';
+.voyage .plate-price {
   position: absolute;
-  left: 0;
-  right: 57%;
-  bottom: min(110px, calc((100% - 76px) * 0.15));
-  height: 1.5px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  font: 800 15px/1 var(--display);
+  font-stretch: 112%;
+  white-space: nowrap;
+}
+
+.voyage .plate-price small {
+  font: 450 13px/1 var(--text);
+}
+
+.voyage .plate-price.now {
+  top: var(--now);
+  height: 30px;
   background: var(--ink);
+  color: var(--white);
 }
 
-.voyage .no-paint ~ * .sky::before {
-  visibility: hidden;
+.voyage .plate-price.paid {
+  top: var(--paid);
+  height: 27px;
+  background: var(--white);
+}
+
+.voyage .gap {
+  position: absolute;
+  top: var(--gap-at);
+  right: 0;
+  width: 20px;
+  height: var(--gap);
+  background: repeating-linear-gradient(118deg, var(--ink) 0 4px, var(--white) 4px 9px);
+}
+
+/* ------------------------------------------------------------ the night */
+
+.voyage .night-words {
+  display: grid;
+  gap: 14px;
+  width: auto;
+  padding-top: 84px;
+}
+
+.voyage .night-words > :not(:first-child) {
+  max-width: calc(var(--w, 1056px) * 0.38);
+}
+
+.voyage .horn-clock {
+  margin: 0 0 26px -14px;
+  font-size: min(calc((var(--w, 1056px) - 40px) / var(--digits)), calc(var(--h, 900px) * 0.4));
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  color: var(--fog);
+}
+
+.voyage .night-words .title {
+  font-size: clamp(30px, calc(var(--w, 1056px) * 0.0436), 62px);
+}
+
+.voyage .horn-left {
+  font-size: 18px;
+}
+
+.voyage .horn-left b {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: var(--broad);
+}
+
+.voyage .exits li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* What comes in does so by its stripes. The mask lives in the movement alone: a lasting one would cut off the outlines. */
+@keyframes unfold {
+  from {
+    --duty: 0;
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+  }
+
+  to {
+    --duty: 1;
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+  }
+}
+
+.voyage :is(.night-words, .exits li, .plate-price, .gap, .exit-word),
+.voyage .hero[data-turning='day'] .words {
+  animation: unfold var(--turn) var(--glide);
 }
 
 /* ------------------------------------------------------------ the chart */
 
-.voyage .chart-place section {
-  padding: var(--s1) 0 var(--s1) var(--gutter);
+.voyage .wide-chart section {
+  padding: var(--s2) var(--gutter);
   background: none;
-}
-
-.voyage .chart-place .head {
-  margin-bottom: 0;
 }
 
 .voyage .candles {
@@ -164,6 +264,33 @@
   margin-top: var(--s2);
   padding: 0;
   background: none;
+}
+
+/* The horn has sounded for you: the one thing to do is as large as the pier is wide. */
+.voyage .pier section {
+  container-type: inline-size;
+}
+
+.voyage .pier[data-tone='yours'] .exit-word {
+  padding: 6px 0 12px;
+  font-weight: 900;
+  font-stretch: 84%;
+  font-size: min(20cqw, 84px);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.voyage .pier[data-tone='yours'] .exit-word:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .voyage .pier[data-tone='yours'] .exit-word:not(:disabled):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 6px;
+    text-underline-offset: 7px;
+  }
 }
 
 /* However little room there is, the button that boards stays in sight. Whoever leaves finds the exit at the top already. */
@@ -272,13 +399,65 @@
   --color-page: var(--white);
 }
 
-@media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
-  .voyage .pier {
-    max-height: max(42svh, 360px);
+/* A phone on its side. */
+@media (min-width: 620px) and (max-width: 999px) and (max-height: 520px) and (orientation: landscape) {
+  .voyage .words {
+    width: 62%;
+    padding-top: 58px;
   }
 
-  .voyage .hero {
-    min-height: max(calc(100svh - var(--pier, 0px) - var(--alarm)), 620px);
+  .voyage .hero:has(.boat) {
+    height: max(calc(100svh - var(--alarm)), 330px, var(--need, 0px));
+  }
+
+  .voyage .night-words {
+    gap: 6px;
+    width: auto;
+    padding-top: 56px;
+  }
+
+  .voyage .horn-clock {
+    margin: 0 0 10px -4px;
+  }
+
+  .voyage .night-words .title {
+    font-size: 24px;
+  }
+
+  .voyage .night-words .lead {
+    font-size: 14px;
+  }
+
+  .voyage .horn-left {
+    font-size: 15px;
+  }
+
+  .voyage .exits {
+    display: none;
+  }
+}
+
+/* A phone that stands. */
+@media (max-width: 619px), (max-width: 999px) and (min-height: 521px), (max-width: 999px) and (orientation: portrait) {
+  .voyage .pier {
+    max-height: max(37svh, 310px);
+  }
+
+  /* At night the sheet is the exit, and the ship gets the rest. */
+  .voyage .pier:not([data-tone='day']) {
+    max-height: max(26svh, 220px);
+  }
+
+  .voyage .pier:not([data-tone='day']) .why {
+    display: none;
+  }
+
+  .voyage .hero:has(.boat) {
+    height: max(calc(100svh - var(--pier, 250px) - var(--alarm)), 480px, var(--need, 0px));
+  }
+
+  .voyage .boat {
+    width: 100%;
   }
 
   .voyage .words {
@@ -286,29 +465,46 @@
     padding: var(--s1) var(--gutter) 0;
   }
 
-  .voyage :is(.quote, .passport, .horned, .words > .small) {
+  .voyage .hero:not([data-night]) :is(.quote, .passport, .words > .small),
+  .voyage .night-words > :not(:first-child) {
     max-width: none;
   }
 
   .voyage .ticker {
-    max-height: 14.3cqw;
+    max-height: 15.6cqw;
   }
 
-  .voyage .sky {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 0;
+  .voyage .plate-price.paid {
+    height: auto;
+    padding: 1px 16px 3px 8px;
+    font: 600 13px/1.5 var(--text);
   }
 
-  .voyage .hero:not([data-night]) .sky:has(.ship)::before {
-    content: none;
+  .voyage .night-words {
+    gap: 4px;
   }
 
-  .voyage .ship {
-    position: static;
-    width: 100%;
-    height: 200px;
+  .voyage .horn-clock {
+    margin: 0 0 16px;
+    font-size: min(calc((var(--w, 390px) - 2 * var(--gutter)) / var(--digits)), calc(var(--h, 634px) * 0.24));
+  }
+
+  .voyage .night-words .title {
+    font-size: 22px;
+    font-stretch: 112%;
+  }
+
+  .voyage .night-words .lead {
+    font-size: 15px;
+  }
+
+  .voyage .horn-left {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+
+  .voyage .exits {
+    display: none;
   }
 
   .voyage .candles {
