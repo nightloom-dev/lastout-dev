@@ -199,8 +199,76 @@
     border-top: 2px solid var(--ink);
   }
 
-  .ships-market {
-    padding: 56px var(--gutter) 40px;
+  .radar {
+    padding-block: 64px 40px;
+  }
+
+  .radar .field {
+    width: min(420px, 100%);
+  }
+
+  .radar ul {
+    border-top: 2px solid var(--ink);
+  }
+
+  /* The whole row leads on. */
+  .radar li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr) max-content;
+    align-items: center;
+    gap: 0 20px;
+    min-height: 68px;
+    padding: 0 0 0 var(--gutter);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .radar li p {
+    display: grid;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .radar li p b {
+    font-size: 16px;
+  }
+
+  .radar .d-name .label {
+    font-size: 20px;
+  }
+
+  .d-go {
+    justify-self: end;
+    padding-right: var(--gutter);
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 17px;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+    white-space: nowrap;
+  }
+
+  .d-go::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (hover: hover) {
+    .radar li:hover .d-go {
+      text-decoration-thickness: 6px;
+    }
+  }
+
+  .d-go:focus-visible {
+    outline: none;
+  }
+
+  .d-go:focus-visible::after {
+    outline: 4px solid var(--ink);
+    outline-offset: -6px;
   }
 
   @container ships (max-width: 879px) {
@@ -241,6 +309,20 @@
 
     .board .b-captain b + span::before {
       content: ', ';
+    }
+
+    .radar li {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) max-content;
+      gap: 0 12px;
+    }
+
+    .radar .d-deep {
+      display: none;
+    }
+
+    .d-go {
+      font-size: 16px;
+      font-stretch: 104%;
     }
   }
 
@@ -325,6 +407,25 @@
       white-space: nowrap;
     }
 
+    .radar li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) max-content;
+      gap: 0 8px;
+    }
+
+    .radar .d-name .label {
+      font-size: 18px;
+      font-stretch: 108%;
+    }
+
+    .radar li p span {
+      font-size: 13px;
+    }
+
+    .d-go {
+      font-size: 15px;
+      font-stretch: 92%;
+    }
+
     .b-only-small {
       display: inline;
     }
@@ -333,6 +434,28 @@
       padding: 0 6px 1px;
       background: var(--red);
       color: var(--white);
+    }
+  }
+
+  /* Three columns do not hold a long ticker beside a long price here: the price goes under the name. */
+  @container ships (max-width: 389px) {
+    .radar li {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      align-content: center;
+      padding-block: 8px;
+    }
+
+    .radar li p {
+      grid-column: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .radar .d-deep {
+      display: none;
+    }
+
+    .radar .d-go {
+      grid-area: 1 / 2 / span 2;
     }
   }
 
