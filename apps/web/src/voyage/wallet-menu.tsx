@@ -104,7 +104,7 @@ export function Wallets({ what }: { what: string }) {
 export function WalletMenu() {
   const asking = useAsking();
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex max-w-full flex-col items-end gap-2">
       <div className="flex flex-wrap items-center justify-end gap-3">
         {asking === null && <PhantomLink />}
         <WalletButton />
