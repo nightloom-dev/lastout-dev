@@ -1,20 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useMemo, type ReactNode } from 'react';
-import { Counters } from '../shared/counters';
-import { Frame } from '../shared/dazzle/ui/Frame';
 import { Headline } from '../shared/dazzle/ui/Headline';
 import { useDesk, useSide } from '../shared/dazzle/ui/hooks';
 import { CopyLink, Lines } from '../shared/dazzle/ui/Pier';
 import { ShipPicture } from '../shared/dazzle/ui/Pictures';
 import { count } from '../shared/dazzle/words';
 import { shorten } from '../shared/format';
-import { linksFor } from '../shared/site-header';
+import { PageFrame } from '../shared/page-frame';
 import { useLoad } from '../shared/use-load';
 import { useSession } from '../shared/wallet';
-import { WalletButton, Wallets } from '../shared/wallet-menu';
 import type { CaptainProfile } from './captains';
 import { atSea, cleanExits, fillOf, nameOf, pageOf, signed, useTokenNames, Wait, type NameOfToken } from './crew';
 import type { VoyageLog } from './metrics';
@@ -30,17 +26,13 @@ const PHASE: Record<VoyageLog['phase'], string> = { active: 'Boarding', horn: 'H
 
 function Page({ label, pier, children }: { label?: string; pier: ReactNode; children: ReactNode }) {
   return (
-    <Frame
+    <PageFrame
       className="profile"
-      links={linksFor(usePathname())}
-      notes={<Counters />}
-      wallet={(short) => <WalletButton short={short} />}
-      wallets={(what) => <Wallets what={what} />}
       pierLabel={label}
       pier={pier}
     >
       <div className="fleets">{children}</div>
-    </Frame>
+    </PageFrame>
   );
 }
 
@@ -175,7 +167,7 @@ function Follow({ captain: c, best, token }: { captain: CaptainProfile; best?: V
       ) : (
         <>
           <p className="why">{atSea(c).length ? 'The horn has sounded on their ships.' : 'All their ships are home.'}</p>
-          <Link className="slab go calm-go" href="/">See other ships</Link>
+          <Link className="slab go calm-go" href="/ships">See other ships</Link>
         </>
       )}
       {side && <Totals captain={c} />}

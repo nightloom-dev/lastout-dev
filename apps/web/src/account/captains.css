@@ -352,13 +352,13 @@
 
   .past-name a,
   .past li p b {
+    white-space: nowrap;
+    text-decoration: none;
     font-family: var(--display);
     font-weight: 800;
     font-stretch: 112%;
     font-size: clamp(17px, 1.7cqw, 24px);
     line-height: 1.2;
-    text-decoration: none;
-    white-space: nowrap;
   }
 
   /* The whole row leads to the ship. */
