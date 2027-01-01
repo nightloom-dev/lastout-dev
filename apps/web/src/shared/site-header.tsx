@@ -6,7 +6,7 @@ import { Header } from './dazzle/ui/Header';
 
 /** Address, name and the first part of the addresses that belong to the page. */
 const LINKS = [
-  ['/', 'Voyages', ['', 'v']], ['/launch', 'Launch', ['launch']], ['/captains', 'Captains', ['captains', 'c']],
+  ['/', 'Voyages', ['', 'v']], ['/ships', 'Ships', ['ships']], ['/launch', 'Launch', ['launch']], ['/captains', 'Captains', ['captains', 'c']],
   ['/cards', 'Cards', ['cards']], ['/scan', 'Scanner', ['scan']], ['/me', 'Earnings', ['me']], ['/how', 'How it works', ['how']],
 ] as const;
 

@@ -2,7 +2,7 @@
 
 Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 
-**Purpose.** Screens `/`, `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
+**Purpose.** Screens `/` and `/ships` (the same page for now), `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
 
 **Public API.** Pages only.
 

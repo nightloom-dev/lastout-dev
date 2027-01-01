@@ -29,4 +29,9 @@ describe('isFramed', () => {
     expect(isFramed('/', [''])).toBe(true);
     expect(isFramed('/me', [''])).toBe(false);
   });
+
+  it('leaves the list of ships to its own frame', () => {
+    expect(isFramed('/ships')).toBe(true);
+    expect(isFramed('/no-such-page')).toBe(false);
+  });
 });
