@@ -1,0 +1,414 @@
+/* The virtual card: one huge object, and the ships it can be painted like. */
+
+@layer components {
+  .vc-sea {
+    /* What the card leaves for the rest of the first screen: the menu, and the ships under it. */
+    --top: 96px;
+    --rest: 250px;
+    --low: 640px;
+    container: vc / inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: max(calc(100svh - var(--alarm)), var(--low));
+    padding-top: var(--top);
+  }
+
+  .vc-holder {
+    --tall: calc((max(100svh - var(--alarm), var(--low)) - var(--top) - var(--rest)) * 1.586);
+    position: relative;
+    width: min(100cqw - 2 * var(--gutter), var(--tall), 1180px);
+    margin-left: var(--gutter);
+  }
+
+  /* What has just been paid. It opens and closes by its stripes, like everything else. */
+  .vc-slip {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    bottom: 0;
+    display: grid;
+    gap: 2px;
+    min-width: 34%;
+    padding: 16px 28px 18px 22px;
+    background: var(--yours);
+    font-size: clamp(15px, 1.7cqw, 20px);
+    line-height: 1.3;
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * 40px), transparent calc(var(--duty) * 40px) 40px);
+    animation: vc-slip 2200ms var(--glide) both;
+  }
+
+  .vc-slip[data-refused] {
+    background: var(--red);
+    color: var(--white);
+  }
+
+  .vc-slip b {
+    font-family: var(--display);
+    font-weight: 900;
+    font-stretch: var(--wide);
+    font-size: clamp(28px, 4.6cqw, 62px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .vc-cards {
+    align-items: center;
+    margin: 8px var(--gutter) 0 calc(var(--gutter) - 13px);
+  }
+
+  .vc-cards p {
+    padding-left: 13px;
+  }
+
+  .vc-paint {
+    margin-top: auto;
+    padding-top: var(--s3);
+  }
+
+  .vc-paint h2 {
+    padding: 0 var(--gutter) 10px;
+    font: 500 15px/1.4 var(--text);
+  }
+
+  .vc-paint ul {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .vc-paint button {
+    display: block;
+    width: 100%;
+    padding: 0 0 8px;
+  }
+
+  .vc-paint canvas {
+    width: 100%;
+    height: clamp(40px, 9.4cqw, 132px);
+  }
+
+  .vc-paint button[aria-pressed='true'] {
+    box-shadow: inset 0 -8px 0 var(--ink);
+  }
+
+  .vc-paint button:focus-visible {
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) {
+    .vc-paint button:hover:not([aria-pressed='true']) {
+      box-shadow: inset 0 -4px 0 var(--ink);
+    }
+  }
+
+  .no-paint ~ * .vc-paint {
+    display: none;
+  }
+
+  /* == pier == */
+
+  /* Which money it is says the plate on every other page. Here it can be switched, and the two share the row. */
+  .vc .pier-top .purse-button {
+    padding-inline: 18px;
+    font-stretch: 108%;
+  }
+
+  @media (min-width: 1000px) and (max-width: 1199px) {
+    .vc .pier-top .purse-button {
+      padding-inline: 14px;
+      font-stretch: 84%;
+    }
+  }
+
+  .pier-top .vc-modes {
+    flex-wrap: nowrap;
+    margin: 0 auto 0 -10px;
+  }
+
+  .pier-top .vc-modes button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 15px;
+    font-stretch: 108%;
+  }
+
+  .vc .pier .refusal,
+  .vc-again {
+    margin-top: 12px;
+  }
+
+  .vc-of {
+    margin-top: 20px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .vc-of .plate-label {
+    margin-right: 4px;
+  }
+
+  /* On a phone that stands the sheet has its plate on its edge. */
+  .pier > .vc-of .plate-label {
+    display: none;
+  }
+
+  .vc-of + .sum {
+    margin-top: 10px;
+  }
+
+  .vc-form .vc-kinds {
+    display: flex;
+    margin: 14px 0 0 -13px;
+  }
+
+  .vc-kinds label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 2px 13px 4px;
+    cursor: pointer;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 17px;
+  }
+
+  .vc-kinds input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .vc-kinds label:has(:checked) {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .vc-kinds label:has(:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .vc-form .lines {
+    margin-top: 8px;
+  }
+
+  .vc-phone {
+    display: grid;
+    gap: 5px;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+
+  .vc .pier .vc-phone .field {
+    background: var(--fog);
+    /* The button stays at the foot of the pier, over whatever is scrolled under it. */
+    scroll-margin-bottom: 96px;
+  }
+
+  .vc-more {
+    display: grid;
+    gap: 2px;
+    margin-top: 8px;
+  }
+
+  .vc-more .slab {
+    --a: var(--fog);
+    --b: var(--blush);
+    --on: var(--ink);
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  .vc-more .slab[disabled] {
+    --b: var(--white);
+  }
+
+  .vc-secret {
+    margin: 12px calc(-1 * var(--edge)) 0;
+    padding: 2px var(--edge) 4px;
+    background: var(--yours);
+    line-height: 1.4;
+  }
+
+  .vc-secret:focus {
+    outline: none;
+  }
+
+  .vc-secret > :is(p, ul, a) {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .vc-secret .lines dt {
+    color: inherit;
+  }
+
+  .vc-secret .lines dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .vc-code {
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: 24px;
+  }
+
+  .vc-history {
+    margin-top: var(--s3);
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-size: 15px;
+  }
+
+  .vc-history li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding: 6px 0;
+  }
+
+  .vc-history li > :first-child {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .vc-refused {
+    padding: 0 6px 1px;
+    background: var(--red);
+    color: var(--white);
+  }
+
+  /* == below == */
+
+  .vc-about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s4) 56px;
+    padding: var(--s5) var(--gutter);
+  }
+
+  .vc-about dl {
+    margin-top: 14px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .vc-about dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 0 11px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .vc-about dd {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: 20px;
+  }
+
+  .vc-rules p {
+    margin-top: 12px;
+    text-wrap: pretty;
+  }
+
+  /* On a phone that lies on its side the card leaves room for less. */
+  @media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .vc-sea {
+      --top: 60px;
+      --rest: 104px;
+      --low: 330px;
+    }
+
+    .vc-sea:has(.vc-cards) {
+      --rest: 160px;
+    }
+
+    .vc-paint {
+      padding-top: 10px;
+    }
+
+    .vc-paint h2 {
+      display: none;
+    }
+
+    .vc-more .slab {
+      font-size: 14px;
+      font-stretch: 100%;
+    }
+
+    /* The switch takes its room. */
+    .vc .pier-top .pane {
+      display: none;
+    }
+  }
+
+  /* A phone that stands. */
+  @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+    .vc-sea {
+      min-height: 0;
+      padding-top: 0;
+    }
+
+    .vc-sea .vc-modes {
+      margin: 6px 0 12px 3px;
+    }
+
+    .vc-holder {
+      width: calc(100cqw - 2 * var(--gutter));
+      max-width: 640px;
+    }
+
+    .vc-paint {
+      padding-top: 18px;
+    }
+
+    .vc-page {
+      padding-block: var(--s3) 0;
+    }
+
+    .vc-page > .vc-form .vc-kinds {
+      margin-top: 0;
+    }
+
+    .vc-page > .plate-label {
+      width: fit-content;
+    }
+
+    .vc-page .vc-more .slab {
+      --a: var(--white);
+    }
+
+    .vc-page .vc-secret {
+      margin-inline: 0;
+      padding-inline: var(--s2);
+    }
+
+    .vc-about {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 44px;
+    }
+  }
+}
+
+@keyframes vc-slip {
+  0%,
+  100% {
+    --duty: 0;
+  }
+
+  18%,
+  82% {
+    --duty: 1;
+  }
+}
