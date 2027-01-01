@@ -52,6 +52,12 @@
   pointer-events: none;
 }
 
+.voyage .boat > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .voyage .hero[data-night] .wake {
   visibility: hidden;
 }

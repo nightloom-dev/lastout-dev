@@ -202,7 +202,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
     >
       <div ref={picture.hero} className="hero" data-night={night || undefined} data-turning={picture.turning ? (horned ? 'night' : 'day') : undefined} {...picture.point}>
         {seen && <canvas ref={picture.wake} className="wake" aria-hidden="true" />}
-        {seen && <Boat canvas={picture.boat} sails={picture.sails} label={label} />}
+        {seen && <Boat dock={picture.boat} sails={picture.sails} label={label} />}
         <div ref={picture.words} className={night ? 'words night-words' : 'words'}>
           {night && seen
             ? <NightHead voyage={seen.voyage} phase={phase!} part={part} now={chainNow} />

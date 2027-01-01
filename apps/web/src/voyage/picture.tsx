@@ -30,6 +30,23 @@ export function heightFor(said: number, desk: boolean, side: boolean): number {
   return side ? said + 54 + 50 + 10 : said + 130 + 64 + 78;
 }
 
+/**
+ * Put a ship on a canvas of its own. A ship gives its WebGL context back when it goes, and a canvas never gets a second
+ * one, so the next ship needs another canvas.
+ */
+export function float<S extends { dispose(): void }>(dock: HTMLElement, build: (canvas: HTMLCanvasElement) => S): { ship: S; sink: () => void } {
+  const canvas = dock.ownerDocument.createElement('canvas');
+  dock.append(canvas);
+  const ship = build(canvas);
+  return {
+    ship,
+    sink: () => {
+      ship.dispose();
+      canvas.remove();
+    },
+  };
+}
+
 interface Light { address: string; night: boolean; turning: boolean }
 
 /** The first ship of a visit sails in; the ones after it, and a second look at the same, are simply there. */
@@ -46,7 +63,7 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
   const fonts = useFonts();
   const hero = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
-  const boat = useRef<HTMLCanvasElement>(null);
+  const boat = useRef<HTMLDivElement>(null);
   const wake = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage>(null);
   const [light, setLight] = useState<Light>();
@@ -63,20 +80,22 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
 
   const ready = address !== undefined;
   useLayoutEffect(() => {
-    if (!ready || !boat.current || !wake.current || !hero.current) return;
-    const s = new Stage(boat.current, wake.current, hero.current, {
+    const water = wake.current;
+    const el = hero.current;
+    if (!ready || !boat.current || !water || !el) return;
+    const { ship: s, sink } = float(boat.current, (canvas) => new Stage(canvas, water, el, {
       slam: () => {},
       dark: (on) => {
         const change = () => turn(on ? { night: true, turning: false } : { night: false, turning: true });
         if (still || !s.canDraw) change();
         else flushSync(change);
       },
-    }, still);
+    }, still));
     stage.current = s;
     setSails(s.canDraw);
     s.start();
     return () => {
-      s.dispose();
+      sink();
       stage.current = null;
       turn({ turning: false });
     };
@@ -130,9 +149,9 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
   return { hero, words, boat, wake, sails, side, night, turning, point: { onPointerMove, onPointerLeave } };
 }
 
-/** The canvas of the ship. It is a picture of something only once the ship can be drawn on it. */
-export function Boat({ canvas, sails, label }: { canvas: RefObject<HTMLCanvasElement | null>; sails?: boolean; label: string }) {
-  return <canvas ref={canvas} className="boat" role={sails ? 'img' : undefined} aria-label={sails ? label : undefined} aria-hidden={sails ? undefined : true} />;
+/** Where the ship is drawn: the stage brings the canvas. It is a picture of something only once the ship can be drawn. */
+export function Boat({ dock, sails, label }: { dock: RefObject<HTMLDivElement | null>; sails?: boolean; label: string }) {
+  return <div ref={dock} className="boat" role={sails ? 'img' : undefined} aria-label={sails ? label : undefined} aria-hidden={sails ? undefined : true} />;
 }
 
 /** The price now and the captain's, at the edge of the pier. The stage moves them. The words above say the same aloud. */
