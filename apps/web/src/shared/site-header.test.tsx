@@ -7,7 +7,7 @@ const current = (path: string) => linksFor(path).filter((l) => l.current).map((l
 
 describe('the header', () => {
   it.each([
-    ['/', 'Voyages'], ['/v/So11111111111111111111111111111111111111112', 'Voyages'], ['/ships', 'Ships'], ['/launch', 'Launch'],
+    ['/v/So11111111111111111111111111111111111111112', 'Ships'], ['/ships', 'Ships'], ['/launch', 'Launch'],
     ['/captains', 'Captains'], ['/c/genesis', 'Captains'], ['/cards', 'Cards'],
     ['/scan', 'Scanner'], ['/scan/So11111111111111111111111111111111111111112', 'Scanner'], ['/me', 'Earnings'], ['/how', 'How it works'],
   ])('on %s marks %s and nothing else', (path, name) => {

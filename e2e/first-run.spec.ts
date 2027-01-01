@@ -21,7 +21,7 @@ test.afterAll(() => void site.kill());
 const wallet = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 /** What each page has to say: what is missing and what to do. */
 const pages: [path: string, says: (string | RegExp)[]][] = [
-  ['/', [/^No voyage is locked right now/, 'The market is not connected yet']],
+  ['/', [/^Their coins are locked on Solana/, 'Sell first', 'See the ships']],
   ['/ships', [/^No voyage is locked right now/, 'The market is not connected yet']],
   ['/cards', ['Live cards are not open yet', 'The sandbox is not open yet']],
   ['/captains', ['No voyages yet', 'Launch the first one']],

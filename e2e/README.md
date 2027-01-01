@@ -7,7 +7,7 @@ The scenarios run against a local database and recorded answers of the market an
 
 What the scenarios expect from the environment:
 
-- the database and the fake chain hold four voyages, found on the home page by name: `Steady` (active, more than an hour before unlock,
+- the database and the fake chain hold four voyages, found on `/ships` by name: `Steady` (active, more than an hour before unlock,
   someone else is the captain), `Horn` (the horn has sounded, the head start is running) and `Ashore` (the head start is
   over), with the test wallet as the captain of these two; and `Aboard` (active, more than an hour before unlock, someone
   else is the captain, the test wallet already holds its token, and the market builds a sale of it);
@@ -19,7 +19,7 @@ What the scenarios expect from the environment:
 `Leaving` (the horn has sounded, someone else is the captain, the test wallet holds its token) is only made by `seedVoyage`.
 
 A scenario that changes a voyage, or needs a fresh head start, begins with `seedVoyage(name)` from `stand.ts`: it adds a new voyage
-of that name, which the home page shows first, and resets what the wallet holds of its token. So a scenario can run twice.
+of that name, which `/ships` shows first, and resets what the wallet holds of its token. So a scenario can run twice.
 
 Playwright starts the fake Cards API (`cards-api.ts`), one process that is both the Solana node and the Terminal API (`node.ts`, the
 rules of the chain are in `ledger.ts`) and the real worker. It creates the empty database `lastout_e2e` (`prepare-db.ts`) on the

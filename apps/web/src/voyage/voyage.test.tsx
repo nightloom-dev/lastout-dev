@@ -26,7 +26,7 @@ const voyage = (over: Partial<VoyageView> = {}): VoyageView => ({
   hornAt: null, autoHornAt: at(3600), closedAt: null, entryPrice: null, impactBps: null, boardingOpen: true, ...over,
 });
 
-describe('voyage phases on the home page', () => {
+describe('voyage phases on the page of the ships', () => {
   it('counts down to the next step of each phase', () => {
     expect(countdown(voyage(), now)).toBe('Horn by itself in 1h 00m');
     expect(countdown(voyage({ hornAt: at(-10) }), now)).toBe('Captain unlocks in 0m 50s');

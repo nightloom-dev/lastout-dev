@@ -175,7 +175,7 @@ function Check({ load, now }: { load: Load<Voyages>; now: number }) {
         {rows.map(([what, text, state]) => <li key={what}><b className="head">{what}</b><span>{text}</span>{state}</li>)}
       </ul>
       <p className="how-links">
-        <Link className="link" href="/">Back to the voyages</Link>
+        <Link className="link" href="/ships">Back to the ships</Link>
         <Link className="link" href="/launch">Launch a ship</Link>
       </p>
     </section>
