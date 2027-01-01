@@ -15,6 +15,11 @@ The pier (a column, or a sheet under the thumb on a phone) holds the verdict on 
 behind the page. The verdict compares the price now with what the captain paid and says so when it cannot. The page turns to
 night from the horn until the voyage is closed. Styles are in `voyage.css`, all under `.voyage`.
 
+**The order on the pier.** The verdict, the buttons of the captain, then the trade. Whoever holds the token, and everyone after the
+horn, finds `Evacuate` first; everyone else finds the amount and `Board` first, and that button stays in sight. The captain is
+asked once more before the horn. A question or a form that opens takes the focus onto itself, never onto its button. When the
+verdict is against boarding while the server still takes passengers, the line under `Board` says why.
+
 **Exit to a virtual card.** Offered to the signed-in owner of a live card. One wallet prompt signs the sale and the transfer of
 USDC; the transfer is sent only after the chain has confirmed the sale. A transfer that was not confirmed can be repeated
 while the payment is valid and only in the open tab: it is not stored. The repeat first makes

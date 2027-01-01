@@ -1,5 +1,6 @@
-import type { StreamEvent, VoyageView } from '@lastout/core';
+import type { StreamEvent, TradeView, VoyageView } from '@lastout/core';
 import events from '@lastout/core/fixtures/stream-events.json';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Block } from '../shared/block';
@@ -90,6 +91,44 @@ describe('buttons of a passenger', () => {
     expect(html).toContain('>Evacuate</button>');
     expect(disabled(html, 'Board')).toBe(shut);
     expect(disabled(html, 'Evacuate')).toBe(false);
+  });
+
+  const pier = (own: string, over: Partial<ComponentProps<typeof TradePanel>> = {}) => renderToStaticMarkup(
+    <TradePanel
+      voyage={voyage()} open leaving={false} unlock="" trades={[]} changed={() => {}}
+      mint={{ address: 'MintAaaaBbbb', program: 'Token', decimals: 6, multiplier: 1 }}
+      holdings={{ vault: '1', captain: '0', own }} {...over}
+    />,
+  );
+  const exitFirst = (html: string) => html.indexOf('>Evacuate<') < html.indexOf('>Board<');
+
+  it('puts the exit first for whoever is aboard and the way in first for everyone else', () => {
+    expect(exitFirst(pier('500'))).toBe(true);
+    expect(exitFirst(pier('0'))).toBe(false);
+    expect(exitFirst(pier('0', { leaving: true, open: false }))).toBe(true);
+    expect(exitFirst(pier('500', { voyage: voyage({ captain: 'PassengerWa11et' }) }))).toBe(false);
+  });
+
+  it('offers amounts at a press and marks the one that is typed', () => {
+    const marks = [...pier('0').matchAll(/aria-pressed="(\w+)">\$(\d+)</g)].map((m) => [m[2], m[1]]);
+    expect(marks).toEqual([['1', 'true'], ['5', 'false'], ['25', 'false'], ['100', 'false']]);
+  });
+
+  it('says that the passenger has left only when nothing is held and the last trade is their sale', () => {
+    const trade = (side: 'buy' | 'sell', secs: number, wallet = 'PassengerWa11et'): TradeView => ({
+      signature: `${side}${secs}`, wallet, role: 'passenger', side, tokenAmount: '500', usdcAmount: '4880000', at: at(secs),
+    });
+    const sold = [trade('buy', -60), trade('sell', -30)];
+    expect(pier('0', { trades: sold })).toContain('You are off this ship. Your last sale brought $4.88.');
+    expect(pier('500', { trades: sold })).not.toContain('off this ship');
+    expect(pier('0', { trades: [...sold, trade('buy', -10)] })).not.toContain('off this ship');
+    expect(pier('0', { trades: [trade('sell', -30, 'An0therWa11et')] })).not.toContain('off this ship');
+  });
+
+  it('says next to the button what speaks against boarding, and only while it is open', () => {
+    const doubt = ', but the horn is close';
+    expect(pier('0', { doubt })).toContain('✓ Boarding is open, but the horn is close');
+    expect(pier('0', { doubt, open: false })).toContain('✕ Boarding is closed<');
   });
 });
 

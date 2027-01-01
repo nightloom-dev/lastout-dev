@@ -166,11 +166,107 @@
   background: none;
 }
 
-/* However little room there is, the button that boards stays in sight. After the horn the exit is at the top already. */
-.voyage .pier label ~ button:first-of-type {
+/* However little room there is, the button that boards stays in sight. Whoever leaves finds the exit at the top already. */
+.voyage .pier .amounts + .go {
   position: sticky;
   bottom: 0;
   z-index: 1;
+}
+
+/* Four amounts and a place for another one share even the narrowest pier. The row stands on the button. */
+.voyage .amounts {
+  margin-top: var(--s2);
+}
+
+.voyage .amounts button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  padding-inline: 3px;
+}
+
+.voyage .amounts .own .field {
+  width: 72px;
+}
+
+.voyage .pier :is(.again, .go-more .slab, .ride .slab) {
+  width: 100%;
+}
+
+.voyage .pier[data-tone='day'] .slab.pale {
+  --a: var(--fog);
+}
+
+/* A white pier would swallow the exit that is pointed at. */
+.voyage .pier[data-tone='day'] .slab.yours {
+  --b: var(--blush);
+}
+
+/* On your colour your colour is not seen: there the exit is ink. */
+.voyage .pier[data-tone='yours'] .slab.yours {
+  --a: var(--ink);
+  --b: var(--ink-soft);
+  --on: var(--white);
+}
+
+.voyage .pier :is(.gate, .needs-wallet, .log, .comes) {
+  margin-top: var(--s1);
+}
+
+.voyage .pier .unlock {
+  margin-top: var(--s2);
+  font-weight: 600;
+}
+
+.voyage .ride .aside-note {
+  margin-top: 0;
+}
+
+.voyage .pier .go-more .slab {
+  min-height: 52px;
+}
+
+.voyage .more-lock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s1);
+  align-items: end;
+  margin-top: var(--s2);
+}
+
+.voyage .more-lock .slab {
+  min-height: 48px;
+}
+
+.voyage :is(.more-lock, .card-form) .field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+}
+
+.voyage .card-form {
+  gap: var(--s1);
+}
+
+.voyage .card-form .warning {
+  font-weight: 600;
+}
+
+/* What an answer or a press brings comes in by its stripes, like the rest. The padding leaves room for the outlines. */
+.voyage .confirm {
+  padding: 6px;
+  margin: 14px -6px -6px;
+}
+
+.voyage .pier :is(.confirm, .comes) {
+  mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+  transition: --duty var(--turn) var(--glide);
+}
+
+@starting-style {
+  .voyage .pier :is(.confirm, .comes) {
+    --duty: 0;
+  }
 }
 
 /* The verdict above it is the title that is seen; this one is still read aloud. */
@@ -250,5 +346,22 @@
     margin: 0;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* On a phone on its side the pier is at its narrowest. */
+@media (max-width: 999px) and (max-height: 520px) {
+  .voyage .amounts button {
+    padding-inline: 1px;
+    font-size: 15px;
+  }
+
+  .voyage .amounts .own {
+    padding-left: 2px;
+  }
+
+  .voyage .amounts .own .field {
+    width: 60px;
+    padding-inline: 4px;
   }
 }
