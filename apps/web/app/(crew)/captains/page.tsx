@@ -1,4 +1,4 @@
-import { CaptainsScreen } from '../../../src/account/captains-screen';
+import { CaptainsScreen } from '../../../src/account/deck-screen';
 
 export const metadata = { title: 'Captains' };
 

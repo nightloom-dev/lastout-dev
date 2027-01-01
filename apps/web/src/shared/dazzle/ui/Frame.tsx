@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useAlarm } from './alarm-slot'
 import { useAsking } from './dock'
 import { Header, type HeaderLink } from './Header'
 import { useDesk, useNarrowing, useSide } from './hooks'
@@ -22,8 +23,8 @@ interface Props {
   night?: boolean
   /** Night is spreading over the picture right now. */
   spreading?: boolean
-  /** The band over the page when the horn of another ship has sounded. */
-  alarm?: ReactNode
+  /** For a page with a moving ship: false when it cannot be drawn, and the page then says why. */
+  sails?: boolean
   /** The wallet button. Short where there is little room. */
   wallet: (short: boolean) => ReactNode
   /** The choice of a wallet, in place of the pier while somebody asks for one. Gets what it is needed for. */
@@ -47,12 +48,13 @@ interface Props {
  * Every page of the product. On the left is the picture, on the right the pier:
  * your side of it, always in the same place, with one thing to do. On a phone the
  * picture is on top and the pier lies under your thumb. It knows nothing of the
- * data: the alarm, the wallet and the pier come from the page.
+ * data: the wallet and the pier come from the page, and the alarm from whoever watches over all of them.
  */
-export function Frame({ links, notes, className, pier, pierLabel = 'What you can do', tone = 'day', night = false, spreading = false, alarm, wallet, wallets, plate, plateSwitch, bare = false, away, corner, scene, children }: Props) {
+export function Frame({ links, notes, className, pier, pierLabel = 'What you can do', tone = 'day', night = false, spreading = false, sails, wallet, wallets, plate, plateSwitch, bare = false, away, corner, scene, children }: Props) {
   const side = useSide()
   const desk = useDesk()
   const asking = useAsking()
+  const alarm = useAlarm()
   const host = useRef<HTMLDivElement>(null)
   const dock = useRef<HTMLElement>(null)
 
@@ -102,7 +104,7 @@ export function Frame({ links, notes, className, pier, pierLabel = 'What you can
       <button type="button" className="slab skip" onClick={() => dock.current?.focus()}>
         Skip to: {pierLabel}
       </button>
-      <NoPaint />
+      <NoPaint sails={sails} />
       {alarm}
       <div className="sea">
         <Header links={links} night={night}>

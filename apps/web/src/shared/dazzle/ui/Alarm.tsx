@@ -22,7 +22,7 @@ interface Props {
 
 /**
  * The band over every page but the one of the ship itself: a horn has sounded, this
- * much time is left, and here is the way out. It goes into the `alarm` of the frame.
+ * much time is left, and here is the way out. It goes into the slot in alarm-slot.ts.
  */
 export function AlarmBand({ symbol, href, until, total, now, seat }: Props) {
   const [over, setOver] = useState(() => now() >= until)
@@ -57,7 +57,8 @@ export function AlarmBand({ symbol, href, until, total, now, seat }: Props) {
       </p>
       <Link className="alarm-exit" href={href}>
         <b>Leave ship</b>
-        <span>{seat ? `Your ${usd(seat.paid)} is worth ${usd(seat.worth)}` : 'Your way out is on its page'}</span>
+        {/* The price moves all the time, and that is no reason to read the whole alert out again. */}
+        <span aria-live="off">{seat ? `Your ${usd(seat.paid)} is worth ${usd(seat.worth)}` : 'Your way out is on its page'}</span>
       </Link>
     </div>
   )

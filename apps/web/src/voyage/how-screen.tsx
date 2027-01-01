@@ -19,7 +19,7 @@ import { LIMITS, STOCK_NOTICE } from './lock-limits';
 import { useChainNow } from './live';
 import { TryToLeave, useAttempt } from './try-to-leave';
 import { activeShips, parseVoyages, phaseOf } from './view';
-import { WalletButton, Wallets } from './wallet-menu';
+import { WalletButton, Wallets } from '../shared/wallet-menu';
 
 type Voyages = ReturnType<typeof parseVoyages>;
 

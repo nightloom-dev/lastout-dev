@@ -13,7 +13,7 @@ export const parseVoyages = (json: unknown) => {
   return { voyages: list.voyages, skew: Date.parse(list.chainTime) - Date.now() };
 };
 
-const timesOf = (v: VoyageView) => ({
+export const timesOf = (v: VoyageView) => ({
   headstartSecs: v.headstartSecs,
   autoHornAt: new Date(v.autoHornAt),
   hornAt: v.hornAt ? new Date(v.hornAt) : null,
@@ -45,10 +45,16 @@ export function duration(ms: number): string {
   return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
 }
 
+/** ms to the next step of the voyage: the horn, then the end of the head start. Zero once both are behind. */
+export function timeLeft(v: VoyageView, now: number): number {
+  const next = phaseOf(v, now) === 'active' ? hornTime(timesOf(v)) : unlockTime(timesOf(v));
+  return Math.max(0, next.getTime() - now);
+}
+
 export function countdown(v: VoyageView, now: number): string {
   const phase = phaseOf(v, now);
-  if (phase === 'active') return `Horn by itself in ${duration(hornTime(timesOf(v)).getTime() - now)}`;
-  if (phase === 'horn') return `Captain unlocks in ${duration(unlockTime(timesOf(v)).getTime() - now)}`;
+  if (phase === 'active') return `Horn by itself in ${duration(timeLeft(v, now))}`;
+  if (phase === 'horn') return `Captain unlocks in ${duration(timeLeft(v, now))}`;
   return phase === 'unlocked' ? 'The captain can leave' : 'The captain has left';
 }
 
@@ -67,6 +73,12 @@ export const tokenName = (mint: string, tokens: MarketToken[] = []) => tokens.fi
 export function trending(tokens: MarketToken[], count = 8): MarketToken[] {
   const rank = (t: MarketToken) => t.trendingRank ?? Number.MAX_SAFE_INTEGER;
   return [...tokens].sort((a, b) => rank(a) - rank(b)).slice(0, count);
+}
+
+/** The price now against the captain's entry, a share. Null when either of the two is not known. */
+export function gainOf(v: VoyageView, tokens: MarketToken[] = []): number | null {
+  const [price, entry] = [tokens.find((t) => t.mint === v.mint)?.price, Number(v.entryPrice)];
+  return typeof price === 'number' && entry > 0 ? price / entry - 1 : null;
 }
 
 export function change(percent: number): string {

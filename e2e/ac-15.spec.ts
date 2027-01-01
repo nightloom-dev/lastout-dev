@@ -31,26 +31,31 @@ test.describe('words and marks', () => {
   test.beforeEach(() => withDb(async (db) => void await db.insert(users).values({ wallet: CAPTAIN, handle: 'words_test' }).onConflictDoNothing()));
   test.afterEach(() => withDb(async (db) => void await db.delete(users).where(eq(users.wallet, CAPTAIN))));
 
-  test('every page says only virtual card', async ({ page }) => {
-    const voyage = `/v/${await seededVoyage()}`;
-    const pages = ['/', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, voyage, '/no-such-page'];
-    for (const path of pages) {
-      await page.goto(path);
-      if (path === voyage) await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
+  // A test for each page: together they do not fit into the time of one test on a busy machine.
+  const pages = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, '/v/[pda]', '/landing', '/no-such-page'];
+  for (const path of pages) {
+    test(`${path} says only virtual card`, async ({ page }) => {
+      await page.goto(path === '/v/[pda]' ? `/v/${await seededVoyage()}` : path);
+      if (path === '/v/[pda]') await expect(page.getByRole('button', { name: 'Horn Replay' })).toBeVisible();
       await checkWords(page, path);
-    }
-    // With a wallet there is more to read: the panel of the captain and the forms.
-    await page.goto(voyage);
+    });
+  }
+
+  test('with a wallet every page says only virtual card', async ({ page }) => {
+    // There is more to read: the panel of the captain and the forms.
+    await page.goto(`/v/${await seededVoyage()}`);
     await connectWallet(page);
     await expect(page.getByRole('region', { name: 'Captain' })).toBeVisible();
-    await checkWords(page, `${voyage} for its captain`);
+    await checkWords(page, 'voyage for its captain');
     for (const path of ['/launch', '/me', '/cards']) {
       await page.goto(path);
       await checkWords(page, `${path} with a wallet`);
     }
-    // A page that is not on the list above would stay unread.
+  });
+
+  test('no page is left unread', () => {
     const folders = globSync('**/page.tsx', { cwd: 'apps/web/app' }).map((f) => `/${f.replace(/\([^)]*\)\/|\/?page\.tsx$/g, '')}`);
-    const known = ['/', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]'];
+    const known = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]', '/landing'];
     expect(folders.sort()).toEqual(known.sort());
   });
 

@@ -130,7 +130,7 @@ describe('the horn', () => {
       const now = ticks(leftAt(k / 1000))
       if (says.at(-1) !== now) says.push(now)
     }
-    expect(says).toEqual([120, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0])
+    expect(says).toEqual([60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0])
   })
 
   it('never says less than is left', () => {

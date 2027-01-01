@@ -1,28 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api } from '../shared/api';
-import { Button, ErrorText } from '../shared/ui';
+import { Lines } from '../shared/dazzle/ui/Pier';
+import { ErrorText } from '../shared/ui';
 import type { CardRow } from './view';
 
 const TYPES = {
-  online: { name: 'Online', text: 'Pays in online shops. Ready at once, no phone number.' },
-  standard: { name: 'Standard', text: 'Also works with Apple Pay and Google Pay. Needs a mobile number and switches on a few minutes after the first top-up of $10.' },
-};
+  online: { name: 'Online', rows: [['Ready', 'at once'], ['Phone number', 'not needed'], ['Top-ups', 'from $5'], ['Apple Pay, Google Pay', 'no']] },
+  standard: {
+    name: 'Standard',
+    rows: [['Ready', 'minutes after the first top-up'], ['Phone number', 'needed'], ['Top-ups', '$10 first, then from $9'], ['Apple Pay, Google Pay', 'yes']],
+  },
+} satisfies Record<string, { name: string; rows: [string, string][] }>;
 
-export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => Promise<void> }) {
+/** An order of a new card. The choice and the button can stand apart: on a phone the button lies under the thumb. */
+export function useIssue(mode: CardRow['mode'], done: () => Promise<void>) {
+  const id = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<CardRow['type']>('online');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [badPhone, setBadPhone] = useState(false);
-  const phoneError = `phone-error-${mode}`;
 
   const submit = async () => {
     const compact = phone.replace(/[\s()-]/g, '');
     // Three refused numbers stop new cards for everyone, so a wrong one is caught here.
     const bad = type === 'standard' && !/^\+[1-9]\d{7,14}$/.test(compact);
     setBadPhone(bad);
+    // The words about the mistake push the field down, so it is brought into sight once they are there.
+    if (bad) requestAnimationFrame(() => { field.current?.focus(); field.current?.scrollIntoView({ block: 'nearest' }); });
     if (busy || bad) return;
     setBusy(true);
     setError('');
@@ -30,37 +38,43 @@ export function IssueForm({ mode, done }: { mode: CardRow['mode']; done: () => P
       .then(done, (e: Error) => setError(e.message));
     setBusy(false);
   };
+  return { id, mode, field, type, setType, phone, setPhone, busy, error, badPhone, submit };
+}
+export type Order = ReturnType<typeof useIssue>;
+
+export function IssueForm({ order: o }: { order: Order }) {
+  const phoneError = `${o.id}-phone`;
   return (
-    <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">Type of the virtual card</legend>
-        {(['online', 'standard'] as const).map((t) => (
-          <label key={t} className="flex items-start gap-2">
-            <input type="radio" className="mt-1.5" name={`type-${mode}`} checked={type === t} onChange={() => setType(t)} />
-            <span>{TYPES[t].name}<span className="block text-muted">{TYPES[t].text}</span></span>
-          </label>
-        ))}
+    <form id={o.id} className="vc-form" onSubmit={(e) => { e.preventDefault(); void o.submit(); }}>
+      <fieldset>
+        <legend className="visually-hidden">Type of the virtual card</legend>
+        <div className="vc-kinds">
+          {(['online', 'standard'] as const).map((t) => (
+            <label key={t}>
+              <input type="radio" name={`type-${o.mode}`} checked={o.type === t} onChange={() => o.setType(t)} />
+              {TYPES[t].name}
+            </label>
+          ))}
+        </div>
       </fieldset>
-      {type === 'standard' && (
-        <label>
+      <Lines rows={TYPES[o.type].rows} />
+      {o.type === 'standard' && (
+        <label className="vc-phone">
           Mobile number
-          <input type="tel" autoComplete="tel" placeholder="+14155550123" value={phone} onChange={(e) => setPhone(e.target.value)}
-            aria-invalid={badPhone} aria-describedby={badPhone ? phoneError : undefined}
-            className="mt-1 block w-full rounded-box border border-line bg-page px-3 py-2" />
-          {badPhone && <span id={phoneError} role="alert" className="mt-1 block text-danger">Use the international format: +14155550123.</span>}
+          {o.badPhone && <span id={phoneError} role="alert" className="refusal">Use the international format: +14155550123.</span>}
+          <input ref={o.field} className="field" type="tel" autoComplete="tel" placeholder="+14155550123" value={o.phone} onChange={(e) => o.setPhone(e.target.value)}
+            aria-invalid={o.badPhone} aria-describedby={o.badPhone ? phoneError : undefined} />
         </label>
       )}
-      <details>
-        <summary>Fees of the card bank</summary>
-        <ul className="mt-2 list-disc pl-5 text-muted">
-          <li>$0.30 for a payment below $50</li>
-          <li>$0.40 for a payment not in US dollars, and 1–2% for a shop abroad</li>
-          <li>$0.20 for a 3-D Secure check, $0.10 for a declined payment</li>
-          <li>Money on a card cannot be moved back.</li>
-        </ul>
-      </details>
-      <Button type="submit" aria-disabled={busy}>{busy ? 'Issuing…' : `Issue a ${mode === 'live' ? '' : 'sandbox '}virtual card`}</Button>
-      {error && <ErrorText>{error}</ErrorText>}
     </form>
+  );
+}
+
+export function IssueButton({ order: o }: { order: Order }) {
+  return (
+    <>
+      <button type="submit" form={o.id} className="slab go calm-go" aria-disabled={o.busy}>{o.busy ? 'Issuing…' : `Issue a ${o.mode === 'live' ? '' : 'sandbox '}virtual card`}</button>
+      {o.error && <ErrorText>{o.error}</ErrorText>}
+    </>
   );
 }

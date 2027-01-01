@@ -153,12 +153,17 @@ describe('buttons of the captain', () => {
   );
 
   it.each([
-    ['active', ['Top up', 'Sound horn']],
+    ['active', ['Sound horn', 'Top up']],
     ['horn', []],
     ['unlocked', ['Withdraw']],
     ['closed', []],
   ] as const)('are those of the %s phase', (phase, names) => {
     expect([...panel(phase).matchAll(/>([^<]+)<\/button>/g)].map((m) => m[1])).toEqual(names);
+  });
+
+  it('says what the horn does before it is pressed, and asks nothing yet', () => {
+    expect(panel('active')).toContain('The horn cannot be taken back');
+    expect(panel('active')).not.toContain('Sound the horn');
   });
 
   it('keeps Withdraw off until a simulation passes', async () => {

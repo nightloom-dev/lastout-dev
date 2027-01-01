@@ -1,5 +1,6 @@
-import type { StreamEvent, VoyageView } from '@lastout/core';
+import type { StreamEvent, TradeView, VoyageView } from '@lastout/core';
 import events from '@lastout/core/fixtures/stream-events.json';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Block } from '../shared/block';
@@ -7,10 +8,10 @@ import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
 import { HowScreen, ShipsNow } from './how-screen';
-import { FeaturedVoyage, ShipList } from './ships';
+import { FeaturedVoyage, ShipList, Ships } from './ships';
 import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
-import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, tradeState, trending } from './view';
+import { activeShips, change, countdown, duration, eventText, gainOf, phaseOf, timeLeft, tokenName, tradeState, trending } from './view';
 
 // The wallet extension is outside the app: a connected one that can sign.
 vi.mock('@solana/wallet-adapter-react', () => ({
@@ -43,6 +44,22 @@ describe('voyage phases on the home page', () => {
     }
   });
 
+  it.each([
+    ['The horn is about to sound', { autoHornAt: at(138) }],
+    ['The lifeboats are full', { impactBps: 900 }],
+  ])('does not call boarding open under "%s", even while the server still takes passengers', (title, over) => {
+    const shown = (more: Partial<VoyageView>) => renderToStaticMarkup(
+      <FeaturedVoyage voyage={voyage({ entryPrice: '1', impactBps: 120, ...more })} now={now} tokens={[{ mint: 'MintAaaaBbbb', symbol: 'Steady', price: 1.1 }]} />,
+    );
+    const html = shown(over);
+    expect(html).toContain(title);
+    expect(html).not.toMatch(/Boarding is (open|closed)/);
+    expect(html).not.toContain('class="gauges"');
+    // The same ship with time and room to leave has both.
+    expect(shown({})).toContain('✓ Boarding is open');
+    expect(shown({})).toContain('class="gauges"');
+  });
+
   it('formats long waits in days', () => {
     expect(duration(90_061_000)).toBe('1d 1h');
     expect(duration(-5)).toBe('0m 00s');
@@ -68,6 +85,48 @@ describe('voyage phases on the home page', () => {
   });
 });
 
+describe('what the list says about a ship', () => {
+  const token = (price: number | null) => parseTokens({ tokens: [{ mint: 'MintAaaaBbbb', symbol: 'BONK', name: 'Bonk', price, change24h: null, volume24h: null }] });
+  const row = (over: Partial<VoyageView>, price: number | null = 1.1) => renderToStaticMarkup(<ShipList ships={[voyage(over)]} now={now} tokens={token(price)} />);
+
+  it('counts the time to the horn, then to the unlock, and never below zero', () => {
+    expect(timeLeft(voyage(), now)).toBe(3_600_000);
+    expect(timeLeft(voyage({ hornAt: at(-10) }), now)).toBe(50_000);
+    expect(timeLeft(voyage({ hornAt: at(-90) }), now)).toBe(0);
+  });
+
+  it('compares prices only when both are known', () => {
+    expect(gainOf(voyage({ entryPrice: '2' }), token(3))).toBeCloseTo(0.5);
+    expect(gainOf(voyage({ entryPrice: null }), token(3))).toBeNull();
+    expect(gainOf(voyage({ entryPrice: '2' }), token(null))).toBeNull();
+    expect(gainOf(voyage({ entryPrice: '2' }))).toBeNull();
+  });
+
+  it('shows the figures it has and names those it has not', () => {
+    const known = row({ entryPrice: '1', impactBps: 120 });
+    expect(known).toContain('<b>+10.0%</b>');
+    expect(known).toContain('<b>1.2%</b>');
+    const unknown = row({});
+    expect(unknown).toContain('no price');
+    expect(unknown).toContain('not measured');
+    expect(unknown).not.toMatch(/\d%</);
+  });
+
+  it('marks a closed way out, and after the horn says only that boarding is over', () => {
+    expect(row({ impactBps: 900, boardingOpen: false })).toContain('data-shut');
+    const horn = row({ impactBps: 900, hornAt: at(-10) });
+    expect(horn).not.toContain('data-shut');
+    expect(horn).toContain('boarding is over');
+  });
+
+  it('keeps ended voyages out of the first list', () => {
+    const load = { data: { voyages: [voyage({ closedAt: at(-1) })] }, loadedAt: now, stale: false, error: '', retry: () => {} };
+    const html = renderToStaticMarkup(<Ships load={load} now={now} />);
+    expect(html).toContain('No voyage is locked right now');
+    expect(html).not.toContain('/v/PdaOne');
+  });
+});
+
 describe('buttons of a passenger', () => {
   const panel = (over: Partial<VoyageView>) => renderToStaticMarkup(
     <TradePanel
@@ -90,6 +149,44 @@ describe('buttons of a passenger', () => {
     expect(html).toContain('>Evacuate</button>');
     expect(disabled(html, 'Board')).toBe(shut);
     expect(disabled(html, 'Evacuate')).toBe(false);
+  });
+
+  const pier = (own: string, over: Partial<ComponentProps<typeof TradePanel>> = {}) => renderToStaticMarkup(
+    <TradePanel
+      voyage={voyage()} open leaving={false} unlock="" trades={[]} changed={() => {}}
+      mint={{ address: 'MintAaaaBbbb', program: 'Token', decimals: 6, multiplier: 1 }}
+      holdings={{ vault: '1', captain: '0', own }} {...over}
+    />,
+  );
+  const exitFirst = (html: string) => html.indexOf('>Evacuate<') < html.indexOf('>Board<');
+
+  it('puts the exit first for whoever is aboard and the way in first for everyone else', () => {
+    expect(exitFirst(pier('500'))).toBe(true);
+    expect(exitFirst(pier('0'))).toBe(false);
+    expect(exitFirst(pier('0', { leaving: true, open: false }))).toBe(true);
+    expect(exitFirst(pier('500', { voyage: voyage({ captain: 'PassengerWa11et' }) }))).toBe(false);
+  });
+
+  it('offers amounts at a press and marks the one that is typed', () => {
+    const marks = [...pier('0').matchAll(/aria-pressed="(\w+)">\$(\d+)</g)].map((m) => [m[2], m[1]]);
+    expect(marks).toEqual([['1', 'true'], ['5', 'false'], ['25', 'false'], ['100', 'false']]);
+  });
+
+  it('says that the passenger has left only when nothing is held and the last trade is their sale', () => {
+    const trade = (side: 'buy' | 'sell', secs: number, wallet = 'PassengerWa11et'): TradeView => ({
+      signature: `${side}${secs}`, wallet, role: 'passenger', side, tokenAmount: '500', usdcAmount: '4880000', at: at(secs),
+    });
+    const sold = [trade('buy', -60), trade('sell', -30)];
+    expect(pier('0', { trades: sold })).toContain('You are off this ship. Your last sale brought $4.88.');
+    expect(pier('500', { trades: sold })).not.toContain('off this ship');
+    expect(pier('0', { trades: [...sold, trade('buy', -10)] })).not.toContain('off this ship');
+    expect(pier('0', { trades: [trade('sell', -30, 'An0therWa11et')] })).not.toContain('off this ship');
+  });
+
+  it('says next to the button what speaks against boarding, and only while it is open', () => {
+    const doubt = ', but the horn is close';
+    expect(pier('0', { doubt })).toContain('✓ Boarding is open, but the horn is close');
+    expect(pier('0', { doubt, open: false })).toContain('✕ Boarding is closed<');
   });
 });
 

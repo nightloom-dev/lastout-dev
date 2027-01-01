@@ -66,7 +66,7 @@ export abstract class Hull {
     protected readonly still: boolean,
   ) {
     try {
-      this.renderer = new FilmRenderer(canvas)
+      this.renderer = new FilmRenderer(canvas, true)
       canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
       canvas.addEventListener('webglcontextrestored', () => {
         this.renderer?.setup()

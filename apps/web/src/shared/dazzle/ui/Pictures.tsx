@@ -7,10 +7,20 @@ const never = () => () => {}
 /** The server has no canvas to try. It says nothing, and the browser adds the words if they are needed. */
 const onServer = () => true
 
-/** Says so when the browser cannot draw ships, and is not there when it can. */
-export function NoPaint() {
-  if (useSyncExternalStore(never, canPaint, onServer)) return null
-  return <p className="no-paint" role="status">This browser cannot draw the ships (WebGL 2 is off). Everything else works.</p>
+/**
+ * Says so when the browser cannot draw ships, and is not there when it can. `sails` is for a page with a moving ship, which
+ * also needs a graphics card: false when there is none.
+ */
+export function NoPaint({ sails = true }: { sails?: boolean }) {
+  const paints = useSyncExternalStore(never, canPaint, onServer)
+  if (paints && sails) return null
+  return (
+    <p className="no-paint" role="status">
+      {paints
+        ? 'The moving ship needs a graphics card, and this browser is not using one. Everything else works.'
+        : 'This browser cannot draw the ships (WebGL 2 is off). Everything else works.'}
+    </p>
+  )
 }
 
 interface ShipProps {

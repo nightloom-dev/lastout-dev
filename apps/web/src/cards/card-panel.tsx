@@ -1,105 +1,94 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api } from '../shared/api';
+import { useLayoutEffect, useRef } from 'react';
 import { usd } from '../shared/format';
-import { Button, ErrorText, Panel } from '../shared/ui';
-import { useSession } from '../shared/wallet';
-import type { CardCode, CardDetails, CardRow, CardState, CardTransaction } from './view';
+import { ErrorText } from '../shared/ui';
+import type { HeldCard, Secret } from './use-card';
+import type { CardDetails, CardRow } from './view';
 
-const POLL_MS = 30_000;
-const SHOW_MS = 60_000;
+/** A coffee and what the bank takes for it. */
+const COFFEE = 3_800_000n;
+type Act = keyof HeldCard['acts'];
 
-/** What only the owner may see. It lives in this state, on the screen, and nowhere else. */
-type Secret = { details: CardDetails } | { walletLink: string | null } | { codes: CardCode[] };
+const isPending = (card: CardRow, held: Pick<HeldCard, 'state'>) => held.state?.activationPending ?? card.activationPending;
 
-export function CardPanel({ card, news, gone }: { card: CardRow; news: number; gone: () => Promise<void> }) {
-  const { prove } = useSession();
-  const [state, setState] = useState<CardState>();
-  const [history, setHistory] = useState<CardTransaction[]>([]);
-  const [secret, setSecret] = useState<Secret>();
-  const [error, setError] = useState('');
-  const [stale, setStale] = useState('');
-  const [busy, setBusy] = useState(false);
-  const path = `/api/cards/${encodeURIComponent(card.id)}`;
-  const sandbox = card.mode === 'sandbox';
+/** The one thing to do next. Everything else is under it. */
+export function nextAct(card: CardRow, held: Pick<HeldCard, 'state'>): Act {
+  if (held.state?.frozen) return 'unfreeze';
+  if (card.mode === 'live') return 'details';
+  if (isPending(card, held)) return 'activate';
+  return BigInt(held.state?.balance ?? 0) < COFFEE ? 'topup' : 'coffee';
+}
 
-  const load = useCallback(async () => {
-    try {
-      const [now, past] = await Promise.all([
-        api<{ card: CardState }>(path), api<{ transactions: CardTransaction[] }>(`${path}/transactions`),
-      ]);
-      setState(now.card);
-      setHistory(past.transactions);
-      setStale('');
-    } catch (e) {
-      setStale((e as Error).message);
-      await gone(); // after a reset of the sandbox the card is not in the list any more
-    }
-  }, [path, gone]);
-  useEffect(() => {
-    void load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load, news]);
-  useEffect(() => {
-    if (!secret) return;
-    const timer = setTimeout(() => setSecret(undefined), SHOW_MS);
-    return () => clearTimeout(timer);
-  }, [secret]);
+/** Every button the card has now, in the order of the page. Some wait until the card is switched on. */
+function actsOf(card: CardRow, held: HeldCard): [act: Act, name: string, needsActive?: boolean][] {
+  const { state } = held;
+  const acts: ReturnType<typeof actsOf> = [];
+  if (card.mode === 'sandbox') {
+    acts.push(['topup', 'Add $10']);
+    if (isPending(card, held)) acts.push(['activate', 'Switch on now']);
+    acts.push(['coffee', 'Buy a coffee for $3.50', true], ['decline', 'Try a declined payment', true]);
+  }
+  acts.push(['details', 'Show details', true], ['codes', 'Payment codes']);
+  if (state?.walletMethod === 'link') acts.push(['wallet', 'Apple Pay / Google Pay', true]);
+  if (state) acts.push(state.frozen ? ['unfreeze', 'Unfreeze'] : ['freeze', 'Freeze']);
+  return acts;
+}
 
-  const run = async (step: () => Promise<unknown>) => {
-    if (busy) return; // the buttons stay enabled: a disabled one would lose the keyboard focus
-    setBusy(true);
-    setError('');
-    await step().then(load, (e: Error) => setError(e.message || 'The wallet did not sign the message.'));
-    setBusy(false);
-  };
-  const post = (action: string, body?: object) => () => api(`${path}/${action}`, 'POST', body);
-  /** Details and the wallet link of a live card need a new signature each time. */
-  const reveal = (action: string) => async () => setSecret(await api<Secret>(`${path}/${action}`, 'POST', sandbox ? undefined : await prove('card_details')));
+interface Props { card: CardRow; held: HeldCard }
 
-  const pending = state?.activationPending ?? card.activationPending;
-  const status = busy ? 'Working…' : !state ? 'Loading…' : pending ? 'Waiting for the first top-up, then switches on in a few minutes' : state.frozen ? 'Frozen: payments are blocked' : 'Active';
+/** What is on the card, how it is, and the next thing to do. */
+export function CardSum({ card, held }: Props) {
+  const { state, busy, error, stale } = held;
+  const pending = isPending(card, held);
+  const status = busy ? 'Working…' : !state ? (stale ? 'Unavailable' : 'Loading…') : pending ? 'Waiting for the first top-up, then switches on in a few minutes' : state.frozen ? 'Frozen: payments are blocked' : 'Active';
+  const next = actsOf(card, held).find(([act]) => act === nextAct(card, held));
   return (
-    <Panel title={`${sandbox ? 'Sandbox ' : ''}${card.type} virtual card${state?.last4 ? ` •••• ${state.last4}` : ''}`}>
-      {sandbox && <p className="mb-2 inline-block rounded-box border border-warn px-2 text-warn">Sandbox</p>}
-      <p className="text-3xl font-semibold">{state?.balance ? usd(state.balance) : '$—'}</p>
-      <p role="status" className="text-muted">{status}</p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={pending} onClick={() => void run(reveal('details'))}>Show details</Button>
-        <Button onClick={() => void run(async () => setSecret(await api<Secret>(`${path}/codes`)))}>Payment codes</Button>
-        {state?.walletMethod === 'link' && <Button disabled={pending} onClick={() => void run(reveal('wallet-link'))}>Apple Pay / Google Pay</Button>}
-        {state && <Button onClick={() => void run(post(state.frozen ? 'unfreeze' : 'freeze'))}>{state.frozen ? 'Unfreeze' : 'Freeze'}</Button>}
-      </div>
-      {sandbox && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button onClick={() => void run(post('topup', { amount: '10000000' }))}>Add $10</Button>
-          {pending && <Button onClick={() => void run(post('activate'))}>Switch on now</Button>}
-          <Button disabled={pending} onClick={() => void run(post('purchase', { amount: '3500000', merchant: 'Coffee shop', outcome: 'approved' }))}>Buy a coffee for $3.50</Button>
-          <Button disabled={pending} onClick={() => void run(post('purchase', { amount: '3500000', merchant: 'Coffee shop', outcome: 'declined' }))}>Try a declined payment</Button>
-        </div>
-      )}
+    <>
+      <p className="vc-of">{card.mode === 'sandbox' && <span className="plate-label small">Sandbox</span>} {card.type} virtual card</p>
+      <h2 className="sum" tabIndex={-1} data-arrive>{state?.balance ? usd(state.balance) : '$—'}</h2>
+      <p role="status" className="why">{status}</p>
+      {next && (state || stale) && <button key={next[0]} type="button" className="slab go calm-go" disabled={next[2] && pending} onClick={held.acts[next[0]]}>{next[1]}</button>}
       {error && <ErrorText>{error}</ErrorText>}
       {stale && <ErrorText>{stale} What you see may be old.</ErrorText>}
-      {secret && <SecretBox secret={secret} hide={() => setSecret(undefined)} />}
-
-      <h3 className="mt-4 font-semibold">History</h3>
-      {history.length ? (
-        <ul className="flex flex-col gap-1">
-          {history.map((t) => (
-            <li key={t.id} className="flex flex-wrap justify-between gap-2">
-              <span className="min-w-0 break-words">{t.description ?? 'Payment'}</span>
-              {t.status === 'declined' && <span className="text-danger">Declined</span>}
-              <span>{usd(t.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="text-muted">No payments yet.</p>}
-    </Panel>
+    </>
   );
 }
+
+/** The other buttons, what they open, and the payments. */
+export function CardMore({ card, held }: Props) {
+  const pending = isPending(card, held);
+  const next = nextAct(card, held);
+  return (
+    <>
+      {held.secret && <SecretBox secret={held.secret} hide={held.hide} />}
+      {(held.state || held.stale) && (
+        <div className="vc-more">
+          {actsOf(card, held).filter(([act]) => act !== next).map(([act, name, needsActive]) => (
+            <button key={act} type="button" className="slab" disabled={needsActive && pending} onClick={held.acts[act]}>{name}</button>
+          ))}
+        </div>
+      )}
+      <div className="vc-history">
+        <h2 className="label">History</h2>
+        {held.history.length ? (
+          <ul>
+            {held.history.map((t) => (
+              <li key={t.id}>
+                <span>{t.description ?? 'Payment'}</span>
+                {t.status === 'declined' && <span className="vc-refused">Declined</span>}
+                <b>{usd(t.amount)}</b>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="soft">{held.state ? 'No payments yet.' : held.stale ? 'Unavailable' : 'Loading…'}</p>}
+      </div>
+    </>
+  );
+}
+
+export const cardName = (card: CardRow, { state }: Pick<HeldCard, 'state'>) =>
+  `${card.mode === 'sandbox' ? 'Sandbox ' : ''}${card.type} virtual card${state?.last4 ? ` •••• ${state.last4}` : ''}`;
 
 function SecretBox({ secret, hide }: { secret: Secret; hide: () => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -111,25 +100,25 @@ function SecretBox({ secret, hide }: { secret: Secret; hide: () => void }) {
     return () => { if (opener instanceof HTMLElement && mine?.contains(document.activeElement)) opener.focus(); };
   }, [secret]);
   return (
-    <div ref={box} tabIndex={-1} role="group" aria-label="Only for you" className="mt-4 rounded-box border border-line bg-page p-3">
+    <div ref={box} tabIndex={-1} role="group" aria-label="Only for you" className="vc-secret">
       {'details' in secret && <Details details={secret.details} />}
       {'codes' in secret && (secret.codes.length
-        ? <ul>{secret.codes.map((c) => <li key={c.receivedAt + c.code}><span className="text-xl font-semibold">{c.code}</span> <span className="text-muted">{new Date(c.receivedAt).toLocaleTimeString('en-US')}</span></li>)}</ul>
+        ? <ul>{secret.codes.map((c) => <li key={c.receivedAt + c.code}><b className="vc-code">{c.code}</b> <span className="soft">{new Date(c.receivedAt).toLocaleTimeString('en-US')}</span></li>)}</ul>
         : <p>No codes in the last 30 minutes.</p>)}
       {'walletLink' in secret && (secret.walletLink?.startsWith('https://')
-        ? <p><a className="underline" href={secret.walletLink} target="_blank" rel="noreferrer">Add to the wallet of this phone</a>. The link works once and only on a phone: open this page there.</p>
+        ? <p><a className="link" href={secret.walletLink} target="_blank" rel="noreferrer">Add to the wallet of this phone</a>. The link works once and only on a phone: open this page there.</p>
         : <p>Add this card by hand in your wallet app, with the number from “Show details”.</p>)}
-      <button type="button" className="mt-2 text-muted underline" onClick={hide}>Hide (hides itself in a minute)</button>
+      <button type="button" className="link back" onClick={hide}>Hide (hides itself in a minute)</button>
     </div>
   );
 }
 
 function Details({ details: d }: { details: CardDetails }) {
-  if (d.detailsUrl?.startsWith('https://')) return <a className="underline" href={d.detailsUrl} target="_blank" rel="noreferrer">Open the secure page with the card details (works once)</a>;
+  if (d.detailsUrl?.startsWith('https://')) return <a className="link" href={d.detailsUrl} target="_blank" rel="noreferrer">Open the secure page with the card details (works once)</a>;
   const rows = [['Number', d.number?.replace(/(.{4})(?=.)/g, '$1 ')], ['Expires', d.expiry], ['CVV', d.cvv], ['Name', d.name], ['Billing address', d.billingAddress]];
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4">
-      {rows.filter(([, value]) => value).map(([label, value]) => <div key={label} className="contents"><dt className="text-muted">{label}</dt><dd className="break-words">{value}</dd></div>)}
+    <dl className="lines">
+      {rows.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
   );
 }
