@@ -10,9 +10,11 @@ import { SiteHeader } from './site-header';
  */
 const FRAMED: readonly string[] = [
   // /
+  '',
   // /landing
   'landing',
   // /ships
+  'ships',
   // /how
   'how',
   // /launch

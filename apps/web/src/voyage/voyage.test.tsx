@@ -7,10 +7,10 @@ import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
 import { HowScreen, ShipsNow } from './how-screen';
-import { FeaturedVoyage, ShipList } from './ships';
+import { FeaturedVoyage, ShipList, Ships } from './ships';
 import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
-import { activeShips, change, countdown, duration, eventText, phaseOf, tokenName, tradeState, trending } from './view';
+import { activeShips, change, countdown, duration, eventText, gainOf, phaseOf, timeLeft, tokenName, tradeState, trending } from './view';
 
 // The wallet extension is outside the app: a connected one that can sign.
 vi.mock('@solana/wallet-adapter-react', () => ({
@@ -65,6 +65,48 @@ describe('voyage phases on the home page', () => {
     expect(html).toContain('href="/v/PdaOne">Steady</a>');
     expect(html).toContain('● Locked');
     expect(html).toContain('Genesis Captain');
+  });
+});
+
+describe('what the list says about a ship', () => {
+  const token = (price: number | null) => parseTokens({ tokens: [{ mint: 'MintAaaaBbbb', symbol: 'BONK', name: 'Bonk', price, change24h: null, volume24h: null }] });
+  const row = (over: Partial<VoyageView>, price: number | null = 1.1) => renderToStaticMarkup(<ShipList ships={[voyage(over)]} now={now} tokens={token(price)} />);
+
+  it('counts the time to the horn, then to the unlock, and never below zero', () => {
+    expect(timeLeft(voyage(), now)).toBe(3_600_000);
+    expect(timeLeft(voyage({ hornAt: at(-10) }), now)).toBe(50_000);
+    expect(timeLeft(voyage({ hornAt: at(-90) }), now)).toBe(0);
+  });
+
+  it('compares prices only when both are known', () => {
+    expect(gainOf(voyage({ entryPrice: '2' }), token(3))).toBeCloseTo(0.5);
+    expect(gainOf(voyage({ entryPrice: null }), token(3))).toBeNull();
+    expect(gainOf(voyage({ entryPrice: '2' }), token(null))).toBeNull();
+    expect(gainOf(voyage({ entryPrice: '2' }))).toBeNull();
+  });
+
+  it('shows the figures it has and names those it has not', () => {
+    const known = row({ entryPrice: '1', impactBps: 120 });
+    expect(known).toContain('<b>+10.0%</b>');
+    expect(known).toContain('<b>1.2%</b>');
+    const unknown = row({});
+    expect(unknown).toContain('no price');
+    expect(unknown).toContain('not measured');
+    expect(unknown).not.toMatch(/\d%</);
+  });
+
+  it('marks a closed way out, and after the horn says only that boarding is over', () => {
+    expect(row({ impactBps: 900, boardingOpen: false })).toContain('data-shut');
+    const horn = row({ impactBps: 900, hornAt: at(-10) });
+    expect(horn).not.toContain('data-shut');
+    expect(horn).toContain('boarding is over');
+  });
+
+  it('keeps ended voyages out of the first list', () => {
+    const load = { data: { voyages: [voyage({ closedAt: at(-1) })] }, loadedAt: now, stale: false, error: '', retry: () => {} };
+    const html = renderToStaticMarkup(<Ships load={load} now={now} />);
+    expect(html).toContain('No voyage is locked right now');
+    expect(html).not.toContain('/v/PdaOne');
   });
 });
 

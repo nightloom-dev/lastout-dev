@@ -1,0 +1,383 @@
+/* Measured against the width left next to the pier (cqw): the window says nothing about it. */
+@layer components {
+  .ships {
+    container: ships / inline-size;
+    --row: clamp(86px, 9.3cqw, 128px);
+  }
+
+  /* There is no picture under the pages here, so they take their own place. */
+  .ships-page .sea > .header {
+    position: relative;
+  }
+
+  .ships-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding: 18px var(--gutter) 24px;
+    scroll-margin-top: var(--alarm);
+  }
+
+  .ships-head .title {
+    font-size: clamp(36px, 4.9cqw, 76px);
+  }
+
+  .ships .choice {
+    margin-inline: -13px;
+  }
+
+  .ships-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px var(--gutter) 0;
+  }
+
+  .ships-said {
+    padding: 12px var(--gutter);
+  }
+
+  .log-said {
+    padding-block: 12px;
+  }
+
+  /* Everything that arrives comes in by its stripes. */
+  .ships :is(.board li, .log li, .ships-said) {
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
+    transition: --duty var(--turn) var(--glide);
+  }
+
+  @starting-style {
+    .ships :is(.board li, .log li, .ships-said) {
+      --duty: 0;
+    }
+  }
+
+  .board li,
+  .board-head {
+    display: grid;
+    grid-template-columns: 18cqw 24cqw 14cqw 13.6cqw 12cqw minmax(0, 1fr);
+    gap: 0 1.1cqw;
+    padding-right: 16px;
+  }
+
+  .board-head {
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--ink);
+    color: var(--ink-soft);
+  }
+
+  .board-head span:first-child {
+    grid-column: 2;
+  }
+
+  .board li {
+    position: relative;
+    align-items: center;
+    min-height: var(--row);
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .board li[data-on] {
+    border-bottom-width: 10px;
+  }
+
+  /* A piece of night: the horn has sounded. */
+  .board li[data-horn],
+  .log li[data-kind='horn'] {
+    background: var(--night);
+    color: var(--white);
+  }
+
+  .b-ship {
+    align-self: end;
+    width: 100%;
+    height: calc(var(--row) - 10px);
+  }
+
+  .board p {
+    display: grid;
+    font-size: clamp(14px, 1.35cqw, 17px);
+    line-height: 1.25;
+  }
+
+  .board p b {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 112%;
+    font-size: clamp(17px, 1.72cqw, 24px);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .board .b-name {
+    gap: 5px;
+  }
+
+  .board .b-name a {
+    justify-self: start;
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: calc(clamp(30px, 4.6cqw, 72px) * var(--fit, 1));
+    line-height: 0.72;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* The whole row leads to the ship. */
+  .board .b-name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .board .b-name a:focus-visible {
+    outline: none;
+  }
+
+  .board .b-name a:focus-visible::after {
+    outline: 4px solid currentcolor;
+    outline-offset: -6px;
+  }
+
+  @media (hover: hover) {
+    .board li:hover .b-name a {
+      text-decoration: underline;
+      text-decoration-thickness: 5px;
+      text-underline-offset: 8px;
+    }
+  }
+
+  .board .b-captain b {
+    font-size: clamp(15px, 1.45cqw, 20px);
+    font-stretch: 84%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .b-only-small {
+    display: none;
+    font-style: normal;
+  }
+
+  .board [data-shut] b {
+    justify-self: start;
+    margin-left: -7px;
+    padding: 0 7px 2px;
+    background: var(--red);
+    color: var(--white);
+  }
+
+  .records {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0 4cqw;
+    padding: 56px var(--gutter) 0;
+  }
+
+  .log li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+    padding: 5px 8px 6px;
+    border-bottom: 1px solid var(--ink);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .log ol {
+    margin-top: 14px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .log li span {
+    overflow-wrap: anywhere;
+  }
+
+  .limits {
+    scroll-margin-top: var(--s3);
+  }
+
+  .limits ul {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0;
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .ships-market {
+    padding: 56px var(--gutter) 40px;
+  }
+
+  @container ships (max-width: 879px) {
+    .board-head {
+      display: none;
+    }
+
+    .board {
+      border-top: 2px solid var(--ink);
+    }
+
+    .board li {
+      grid-template-columns: 22cqw minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.8fr);
+      grid-template-rows: 1fr auto;
+      padding-top: 10px;
+    }
+
+    .board .b-name a {
+      font-size: calc(26px * var(--fit, 1));
+    }
+
+    .b-ship {
+      grid-row: 1 / 3;
+    }
+
+    /* The captain on a line of their own, under the figures. */
+    .board .b-captain {
+      display: block;
+      grid-area: 2 / 2 / auto / -1;
+      padding-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .board .b-captain b {
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .board .b-captain b + span::before {
+      content: ', ';
+    }
+  }
+
+  @container ships (max-width: 700px) {
+    .records {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 48px 0;
+    }
+  }
+
+  @container ships (max-width: 559px) {
+    .ships-head .title {
+      font-size: 8.2cqw;
+    }
+
+    .ships .choice button {
+      padding-inline: 11px;
+      font-size: 16px;
+      font-stretch: 104%;
+    }
+
+    .board li {
+      --row: 92px;
+      grid-template-columns: min(27cqw, 44cqw - 67px) minmax(0, 1fr) auto;
+      grid-template-rows: 1fr auto auto;
+      gap: 0 12px;
+      padding: 0 var(--gutter) 0 0;
+    }
+
+    .b-ship {
+      grid-row: 1 / 4;
+    }
+
+    .board .b-captain {
+      grid-row: 3;
+      font-size: 13px;
+    }
+
+    .board .b-name {
+      padding-top: 12px;
+      align-self: end;
+    }
+
+    .board .b-name a {
+      font-size: calc(min(31px, 11.2cqw - 12.7px) * var(--fit, 1));
+    }
+
+    .board .b-name span,
+    .board .b-time span,
+    .board .b-exit b {
+      display: none;
+    }
+
+    .board .b-time {
+      align-self: end;
+      text-align: right;
+    }
+
+    .board .b-price,
+    .board .b-exit {
+      display: block;
+      align-self: start;
+      padding-top: 3px;
+    }
+
+    .board .b-price {
+      grid-column: 2;
+    }
+
+    .board .b-price b,
+    .board .b-exit b {
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .board .b-price b::after {
+      content: ', ';
+    }
+
+    .board .b-exit {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .b-only-small {
+      display: inline;
+    }
+
+    .board .b-exit[data-shut] span {
+      padding: 0 6px 1px;
+      background: var(--red);
+      color: var(--white);
+    }
+  }
+
+  /* With no dials between them, the button keeps its distance from the words. */
+  .ships-page .pier .why + .go {
+    margin-top: 20px;
+  }
+
+  /* A long name and the time stay clear of the button on the bar of a phone. */
+  @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+    .ships-page .pier .why + .go {
+      margin-top: 0;
+    }
+
+    .ships-page .pier-ship {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .ships-page .pier-ship b {
+      font-size: 20px;
+      font-stretch: 84%;
+    }
+
+    .ships-page .pier[data-low] .go {
+      padding-inline: 14px;
+      font-size: 16px;
+      font-stretch: 100%;
+    }
+  }
+
+  /* What is muted on white would be lost on the night of the pier. */
+  .ships-page .pier[data-tone='night'] {
+    --color-muted: var(--fog);
+  }
+}
