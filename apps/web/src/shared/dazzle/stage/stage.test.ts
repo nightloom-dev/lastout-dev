@@ -22,12 +22,12 @@ const scene: Scene = {
 }
 
 /** A stage on canvases that cannot draw in 3D, as in a browser without WebGL. */
-function stageOf(shown: Scene) {
+function stageOf(shown: Scene, still = false) {
   const { ctx, said } = listening()
   const canvas = () => ({ getContext: (kind: string) => (kind === '2d' ? ctx : null), style: {} }) as unknown as HTMLCanvasElement
   const styles = new Map<string, string>()
   const host = { style: { setProperty: (name: string, value: string) => styles.set(name, value) } } as unknown as HTMLElement
-  const stage = new Stage(canvas(), canvas(), host, { slam: () => {}, dark: () => {} }, false)
+  const stage = new Stage(canvas(), canvas(), host, { slam: () => {}, dark: () => {} }, still)
   stage.paused = true
   stage.layout(room)
   stage.show({ scene: shown, me: null, now: () => START + 150 * MINUTE }, false)
@@ -57,6 +57,43 @@ describe('the stage of a voyage', () => {
     expect(said).toEqual([])
     expect(stage.read(250)).toBeNull()
     expect(styles.get('--now')).toBe('401.0px')
+  })
+
+  it('draws the wake again when the same voyage brings new data', async () => {
+    const seat = { wallet: 'crew', places: 1, at: START + 110 * MINUTE }
+    const { stage, said } = stageOf({ ...scene, seats: [seat] })
+    await stage.advance(2)
+    said.length = 0
+    await stage.advance(0.1)
+    expect(said).toEqual([])
+    stage.show({ scene: { ...scene, seats: [{ ...seat, out: { at: START + 140 * MINUTE } }] }, me: null, now: () => START + 150 * MINUTE }, false)
+    await stage.advance(0.1)
+    expect(said.some((text) => text.startsWith('Locked'))).toBe(true)
+  })
+
+  it('paints a frame for new data when motion is reduced', () => {
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      disconnect() {}
+    })
+    const { stage, said } = stageOf(scene, true)
+    stage.paused = false
+    stage.start()
+    let at = performance.now()
+    const run = (count: number) => {
+      for (let i = 0; i < count; i++) frames.shift()!((at += 20))
+    }
+    run(60)
+    said.length = 0
+    run(10)
+    expect(said).toEqual([])
+    stage.show({ scene: { ...scene, hornAt: START + 150 * MINUTE }, me: null, now: () => START + 150 * MINUTE }, false)
+    run(1)
+    expect(said.length).toBeGreaterThan(0)
+    stage.dispose()
   })
 
   it('counts no gain when what the captain paid is not known', async () => {

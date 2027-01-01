@@ -103,7 +103,10 @@ export class Stage extends Hull {
     const same = before?.scene.address === look.scene.address
     this.look = look
     if (same) {
+      // New data is drawn even when the price has not moved: who boarded or left, the horn, a new candle.
       this.candlesFor = ''
+      this.painted = ''
+      this.quiet = 0
       return
     }
     const take = ++this.take
