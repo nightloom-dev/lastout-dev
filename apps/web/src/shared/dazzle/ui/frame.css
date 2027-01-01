@@ -23,6 +23,10 @@
     background: var(--night);
   }
 
+  .frame[data-night] .sea {
+    color: var(--white);
+  }
+
   /* For whoever goes by keys: the way past the picture and everything below it. */
   .skip {
     position: fixed;
@@ -77,19 +81,19 @@
     background: var(--yours);
   }
 
-  /* On the dark pier ink would be a hole. */
+  /* On the dark page and on the dark pier ink would be a hole. */
+  .frame[data-night] .sea .slab:not(.yours, .danger),
   .pier[data-tone='night'] .slab:not(.yours, .danger) {
     --a: var(--fog);
     --b: var(--white);
     --on: var(--ink);
   }
 
-  .pier[data-tone='night'] .soft,
-  .pier[data-tone='night'] .aside-note,
-  .pier[data-tone='night'] .gauge ul {
+  :is(.frame[data-night] .sea, .pier[data-tone='night']) :is(.soft, .aside-note, .gauge ul) {
     color: var(--fog);
   }
 
+  .frame[data-night] .sea :focus-visible,
   .pier[data-tone='night'] :focus-visible {
     outline-color: var(--white);
   }
@@ -265,8 +269,7 @@
     padding: var(--s3) var(--gutter);
   }
 
-  .frame[data-night] .sea-notes,
-  .frame[data-night] .sea-notes .soft {
+  .frame[data-night] .sea-notes {
     color: var(--fog);
   }
 
