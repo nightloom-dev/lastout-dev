@@ -233,6 +233,215 @@
     top: 50%;
   }
 
+  /* ---------------------------------------------------------------- horn */
+
+  /* No z-index on the section: the first words and the clock stand under the film. */
+  .landing .horn {
+    position: relative;
+    display: grid;
+    height: 220svh;
+  }
+
+  .landing .horn-under,
+  .landing .horn-over {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  .landing .horn-under {
+    z-index: 0;
+    overflow: clip;
+  }
+
+  .landing .horn-over {
+    z-index: 2;
+  }
+
+  .landing[data-dark] :is(.horn-over, .ballot) {
+    color: var(--white);
+  }
+
+  /* Night behind the ship: from where the scene begins to the end of the last one. */
+  .landing .abyss {
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 -100lvh;
+    background: var(--night);
+    visibility: hidden;
+  }
+
+  .landing .horn .call {
+    display: grid;
+    gap: 14px;
+    padding: 28px var(--gutter) 0;
+    visibility: hidden;
+  }
+
+  .landing[data-dark] .abyss,
+  .landing .horn .call[data-on],
+  .landing[data-deep] .horn-under .clock[data-on] {
+    visibility: visible;
+  }
+
+  /* Act by act, in one place. */
+  .landing .horn-over .call {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
+  /*
+   * Under the words and behind the ship, as wide as the time that is left. It
+   * shrinks away from the funnels, so the last seconds stand clear of them.
+   */
+  .landing .horn-under .clock {
+    position: absolute;
+    left: var(--gutter);
+    top: calc(var(--call, 170px) + 16px);
+    margin-left: -0.03em;
+    font-size: min(28vw, 41svh);
+    color: var(--white);
+    visibility: hidden;
+  }
+
+  .landing .call .headline {
+    max-height: 11.5svh;
+  }
+
+  .landing .call .lead {
+    max-width: none;
+  }
+
+  /* The name of the product, at the moment it means something. */
+  .landing .call[data-act='out'] .headline {
+    max-height: 27svh;
+  }
+
+  .landing .call[data-act='out'] .lead {
+    max-width: 54ch;
+  }
+
+  /* ---------------------------------------------------------------- vote */
+
+  .landing .ballot {
+    position: relative;
+    z-index: 2;
+  }
+
+  .landing .ballot .shot {
+    min-height: 100lvh;
+  }
+
+  /* At night the words stand on the night. When the shutters open, their plate is the first to be light. */
+  .landing[data-dark] .ballot .copy {
+    background: none;
+  }
+
+  .landing .ballot .headline {
+    max-height: max(110px, min(42svh, 100svh - 490px));
+  }
+
+  .landing .closes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+  }
+
+  .landing .closes .clock {
+    font-size: clamp(28px, 2.8vw, 40px);
+    text-transform: uppercase;
+  }
+
+  .landing .foot {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 62ch);
+    justify-content: space-between;
+    gap: var(--s3) var(--s4);
+    padding: var(--s3) var(--gutter) var(--s4);
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .landing .foot nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0 var(--s3);
+  }
+
+  .landing .foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    text-decoration: none;
+  }
+
+  .landing .foot p {
+    padding-top: 11px;
+  }
+
+  .landing .foot a:focus-visible,
+  .landing[data-dark] .ballot a:focus-visible {
+    outline-color: var(--white);
+  }
+
+  @media (hover: hover) {
+    .landing .foot a:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 4px;
+      text-underline-offset: 7px;
+    }
+  }
+
+  /* ---------------------------------------------- always within reach */
+
+  .landing .pin {
+    position: fixed;
+    z-index: 5;
+    right: 0;
+    bottom: 0;
+  }
+
+  .landing .pin .slab {
+    min-height: 60px;
+  }
+
+  /* It fills the corner of the window, so its outline stands inside. */
+  .landing .pin .slab:focus-visible {
+    outline-offset: -6px;
+  }
+
+  /* Pink on the pink lane would be lost. It turns pink when the visitor gets to be first. */
+  .landing[data-behind] .pin .slab {
+    --a: var(--ink);
+    --b: var(--blue);
+    --on: var(--white);
+    outline-color: var(--white);
+  }
+
+  @keyframes unfold {
+    from {
+      --duty: 0;
+    }
+  }
+
+  /* Words and panels open like everything else: their stripes thicken until they meet. */
+  .landing :is(.pin, .ballot .copy, .horn-over .call) {
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * 40px), transparent calc(var(--duty) * 40px) 40px);
+  }
+
+  .landing :is(.pin, .horn-over .call[data-on]),
+  .landing:not([data-dark]) .ballot .copy {
+    animation: unfold 400ms var(--glide);
+  }
+
   /* ------------------------------------------------------- without WebGL */
 
   /* The ship cannot move there, so it is a picture. Loaded only when it is needed. */
@@ -249,6 +458,13 @@
     right: 0;
     width: calc(100% - var(--gutter) - clamp(380px, 38.5vw, 680px) - 24px);
     height: 100svh;
+  }
+
+  .landing .still.side {
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 70svh;
   }
 
   /* ------------------------------------------------------------- upright */
@@ -280,6 +496,19 @@
       height: 0;
       min-height: 100%;
       padding: 52px 12px 0;
+    }
+
+    .landing .still.side {
+      bottom: 60px;
+      height: 46svh;
+      object-fit: cover;
+      object-position: 34% 100%;
+    }
+
+    .landing .ballot .slab,
+    .landing .pin,
+    .landing .pin .slab {
+      width: 100%;
     }
 
     .landing .hero .pair {
@@ -336,6 +565,34 @@
       min-height: 0;
       padding-top: 6px;
     }
+
+    /* The vote stands along the bottom edge here. Nothing may hide behind it. */
+    .landing .order-stage {
+      padding-bottom: 60px;
+    }
+
+    .landing .horn .call {
+      gap: 12px;
+      padding-top: 20px;
+    }
+
+    .landing .call .headline {
+      max-height: 15svh;
+    }
+
+    .landing .horn-under .clock {
+      font-size: 27.5vw;
+    }
+
+    .landing .ballot .headline {
+      max-height: 18svh;
+    }
+
+    .landing .foot {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      padding-top: 18px;
+    }
   }
 
   /* A short phone: the picture keeps its size, and the last lines are a thumb away. */
@@ -370,6 +627,13 @@
     .landing .lane-note {
       font-size: 16px;
       font-stretch: 100%;
+    }
+  }
+
+  /* Two buttons share the line on a phone: narrower letters, not broken words. */
+  @media (max-width: 479px) {
+    .landing .hero .pair .slab {
+      font-stretch: 90%;
     }
   }
 
@@ -419,6 +683,19 @@
     .landing .lane-note {
       min-height: 48px;
       font-size: 15px;
+    }
+
+    .landing .horn .call {
+      gap: 8px;
+      padding-top: 16px;
+    }
+
+    .landing .call .lead {
+      font-size: 15px;
+    }
+
+    .landing .pin .slab {
+      min-height: 48px;
     }
   }
 }

@@ -4,14 +4,18 @@
 
 import { HEADSTART_SECS } from '@lastout/core'
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Header } from '../../shared/dazzle/ui/Header'
 import { Headline } from '../../shared/dazzle/ui/Headline'
 import { useStill } from '../../shared/dazzle/ui/hooks'
 import { Wall } from '../../shared/dazzle/ui/Wall'
-import type { Span } from './film/cues'
+import { clock } from '../../shared/dazzle/words'
+import type { Act, Span } from './film/cues'
 import { Film, type Plan } from './film/film'
 import bowDay from './film/stills/bow-day.webp'
+import { Foot, Horn, Light } from './night'
+import { usePoll, VoteLink } from './vote-link'
 import './landing.css'
 
 /** The paint of the ship on this page: rays burst from the bow. It seeds a pattern and is nobody's wallet. */
@@ -42,18 +46,27 @@ type Side = 'before' | 'after'
 /** The curtain opens once per visit. Coming back from another page, the ship is simply there. */
 let seen = false
 
-export function Landing() {
+interface Props {
+  /** When the server wrote the page, ms. The browser starts from the same moment. */
+  now: number
+  /** The visitor followed our link in the list of the hackathon. */
+  fromList: boolean
+}
+
+export function Landing({ now, fromList }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLDivElement>(null)
   const film = useRef<Film | null>(null)
   const still = useStill()
   const [side, setSide] = useState<Side>('before')
   const [flat, setFlat] = useState(false)
+  const poll = usePoll(now)
+  const [act, setAct] = useState<Act>('day')
 
   useLayoutEffect(() => {
     const el = root.current!
     const part = (name: string) => el.querySelector<HTMLElement>(`[data-part="${name}"]`)!
-    const lanes = part('lanes')
+    const [lanes, timer, call] = [part('lanes'), part('clock'), part('call')]
     // A film gives its context back when it ends, and a canvas never gets a second one. So each film brings its own.
     const canvas = document.createElement('canvas')
     canvas.className = 'film'
@@ -65,23 +78,35 @@ export function Landing() {
         entered: () => (seen = true),
         order: (share) => {
           lanes.style.setProperty('--swap', share.toFixed(4))
+          el.toggleAttribute('data-behind', share < 0.5)
           setSide(share < 0.5 ? 'before' : 'after')
         },
-        // The page ends after the queue: nobody is refused, no card is cut, no night falls and no clock runs.
+        // Nobody is refused on this page yet, and no card is cut.
         slam: () => undefined,
         card: () => undefined,
-        dark: () => undefined,
-        clock: () => undefined,
-        act: () => undefined,
+        dark: (on, deep) => {
+          el.toggleAttribute('data-dark', on)
+          el.toggleAttribute('data-deep', deep)
+        },
+        clock: (says, share) => {
+          timer.textContent = clock(says * 1000)
+          timer.style.setProperty('--left', share.toFixed(4))
+        },
+        // In the same frame as the picture: one later, and dark words stand on the night.
+        act: (to) => flushSync(() => setAct(to)),
       },
       still,
     )
     film.current = next
     setFlat(!next.canDraw)
-    const survey = () => next.layout(measure(el, canvas, part))
+    const survey = () => {
+      // The clock is under the film and the words are over it, so it cannot simply follow them.
+      el.style.setProperty('--call', `${call.offsetHeight}px`)
+      next.layout(measure(el, canvas, part))
+    }
     survey()
     const watch = new ResizeObserver(survey)
-    for (const size of [el, canvas]) watch.observe(size)
+    for (const size of [el, canvas, call]) watch.observe(size)
 
     const font = document.fonts.load('900 40px "Anybody Variable"').then(
       () => film.current?.letter(),
@@ -105,6 +130,7 @@ export function Landing() {
     }
   }, [still])
 
+  const inSight = usePresence(root)
   return (
     <div ref={root} className="landing" data-flat={flat || undefined}>
       <div ref={screen} aria-hidden />
@@ -121,7 +147,8 @@ export function Landing() {
                   Their coins are locked on Solana. When they want out, a horn sounds and you get at least {LEAST} seconds to sell first.
                 </p>
                 <div className="pair">
-                  <Link className="slab yours" href="/ships">
+                  {poll.open && <VoteLink fromList={fromList} />}
+                  <Link className={poll.open ? 'slab' : 'slab yours'} href="/ships">
                     See the ships
                   </Link>
                 </div>
@@ -133,8 +160,17 @@ export function Landing() {
           </section>
 
           <Order side={side} onShow={(to) => film.current?.show(to)} />
+          <Horn act={act} flat={flat} />
+          <Light poll={poll} fromList={fromList} flat={flat} onEager={(on) => film.current?.setEager(on)} />
         </main>
+        <Foot />
       </div>
+
+      {poll.open && !inSight && (
+        <aside className="pin" aria-label="Vote">
+          <VoteLink fromList={fromList} />
+        </aside>
+      )}
     </div>
   )
 }
@@ -144,25 +180,44 @@ function measure(root: HTMLElement, canvas: HTMLElement, part: (name: string) =>
   const y = window.scrollY
   const box = (name: string) => part(name).getBoundingClientRect()
   const span = (name: string): Span => ({ top: box(name).top + y, height: box(name).height })
-  const copy = box('copy')
+  const [copy, words] = [box('copy'), box('stand')]
+  const timer = part('clock')
+  const ballot = span('ballot')
+  const vote = part('ballot').querySelector('.slab')!.getBoundingClientRect()
   const height = canvas.clientHeight
-  // The film goes on to a card, a horn and a last scene. They lie below the end of the page, where nobody scrolls.
-  const end = root.getBoundingClientRect().bottom + y
-  const beyond = (screens: number): Span => ({ top: end + height * screens, height })
   return {
     width: canvas.clientWidth,
     height,
     copy: { top: copy.top + y, right: copy.right },
     hero: span('hero'),
     order: span('order'),
-    card: beyond(1),
-    horn: beyond(2),
-    ballot: beyond(3),
+    // The film can also cut a card. That scene lies below the end of the page, where nobody scrolls.
+    card: { top: root.getBoundingClientRect().bottom + y + height, height },
+    horn: span('horn'),
+    ballot,
     plastic: { x: 0, y: 0, width: 1, height: 1 },
-    sky: 0,
-    stand: { top: 0, right: 0 },
-    lamp: [0, 0],
+    sky: timer.offsetTop + timer.offsetHeight * 0.45,
+    stand: { top: words.top + y - ballot.top, right: words.right },
+    lamp: [vote.right, vote.top + vote.height / 2 + y - ballot.top],
   }
+}
+
+/** One of the buttons that belong to the page is on the screen, or the page is over. */
+function usePresence(root: { current: HTMLElement | null }): boolean {
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const shown = new Set<Element>()
+    const eye = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) shown.add(e.target)
+        else shown.delete(e.target)
+      }
+      setOn(shown.size > 0)
+    })
+    for (const el of root.current!.querySelectorAll('.hero .pair, .ballot, .foot')) eye.observe(el)
+    return () => eye.disconnect()
+  }, [root])
+  return on
 }
 
 /** Two in a queue. Once it has been looked at, they change places. */

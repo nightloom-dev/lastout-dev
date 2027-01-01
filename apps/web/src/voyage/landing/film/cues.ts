@@ -7,6 +7,7 @@
  * plays to its end, whatever the hand does. Seen from above a scene it has not
  * happened yet, seen from below it is over.
  */
+import { HEADSTART_SECS } from '@lastout/core'
 import { BLAST, BREAK } from '../../../shared/dazzle/stage/pace'
 
 /** A part of the page, css px from the top of the document. */
@@ -112,8 +113,8 @@ export function actAt(t: number): Act {
   return t < HORN.blast ? 'day' : t < HORN.go ? 'dusk' : t < HORN.alone ? 'headstart' : t < HORN.out ? 'alone' : 'out'
 }
 
-/** What the crew gets, s. */
-export const HEADSTART = 120
+/** What the crew gets at the least, s. */
+export const HEADSTART = HEADSTART_SECS.min
 /** The end of it, s, is counted one by one and gets this much of the time on the screen. */
 const LAST = { seconds: 10, share: 0.32 } as const
 
