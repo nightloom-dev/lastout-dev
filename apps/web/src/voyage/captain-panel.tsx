@@ -65,6 +65,8 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
       });
   };
   const off = busy || !signTransaction;
+  // One transaction at a time: a question left open would sound the horn beside a top-up, or come back by itself after it.
+  if (asking && off) setAsking(false);
   // The button is shown again first: a hidden one cannot take the focus back.
   const notYet = () => {
     flushSync(() => setAsking(false));
@@ -78,7 +80,7 @@ export function CaptainPanel({ voyage, phase, mint, holdings, changed }: Props) 
           <button type="button" ref={horn} className="slab go calm-go" hidden={asking} disabled={off} onClick={() => setAsking(true)}>Sound horn</button>
           {asking ? (
             <div className="adding">
-              <Confirm danger yes="Sound the horn" onYes={() => { setAsking(false); run(soundHorn); }} onNo={notYet}>
+              <Confirm danger yes="Sound the horn" onYes={() => run(soundHorn)} onNo={notYet}>
                 {HORN_NOTE}
               </Confirm>
             </div>
