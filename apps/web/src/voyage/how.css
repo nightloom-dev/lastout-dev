@@ -1,0 +1,333 @@
+/*
+ * How the lock works: one picture, and under it what the lock does, what it can't do and where to check both.
+ * Measured against the width that is left next to the pier.
+ */
+
+@layer components {
+  .how .sea {
+    container: how / inline-size;
+  }
+
+  /* The picture is as large as all of this, and the words stand on its sky. */
+  .how-hero {
+    position: relative;
+    overflow: hidden;
+    height: max(calc(100svh - var(--alarm)), 560px);
+  }
+
+  .how-hero canvas {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 66%;
+  }
+
+  .how-words {
+    position: relative;
+    padding: 98px var(--gutter) 0;
+  }
+
+  .how-title {
+    max-height: 9.2cqw;
+  }
+
+  .how-line {
+    max-width: 70ch;
+    margin-top: 20px;
+  }
+
+  /* == the pier == */
+
+  /* The answer has a "g" over a "d", and the usual lines would touch. */
+  .how-said {
+    line-height: 1.08;
+  }
+
+  .how-no {
+    margin-top: 16px;
+  }
+
+  .how-no ol {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .how-proof {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  :is(.how-proof, .how-links, .how-rows, .how-what) .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* == rows: a name, what it means, and where to check it == */
+
+  .how-story,
+  .how-check {
+    padding: 72px var(--gutter) 48px;
+  }
+
+  .how-story {
+    padding-bottom: 72px;
+    background: var(--white);
+  }
+
+  :is(.how-story, .how-check) .title {
+    font-size: clamp(30px, 4.9cqw, 68px);
+  }
+
+  .how-check .lead {
+    margin-top: 16px;
+  }
+
+  .how-rows {
+    margin-top: 32px;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .how-rows li {
+    display: grid;
+    grid-template-columns: 22cqw minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: 4px 28px;
+    padding: 16px 0 20px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .how-rows span {
+    text-wrap: pretty;
+  }
+
+  .how-story span {
+    max-width: 62ch;
+    font-size: clamp(16px, 1.6cqw, 19px);
+  }
+
+  .how-rows i {
+    padding: 3px 10px 5px;
+    background: var(--white);
+    font-style: normal;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .how-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 20px;
+  }
+
+  /* == what it can't == */
+
+  .how-cant {
+    padding: 64px var(--gutter) 72px;
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .how-cant-title {
+    max-height: 11cqw;
+  }
+
+  .how-cant dl {
+    margin-top: 40px;
+  }
+
+  .how-cant dl div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    gap: 10px 40px;
+    padding: 18px 0 26px;
+    border-top: 2px solid var(--white);
+  }
+
+  .how-cant dt {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: 108%;
+    font-size: clamp(24px, 3.5cqw, 46px);
+    line-height: 1.04;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  .how-cant dd {
+    padding-top: 0.3em;
+    font-size: clamp(16px, 1.6cqw, 19px);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  /* == two seas == */
+
+  .how-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-top: 44px;
+  }
+
+  .how-pair > div > :not(canvas) {
+    margin-inline: var(--gutter);
+  }
+
+  .how-pair canvas {
+    width: 100%;
+    aspect-ratio: 1034 / 470;
+  }
+
+  .how-pair > div:first-child canvas {
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .how-pair .title {
+    margin-top: 26px;
+    font-size: clamp(22px, 2.9cqw, 40px);
+  }
+
+  .how-now .slab {
+    margin-top: 10px;
+  }
+
+  .how-now .refusal {
+    margin-top: 10px;
+  }
+
+  .how-sum {
+    margin-top: 10px;
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: clamp(48px, 7.6cqw, 112px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    font-stretch: 92%;
+  }
+
+  .how-what {
+    margin-top: 10px;
+    font-size: clamp(16px, 1.6cqw, 19px);
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+
+  .how-count {
+    margin-top: 24px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .how-count div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .how-count dd {
+    font-family: var(--display);
+    font-weight: 800;
+    font-stretch: var(--broad);
+    font-size: 17px;
+  }
+
+  /* == less room == */
+
+  @container how (max-width: 879px) {
+    .how-cant dl div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .how-rows li {
+      grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
+    .how-rows span {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
+  @container how (max-width: 619px) {
+    .how-cant {
+      padding-block: 48px 52px;
+    }
+
+    .how-cant dl {
+      margin-top: 28px;
+    }
+
+    .how-pair {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 44px;
+    }
+
+    .how-sum {
+      font-size: 15cqw;
+    }
+
+    .how-story,
+    .how-check {
+      padding-top: 56px;
+    }
+  }
+
+  /* A phone on its side. */
+  @media (max-width: 999px) and (min-width: 620px) and (max-height: 520px) and (orientation: landscape) {
+    .how-hero {
+      height: max(calc(100svh - var(--alarm)), 320px);
+    }
+
+    .how-words {
+      padding-top: 56px;
+    }
+
+    .how-title {
+      max-height: 7.4cqw;
+    }
+
+    .how-line {
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+  }
+
+  /* A phone that stands: the header is above the picture, the sheet under it. */
+  @media (max-width: 999px) and (min-height: 521px), (max-width: 619px), (max-width: 999px) and (orientation: portrait) {
+    .how-hero {
+      display: flex;
+      flex-direction: column;
+      height: max(calc(100svh - var(--pier, 220px) - var(--alarm) - 108px), 360px);
+    }
+
+    /* What the words leave, so the rigging never runs through them. */
+    .how-hero canvas {
+      position: static;
+      order: 1;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .how-words {
+      padding-top: 8px;
+    }
+
+    .how-title {
+      max-height: 30cqw;
+    }
+
+    .how-line {
+      margin-top: 12px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+  }
+}

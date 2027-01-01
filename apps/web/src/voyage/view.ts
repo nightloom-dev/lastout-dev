@@ -1,10 +1,16 @@
-import { unlockTime, voyagePhase, hornTime, type StreamEvent, type VoyagePhase, type VoyageView } from '@lastout/core';
+import { unlockTime, voyagePhase, hornTime, type StreamEvent, type VoyageListOutput, type VoyagePhase, type VoyageView } from '@lastout/core';
 import { shorten, usd } from '../shared/format';
 import type { MarketToken } from '../shared/market';
 
 /** A symbol and a word for every phase: color alone never tells them apart. */
 export const PHASE_LABEL: Record<VoyagePhase, string> = {
   active: '● Locked', horn: '▲ Horn sounded', unlocked: '◇ Head start over', closed: '✓ Closed',
+};
+
+// Our own route answers in the shape of the contract.
+export const parseVoyages = (json: unknown) => {
+  const list = json as VoyageListOutput;
+  return { voyages: list.voyages, skew: Date.parse(list.chainTime) - Date.now() };
 };
 
 const timesOf = (v: VoyageView) => ({
