@@ -1,3 +1,5 @@
+import '@fontsource-variable/anybody/wdth.css';
+import '@fontsource-variable/golos-text';
 import { APP_NAME } from '@lastout/core';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-page text-ink antialiased">
+      <body className="min-h-dvh">
         <SiteHeader />
         {children}
       </body>

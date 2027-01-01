@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import '../src/shared/dazzle/ui/system.css';
 
 /* A finger needs 44 px. Links that stand alone ask for it themselves; a link inside a sentence stays a part of its line. */
 @layer base {
