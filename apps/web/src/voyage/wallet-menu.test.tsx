@@ -1,6 +1,7 @@
+import { EventEmitter } from 'node:events';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WalletButton, WalletMenu, Wallets } from './wallet-menu';
+import { onRefusal, WalletButton, WalletMenu, Wallets } from './wallet-menu';
 
 // The wallet extension, the session on the server and the address bar are outside the menu.
 const outside = vi.hoisted(() => ({ wallet: {} as Record<string, unknown>, me: undefined as unknown }));
@@ -67,5 +68,33 @@ describe('the choice of a wallet', () => {
     outside.me = undefined;
     expect(wallets()).toContain('Checking whether you are signed in.');
     expect(wallets()).not.toMatch(/Sign (in|out)</);
+  });
+});
+
+describe('a wallet that did not connect', () => {
+  const listen = () => {
+    const adapter = Object.assign(new EventEmitter(), { connected: false });
+    const refused = vi.fn();
+    const stop = onRefusal(adapter as unknown as Parameters<typeof onRefusal>[0], refused);
+    const fail = (name: string) => adapter.emit('error', Object.assign(new Error('User rejected'), { name }));
+    return { adapter, refused, stop, fail };
+  };
+
+  it('is told from one that connected and then refused to sign or was disconnected', () => {
+    const { adapter, refused, fail } = listen();
+    adapter.connected = true;
+    for (const name of ['WalletSignMessageError', 'WalletSignTransactionError', 'WalletConnectionError']) fail(name);
+    adapter.connected = false;
+    for (const name of ['WalletDisconnectedError', 'WalletDisconnectionError']) fail(name);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
+  it('is reported when it refused to connect or gave no account, until the panel is closed', () => {
+    const { adapter, refused, stop, fail } = listen();
+    fail('WalletConnectionError');
+    fail('WalletAccountError');
+    expect(refused).toHaveBeenCalledTimes(2);
+    stop();
+    expect(adapter.listenerCount('error')).toBe(0);
   });
 });

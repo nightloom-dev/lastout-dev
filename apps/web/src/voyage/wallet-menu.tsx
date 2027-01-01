@@ -1,6 +1,6 @@
 'use client';
 
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet, type Wallet } from '@solana/wallet-adapter-react';
 import { useEffect, useRef, useState } from 'react';
 import { askWallet, stopAsking, useAsking } from '../shared/dazzle/ui/dock';
 import { useOpened } from '../shared/dazzle/ui/hooks';
@@ -29,6 +29,20 @@ export function WalletButton({ short = false }: { short?: boolean }) {
   );
 }
 
+type Adapter = Wallet['adapter'];
+
+// A wallet also reports a refused signature and a failed disconnect as an error. Only these mean that it did not connect.
+const NOT_CONNECTED = ['WalletConnectionError', 'WalletNotReadyError', 'WalletAccountError', 'WalletPublicKeyError'];
+
+/** Calls back when the wallet could not be connected. Returns what stops the listening. */
+export function onRefusal(adapter: Pick<Adapter, 'connected' | 'on' | 'off'>, refused: () => void) {
+  const fail = (error: Error) => {
+    if (!adapter.connected && NOT_CONNECTED.includes(error.name)) refused();
+  };
+  adapter.on('error', fail);
+  return () => void adapter.off('error', fail);
+}
+
 /**
  * Choosing a wallet, and what can be done with the chosen one. It stands where the pier was.
  * Connecting asks the wallet for nothing; signing in is a separate step the user chooses.
@@ -47,11 +61,7 @@ export function Wallets({ what }: { what: string }) {
   }, [publicKey]);
 
   useEffect(() => {
-    const listening = wallets.map(({ adapter }) => {
-      const fail = () => setRefused(adapter.name);
-      adapter.on('error', fail);
-      return () => adapter.off('error', fail);
-    });
+    const listening = wallets.map(({ adapter }) => onRefusal(adapter, () => setRefused(adapter.name)));
     return () => listening.forEach((stop) => stop());
   }, [wallets]);
 

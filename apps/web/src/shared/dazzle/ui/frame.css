@@ -381,7 +381,7 @@
   /* == wallets == */
 
   .wallet-list {
-    margin-bottom: 16px;
+    margin: 20px 0 16px;
     border-bottom: 2px solid var(--ink);
   }
 
@@ -491,6 +491,12 @@
   .alarm .alarm-exit:focus-visible {
     outline-color: var(--ink);
     outline-offset: -6px;
+  }
+
+  /* The stripes cut off whatever is drawn past the edge of the panel: this leaves room for the outlines. */
+  .wallets {
+    padding: 0 6px 6px;
+    margin: 0 -6px -6px;
   }
 
   /* Both come in by their stripes. */
