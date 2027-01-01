@@ -246,7 +246,7 @@ export function Landing({ now, fromList }: Props) {
           <VoteLink fromList={fromList} />
         </aside>
       )}
-      {canVote && asking && <AfterVote onCast={() => answer('cast')} onClose={() => answer('none')} />}
+      {canVote && asking && !refused && <AfterVote onCast={() => answer('cast')} onClose={() => answer('none')} />}
     </div>
   )
 }
