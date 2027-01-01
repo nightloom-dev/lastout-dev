@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../shared/api';
+import { OpenSeaStrip } from '../shared/dazzle/ui/Pictures';
 import { shorten } from '../shared/format';
-import { Button, ErrorText, Panel } from '../shared/ui';
+import { SiteFrame } from '../shared/site-frame';
+import { Button, ErrorText } from '../shared/ui';
 import type { ScanResult } from './analyze';
 import type { ScanView } from './index';
+import './scan.css';
 
 const ASK_MS = 2_000;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -19,20 +22,25 @@ export function ScanScreen({ wallet }: { wallet?: string }) {
     e.preventDefault();
     if (input.trim()) router.push(`/scan/${encodeURIComponent(input.trim())}`);
   };
+  const pier = (
+    <form onSubmit={submit}>
+      <h2 className="title verdict">Check a wallet</h2>
+      <label htmlFor="wallet">Solana wallet</label>
+      <input id="wallet" className="field" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" spellCheck={false} />
+      <Button type="submit" className="go">Scan</Button>
+      {!wallet && <p className="small soft">The address is enough. There is nothing to connect and nothing to sign.</p>}
+    </form>
+  );
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Who Rugged You?</h1>
-      <p className="text-muted">See how fast a wallet leaves its positions, from its last 200 transactions.</p>
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-          Solana wallet
-          <input value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" spellCheck={false}
-            className="rounded-box border border-line bg-panel px-3 py-2 font-mono" />
-        </label>
-        <Button type="submit">Scan</Button>
-      </form>
-      {wallet && (ADDRESS.test(wallet) ? <Scan key={wallet} wallet={wallet} /> : <ErrorText>This is not a Solana address. Check that it was copied in full.</ErrorText>)}
-    </div>
+    <SiteFrame className="scan" pierLabel="Check a wallet" pier={pier}>
+      <div className="found">
+        <h1 className="page-title">Who Rugged You?</h1>
+        <p className="lead">See how fast a wallet leaves its positions, from its last 200 transactions.</p>
+        {/* A wallet that has locked nothing: its stripes run, and its course cannot be read. */}
+        <OpenSeaStrip address={wallet ?? 'scan'} className="found-sea" />
+        {wallet && (ADDRESS.test(wallet) ? <Scan key={wallet} wallet={wallet} /> : <ErrorText>This is not a Solana address. Check that it was copied in full.</ErrorText>)}
+      </div>
+    </SiteFrame>
   );
 }
 
@@ -53,7 +61,7 @@ function Scan({ wallet }: { wallet: string }) {
   }, [wallet]);
 
   if (error) return <ErrorText>{error}</ErrorText>;
-  if (!scan || scan.status === 'pending') return <p role="status">Reading the chain… this can take a minute.</p>;
+  if (!scan || scan.status === 'pending') return <p role="status" className="lead">Reading the chain… this can take a minute.</p>;
   if (!scan.result) return <ErrorText>The scan did not finish. Press Scan to try again in a moment.</ErrorText>;
   return <Result wallet={wallet} at={scan.at} r={scan.result} />;
 }
@@ -64,7 +72,7 @@ const duration = (secs: number) => (secs < 60 ? `${Math.round(secs)} s` : secs <
 function Result({ wallet, at, r }: { wallet: string; at: string; r: ScanResult }) {
   const title = `Estimate for ${shorten(wallet)}`;
   if (!r.trades) {
-    return <Panel title={title}><p>No trades in the recent transactions of this wallet, so there is nothing to estimate.</p></Panel>;
+    return <Estimate title={title}><p className="lead">No trades in the recent transactions of this wallet, so there is nothing to estimate.</p></Estimate>;
   }
   const rows = [
     ['Median time in a position', r.medianHoldSecs === null ? 'no closed positions' : duration(r.medianHoldSecs)],
@@ -73,17 +81,15 @@ function Result({ wallet, at, r }: { wallet: string; at: string; r: ScanResult }
     ['Median change 2 minutes after the exit', r.medianChangePercent === null ? 'no price data' : `${r.medianChangePercent > 0 ? '+' : ''}${r.medianChangePercent}%`],
   ];
   return (
-    <Panel title={title}>
-      <dl className="flex flex-col gap-2">
-        {rows.map(([name, value]) => (
-          <div key={name} className="flex justify-between gap-4"><dt className="text-muted">{name}</dt><dd className="text-right font-semibold">{value}</dd></div>
-        ))}
-      </dl>
-      <p className="mt-4 text-muted">
+    <Estimate title={title}>
+      <dl>{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <p>
         An estimate from {r.trades} trades in {r.transactions} transactions, made {at.slice(0, 16).replace('T', ' ')} UTC.
         {r.withoutCandles > 0 && ` ${r.withoutCandles} exits have no price data and are not compared.`} It says nothing about intentions.
       </p>
-      <p className="mt-4">On a voyage the captain cannot leave before the crew is warned. <Link className="underline" href="/launch">Launch a voyage</Link></p>
-    </Panel>
+      <p>On a voyage the captain cannot leave before the crew is warned. <Link className="link" href="/launch">Launch a voyage</Link></p>
+    </Estimate>
   );
 }
+
+const Estimate = ({ title, children }: { title: string; children: ReactNode }) => <section aria-label={title}><h2 className="head">{title}</h2>{children}</section>;

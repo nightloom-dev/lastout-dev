@@ -6,12 +6,12 @@ const at = vi.hoisted(() => ({ path: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => at.path }));
 
 describe('a screen without a frame', () => {
-  beforeEach(() => { at.path = '/scan'; });
+  beforeEach(() => { at.path = '/no-such-page'; });
 
   it('keeps its header, its menu and its one column', () => {
-    const html = renderToStaticMarkup(<><PlainHeader /><PlainPage className="max-w-7xl py-4" menu={<p>menu</p>}><h1>Scanner</h1></PlainPage></>);
+    const html = renderToStaticMarkup(<><PlainHeader /><PlainPage className="max-w-7xl py-4" menu={<p>menu</p>}><h1>Not found</h1></PlainPage></>);
     expect(html).toMatch(/^<header /);
-    expect(html).toMatch(/<\/header><p>menu<\/p><main class="mx-auto px-4 max-w-7xl py-4"><h1>Scanner<\/h1><\/main>$/);
+    expect(html).toMatch(/<\/header><p>menu<\/p><main class="mx-auto px-4 max-w-7xl py-4"><h1>Not found<\/h1><\/main>$/);
   });
 });
 
