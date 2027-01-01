@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { CAPTAIN_SHARE } from '../../shared/dazzle/money'
+import { useAlarm } from '../../shared/dazzle/ui/alarm-slot'
 import { Header } from '../../shared/dazzle/ui/Header'
 import { Headline } from '../../shared/dazzle/ui/Headline'
 import { useStill } from '../../shared/dazzle/ui/hooks'
@@ -159,8 +160,10 @@ export function Landing({ now, fromList }: Props) {
   }, [])
 
   const inSight = usePresence(root)
+  const alarm = useAlarm()
   return (
     <div ref={root} className="landing" data-flat={flat || undefined}>
+      {alarm}
       <div ref={screen} aria-hidden />
 
       <div className="shell" inert={refused}>

@@ -25,6 +25,11 @@ night from the horn until the voyage is closed. `scene.ts` maps our voyage, trad
 `picture.tsx` runs the stage and says when the page is night; `night.tsx` is what is written then, with the countdown in the
 title of the tab. Without WebGL 2 or a graphics card the words, the chart and the buttons stay, and the page says why there is no ship. Styles are in `voyage.css`, all under `.voyage`.
 
+**The alarm on other pages.** `alarm.tsx` sits in both layouts and watches the ships on which the visitor has a seat, by the wallet
+they signed in with or the one that is connected. It reads the voyages, the trades of those whose horn has sounded and the event
+stream; without a wallet it asks for nothing. The band goes into `shared/dazzle/ui/alarm-slot.ts`, and `Frame` and the landing
+show it, so a page in a frame gets it for free. The ship with the least time left comes first; its own page shows no band.
+
 **The order on the pier.** The verdict, the buttons of the captain, then the trade. Whoever holds the token, and everyone after the
 horn, finds `Evacuate` first; everyone else finds the amount and `Board` first, and that button stays in sight. The captain is
 asked once more before the horn. A question or a form that opens takes the focus onto itself, never onto its button. When the

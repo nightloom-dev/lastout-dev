@@ -1,14 +1,16 @@
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AlarmSlot } from './alarm-slot';
 import { Frame } from './Frame';
 
-const render = (props: Partial<ComponentProps<typeof Frame>> = {}) => renderToStaticMarkup(
+const page = (props: Partial<ComponentProps<typeof Frame>> = {}) => (
   <Frame className="ships" links={[{ to: '/me', name: 'Earnings', current: true }]} pier={<button type="button">Board</button>}
     wallet={(short) => <button type="button">{short ? 'Connect' : 'Connect wallet'}</button>} wallets={(what) => <p>Choose a wallet {what}</p>} {...props}>
     <h1>Your ships</h1>
-  </Frame>,
+  </Frame>
 );
+const render = (props?: Partial<ComponentProps<typeof Frame>>) => renderToStaticMarkup(page(props));
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe('the frame', () => {
@@ -37,7 +39,8 @@ describe('the frame', () => {
   });
 
   it('puts the alarm above everything and the notes under the picture', () => {
-    const html = render({ alarm: <p>Horn</p>, notes: <p>Volume</p> });
+    const html = renderToStaticMarkup(<AlarmSlot value={<p>Horn</p>}>{page({ notes: <p>Volume</p> })}</AlarmSlot>);
+    expect(html).toContain('<p>Horn</p>');
     expect(html.indexOf('Horn')).toBeLessThan(html.indexOf('<header'));
     expect(html).toContain('</main><footer class="sea-notes"><p>Volume</p></footer>');
   });
