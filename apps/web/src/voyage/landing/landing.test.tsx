@@ -2,17 +2,47 @@ import { HEADSTART_SECS } from '@lastout/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { isFramed } from '../../shared/plain-page'
-import { metadata } from '../../../app/(trade)/landing/page'
+import LandingPage, { metadata } from '../../../app/(trade)/landing/page'
 import { Landing } from './landing'
+import { CLOSES, LIST } from './vote'
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 describe('the landing', () => {
-  const html = renderToStaticMarkup(<Landing />)
+  const page = (now: number, fromList = false) => renderToStaticMarkup(<Landing now={now} fromList={fromList} />)
+  const html = page(CLOSES - 3 * 86_400_000)
+  const over = page(CLOSES)
 
   it('leads to the ships and to the launch', () => {
-    expect(html).toMatch(/<a class="slab yours" href="\/ships">See the ships</)
+    expect(html).toMatch(/<a class="slab" href="\/ships">See the ships</)
+    expect(over).toMatch(/<a class="slab yours" href="\/ships">See the ships</)
     expect(html).toMatch(/href="\/launch"[^>]*>Launch</)
+  })
+
+  it('asks for the vote in the first scene and in the last one, while there is a vote', () => {
+    const votes = [...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*>Vote for LastOut</g)]
+    expect(votes.map((v) => v[1])).toEqual([LIST, LIST])
+    expect(text(html)).toContain('Voting closes in 3 days')
+  })
+
+  it('stops asking at the second the vote closes', () => {
+    expect(page(CLOSES - 1)).toContain(LIST)
+    expect(over).not.toContain(LIST)
+    expect(text(over)).not.toContain('Voting closes in')
+    expect(over).toContain('aria-label="The vote is over."')
+    expect(over).toMatch(/<a class="slab yours" href="\/ships">Go aboard</)
+  })
+
+  it('sends a visitor from the list back to it', async () => {
+    expect(page(0, true).match(/>Back to the vote</g)).toHaveLength(2)
+    for (const [from, fromList] of [['list', true], ['lists', false], [['list', 'list'], false], [undefined, false]] as const) {
+      const searchParams = Promise.resolve({ from: from as string | string[] | undefined })
+      expect((await LandingPage({ searchParams })).props).toMatchObject({ fromList })
+    }
+  })
+
+  it('starts the clock of the horn at the shortest headstart', () => {
+    expect(html).toMatch(/data-part="clock" class="clock">1:00</)
   })
 
   it('promises no more than the shortest headstart a captain may choose', () => {
@@ -33,10 +63,12 @@ describe('the landing', () => {
 
   it('has one title, and a name for every part after it', () => {
     expect(html.match(/<h1/g)).toHaveLength(1)
-    for (const id of ['order']) {
+    for (const id of ['order', 'ballot']) {
       expect(html).toContain(`aria-labelledby="${id}"`)
       expect(html).toMatch(new RegExp(`<h2 id="${id}"[^>]*aria-label="`))
     }
+    expect(html).toContain('aria-labelledby="horn"')
+    expect(html).toContain('<h2 id="horn">The captain wants out</h2>')
   })
 
   it('stands in its own frame and stays out of search engines', () => {
