@@ -9,11 +9,11 @@ import { aim, type Lens } from '../engine/lens'
 import { rngFrom, type Rng } from '../engine/random'
 import { solidPanes, type Pane, type Vec3 } from '../engine/solid'
 import { LAMP, PANE_STRIDE } from '../engine/solid-renderer'
+import { flare, putBoat, putLight } from './boat'
 import type { SceneSeat } from './scene'
 
-/** Seconds from a window to a place on the water, and the share of it that is the way down. */
+/** Seconds from a window to a place on the water. */
 const TRIP = 3.4
-const FALL = 0.24
 /** Windows nobody else is given. */
 export const KEPT = 12
 /** The visitor's window: a porthole near the bow, where nobody can miss it. */
@@ -24,10 +24,6 @@ const CAPTAIN: Pane = { at: [776, 299, 68.6], along: [1, 0], w: 7, h: 7.5, round
 export function seenPanes(): Pane[] {
   return solidPanes().filter((p) => !p.captain && (p.hand > 0 || p.along[0] === 0))
 }
-
-const smooth = (t: number) => 1 - Math.pow(1 - t, 3)
-/** Flares past its size and settles. */
-const flare = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + 1.5 * t * Math.pow(1 - t, 2))
 
 interface Light {
   yours: boolean
@@ -164,14 +160,11 @@ export class Aboard {
     const across: [number, number] = [-Math.sin(heading), -Math.cos(heading)]
     const room = (this.windows + this.boats.length * 3) * PANE_STRIDE
     if (this.data.length < room) this.data = new Float32Array(room * 2)
-    const put = (n: number, at: Vec3, along: [number, number], w: number, h: number, round: boolean, tone: number, lit: boolean, size = 1) => {
-      this.data.set([at[0], at[1], at[2], along[0], along[1], w, h, round ? 1 : 0, tone, lit ? 1 : 0, size], n * PANE_STRIDE)
-    }
     this.panes.forEach((pane, i) => {
       const light = pane.captain ? null : this.lights[i]
       const on = pane.captain ? this.captain : !!light && now >= light.at
       const big = light?.yours ? 1.6 : 1
-      put(i, pane.at, pane.along, pane.w, pane.h, pane.round, pane.captain ? LAMP.captain : light?.yours ? LAMP.you : LAMP.crew, on, on && light ? big * flare((now - light.at) / 0.5) : 1)
+      putLight(this.data, i, pane.at, pane.along, pane.w, pane.h, pane.round, pane.captain ? LAMP.captain : light?.yours ? LAMP.you : LAMP.crew, on, on && light ? big * flare((now - light.at) / 0.5) : 1)
     })
     let n = this.windows
     this.boats = this.boats.filter((b) => b.stays || now - b.start < TRIP)
@@ -180,21 +173,10 @@ export class Aboard {
       if (gone < 0) continue
       const t = b.home ? 1 - Math.min(1, gone) : Math.min(1, gone)
       const you = b.tone !== LAMP.crew
-      const [x, y, z] = b.from
-      const fall = Math.min(1, t / FALL)
-      const row = smooth(Math.min(1, Math.max(0, (t - FALL) / (1 - FALL))))
-      const out = z + 12 * fall
-      const at: Vec3 = [x + (b.to[0] - x) * row, 4.6 + (y - 4.6) * (1 - fall * fall) + (row > 0 ? 0.35 * Math.sin(time * 1.3 + b.bob) : 0), out + (b.to[1] - out) * row]
       // By day a light on the water has no reason to stay: it gets smaller and is gone.
       const size = b.stays || b.home ? 1 : Math.min(1, (1 - gone) / 0.18)
       const r = (you ? 3.4 : 1.9) * Math.max(0.01, size)
-      put(n++, at, across, r, r, true, b.tone, true)
-      if (fall < 1) continue
-      // A lantern, and two broken strokes of it on the water.
-      const shine = you ? b.tone : LAMP.water
-      const roll = Math.sin(time * 1.6 + b.bob)
-      put(n++, [at[0], -1.2, at[2]], across, r * 2.1, 0.5, false, shine, true)
-      put(n++, [at[0] + roll * 0.8, -3.6, at[2]], across, r * (1.1 + 0.4 * roll), 0.45, false, shine, true)
+      n = putBoat(this.data, n, { from: b.from, to: b.to, hand: 1, t, time, bob: b.bob, across, r, tone: b.tone, own: you })
     }
     this.count = n
   }
