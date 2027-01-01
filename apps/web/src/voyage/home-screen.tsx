@@ -70,7 +70,7 @@ export function HomeScreen() {
         </div>
         <Ships load={voyages} now={now} tokens={tokens.data} current={first?.pda} />
         {tokens.data && (tokens.error || tokens.stale) && atSea.length > 0 && (
-          <p className="ships-said small">Prices of the ships are from {hour(tokens.loadedAt)}.</p>
+          <p className="ships-said small by-stripes">Prices of the ships are from {hour(tokens.loadedAt)}.</p>
         )}
         <div className="records">
           <section aria-label="Events" className="log">
@@ -79,7 +79,7 @@ export function HomeScreen() {
               {(events) => (
                 <ol>
                   {events.map((e, i) => (
-                    <li key={events.length - i} data-kind={e.type}>
+                    <li key={events.length - i} className="by-stripes" data-kind={e.type}>
                       <span>{eventText(e, 'pda' in e ? names(e.pda) : '')}</span>
                       {'at' in e && <time dateTime={e.at}>{hour(Date.parse(e.at))}</time>}
                     </li>

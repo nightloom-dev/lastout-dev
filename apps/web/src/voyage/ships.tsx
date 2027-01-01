@@ -46,14 +46,14 @@ export function Ships({ load, now, tokens, current }: Props & { load: Load<Pick<
           {FILTERS.map(([id, name]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{name}</button>)}
         </div>
       </div>
-      <LoadStates load={load} said="ships-said" isEmpty={(d) => !shown(d.voyages).length} empty={none}>
+      <LoadStates load={load} said="ships-said by-stripes" isEmpty={(d) => !shown(d.voyages).length} empty={none}>
         {(d) => <ShipList ships={shown(d.voyages)} now={now} tokens={tokens} current={current} ended={filter === 'ended'} />}
       </LoadStates>
     </section>
   );
 }
 
-export const NoShips = () => (
+const NoShips = () => (
   <p>
     No voyage is locked right now. <Link href="/launch" className="link">Launch the first one</Link> or
     read <Link href="/how" className="link">how the lock works</Link>.
@@ -79,7 +79,7 @@ function Row({ voyage: v, now, tokens, on }: Props & { voyage: VoyageView; on: b
   const horn = !ended && f.phase !== 'active';
   const end = Date.parse(v.closedAt ?? '');
   return (
-    <li data-horn={horn || undefined} data-on={on || undefined}>
+    <li className="by-stripes" data-horn={horn || undefined} data-on={on || undefined}>
       <ShipPicture address={v.pda} turn={0} mirror={0} pad={0} night={horn ? 1 : 0} bare={ended} className="b-ship" />
       <p className="b-name">
         {/* The name is as wide as the time is long. */}

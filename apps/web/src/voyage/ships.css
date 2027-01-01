@@ -44,18 +44,6 @@
     padding-block: 12px;
   }
 
-  /* Everything that arrives comes in by its stripes. */
-  .ships :is(.board li, .log li, .ships-said) {
-    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
-    transition: --duty var(--turn) var(--glide);
-  }
-
-  @starting-style {
-    .ships :is(.board li, .log li, .ships-said) {
-      --duty: 0;
-    }
-  }
-
   .board li,
   .board-head {
     display: grid;

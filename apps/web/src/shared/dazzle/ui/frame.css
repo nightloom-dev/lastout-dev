@@ -642,13 +642,13 @@
   }
 
   /* What turns up on a page that is already there comes in by its stripes. */
-  :is(.alarm, .wallets, .adding, .landed-note) {
+  :is(.alarm, .wallets, .adding, .landed-note, .by-stripes) {
     mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
     transition: --duty var(--turn) var(--glide);
   }
 
   @starting-style {
-    :is(.alarm, .wallets, .adding, .landed-note) {
+    :is(.alarm, .wallets, .adding, .landed-note, .by-stripes) {
       --duty: 0;
     }
   }
