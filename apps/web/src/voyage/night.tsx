@@ -1,7 +1,7 @@
 'use client';
 
 import { APP_NAME, type VoyagePhase, type VoyageView } from '@lastout/core';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Clock } from '../shared/dazzle/ui/Clock';
 import { clock, price, short } from '../shared/dazzle/words';
 import { lockEnd, tabTitle, type crewOf } from './scene';
@@ -48,17 +48,38 @@ export function NightCrew({ voyage, phase, crew, name, me }: {
   );
 }
 
+/**
+ * Puts the countdown in the title of a page and takes it out again. A title written by anyone else in the meantime, such as
+ * the page opened next, is the one that stays.
+ */
+export function titleClock(page: { title: string }) {
+  let before = '';
+  let ours: string | undefined;
+  return {
+    show(text: string) {
+      if (page.title !== ours) before = page.title;
+      page.title = text;
+      // Read back: the browser tidies the spaces in a title.
+      ours = page.title;
+    },
+    stop() {
+      if (page.title === ours) page.title = before;
+      ours = undefined;
+    },
+  };
+}
+
 /** The countdown in the title of the tab. `left` is undefined while no clock runs; then the title is what it was. */
 export function useTabClock(name: string, left: number | undefined) {
+  const title = useRef<ReturnType<typeof titleClock>>(undefined);
   const on = left !== undefined;
   useEffect(() => {
     if (!on) return;
-    const before = document.title;
-    return () => {
-      document.title = before;
-    };
+    const own = titleClock(document);
+    title.current = own;
+    return () => own.stop();
   }, [on]);
   useEffect(() => {
-    if (left !== undefined) document.title = tabTitle(name, left, APP_NAME);
+    if (left !== undefined) title.current?.show(tabTitle(name, left, APP_NAME));
   }, [name, left]);
 }

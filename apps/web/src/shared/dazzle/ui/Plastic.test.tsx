@@ -85,6 +85,11 @@ describe('on the server', () => {
     expect(renderToStaticMarkup(<NoPaint />)).toBe('')
   })
 
+  it('says that a moving ship has no graphics card to be drawn with', () => {
+    expect(renderToStaticMarkup(<NoPaint sails={false} />)).toMatch(/role="status">The moving ship needs a graphics card/)
+    expect(renderToStaticMarkup(<NoPaint sails />)).toBe('')
+  })
+
   it('names a picture only when it was given words', () => {
     expect(renderToStaticMarkup(<ShipPicture address={ADDRESS} label="Ship of a captain" />)).toBe('<canvas role="img" aria-label="Ship of a captain"></canvas>')
     expect(renderToStaticMarkup(<ShipPicture address={ADDRESS} />)).toBe('<canvas aria-hidden="true"></canvas>')

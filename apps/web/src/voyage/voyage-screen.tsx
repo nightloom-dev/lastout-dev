@@ -19,7 +19,7 @@ import { readHoldings, readMint, tokens, type Holdings, type Mint } from './chai
 import { afterHorn, useChainNow, watchVoyage } from './live';
 import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { NightCrew, NightHead, useTabClock } from './night';
-import { Plates, usePicture } from './picture';
+import { Boat, Plates, usePicture } from './picture';
 import { ReplayPanel } from './replay-panel';
 import { crewOf, hornCall, lockEnd, sceneOf } from './scene';
 import { TradePanel } from './trade-panel';
@@ -189,7 +189,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
 
   return (
     <Frame
-      className="voyage" links={linksFor('/v')} notes={<Counters />} night={night} spreading={picture.turning}
+      className="voyage" links={linksFor('/v')} notes={<Counters />} night={night} spreading={picture.turning} sails={picture.sails}
       tone={!night && !horned ? 'day' : aboard && wallet !== captain ? 'yours' : 'night'} scene={phase}
       wallet={(short) => <WalletButton short={short} />} wallets={(what) => <Wallets what={what} />}
       pier={(
@@ -202,7 +202,7 @@ export function VoyageScreen({ pda }: { pda: string }) {
     >
       <div ref={picture.hero} className="hero" data-night={night || undefined} data-turning={picture.turning ? (horned ? 'night' : 'day') : undefined} {...picture.point}>
         {seen && <canvas ref={picture.wake} className="wake" aria-hidden="true" />}
-        {seen && <canvas ref={picture.boat} className="boat" role="img" aria-label={label} />}
+        {seen && <Boat canvas={picture.boat} sails={picture.sails} label={label} />}
         <div ref={picture.words} className={night ? 'words night-words' : 'words'}>
           {night && seen
             ? <NightHead voyage={seen.voyage} phase={phase!} part={part} now={chainNow} />

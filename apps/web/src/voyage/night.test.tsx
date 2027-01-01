@@ -1,7 +1,7 @@
 import type { VoyageView } from '@lastout/core';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, it } from 'vitest';
-import { NightCrew, NightHead, type Part } from './night';
+import { describe, expect, it } from 'vitest';
+import { NightCrew, NightHead, titleClock, type Part } from './night';
 
 const HORN = Date.parse('2026-12-20T10:00:00Z');
 const voyage = { hornAt: new Date(HORN).toISOString(), headstartSecs: 120, closedAt: null, createdAt: '2026-12-20T09:00:00Z', maxExpiryAt: '2026-12-21T09:00:00Z', autoHornAt: '2026-12-21T08:00:00Z' } as VoyageView;
@@ -31,4 +31,47 @@ it('says so when nobody was aboard, and when the captain can sell', () => {
   const html = renderToStaticMarkup(<NightCrew voyage={voyage} phase="unlocked" crew={{ aboard: 0, left: 0, exits: [] }} name="BONK" />);
   expect(html).toContain('Nobody was aboard BONK');
   expect(html).toContain('The captain can sell from now on.');
+});
+
+describe('the countdown in the title of the tab', () => {
+  it('gives the title back when the clock stops', () => {
+    const page = { title: 'LastOut' };
+    const clock = titleClock(page);
+    clock.show('1:37 to leave BONK');
+    clock.show('1:36 to leave BONK');
+    expect(page.title).toBe('1:36 to leave BONK');
+    clock.stop();
+    expect(page.title).toBe('LastOut');
+  });
+
+  it('leaves alone the title of the page opened during the countdown', () => {
+    const page = { title: 'LastOut' };
+    const clock = titleClock(page);
+    clock.show('1:37 to leave BONK');
+    page.title = 'Captains';
+    clock.stop();
+    expect(page.title).toBe('Captains');
+  });
+
+  it('gives the new title back even when one more second was written over it', () => {
+    const page = { title: 'LastOut' };
+    const clock = titleClock(page);
+    clock.show('1:37 to leave BONK');
+    page.title = 'Captains';
+    clock.show('1:36 to leave BONK');
+    clock.stop();
+    expect(page.title).toBe('Captains');
+  });
+
+  it('knows its own words after the browser has tidied their spaces', () => {
+    let text = 'LastOut';
+    const page = {
+      get title() { return text.replace(/\s+/g, ' ').trim(); },
+      set title(value: string) { text = value; },
+    };
+    const clock = titleClock(page);
+    clock.show('1:37 to leave  BONK ');
+    clock.stop();
+    expect(page.title).toBe('LastOut');
+  });
 });

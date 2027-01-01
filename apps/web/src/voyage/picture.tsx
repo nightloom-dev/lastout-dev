@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import type { Scene } from '../shared/dazzle/stage/scene';
 import { Stage, type Room } from '../shared/dazzle/stage/stage';
@@ -50,6 +50,8 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
   const wake = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage>(null);
   const [light, setLight] = useState<Light>();
+  /** Undefined until the browser has been asked. */
+  const [sails, setSails] = useState<boolean>();
   const address = scene?.address;
   // Opened after the horn, the page is night from the start, in the markup of the server as well.
   if (address && light?.address !== address) setLight({ address, night: dark, turning: false });
@@ -71,6 +73,7 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
       },
     }, still);
     stage.current = s;
+    setSails(s.canDraw);
     s.start();
     return () => {
       s.dispose();
@@ -124,7 +127,12 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
     stage.current?.setPointer(((e.clientX - box.left) / box.width) * 2 - 1, ((e.clientY - box.top) / box.height) * 2 - 1);
   };
   const onPointerLeave = () => stage.current?.setPointer(null, 0);
-  return { hero, words, boat, wake, side, night, turning, point: { onPointerMove, onPointerLeave } };
+  return { hero, words, boat, wake, sails, side, night, turning, point: { onPointerMove, onPointerLeave } };
+}
+
+/** The canvas of the ship. It is a picture of something only once the ship can be drawn on it. */
+export function Boat({ canvas, sails, label }: { canvas: RefObject<HTMLCanvasElement | null>; sails?: boolean; label: string }) {
+  return <canvas ref={canvas} className="boat" role={sails ? 'img' : undefined} aria-label={sails ? label : undefined} aria-hidden={sails ? undefined : true} />;
 }
 
 /** The price now and the captain's, at the edge of the pier. The stage moves them. The words above say the same aloud. */
