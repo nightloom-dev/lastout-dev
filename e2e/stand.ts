@@ -1,4 +1,4 @@
-import { USDC_MINT } from '@lastout/core';
+import { STOCK_MINTS, USDC_MINT } from '@lastout/core';
 import { voyages } from '@lastout/core/db';
 import { voyageAddress } from '@lastout/core/program';
 import { Keypair, PublicKey } from '@solana/web3.js';
@@ -13,8 +13,11 @@ export const TEST_WALLET = key(7);
 export const FEE_WALLET = key(8).publicKey.toBase58();
 const OTHER_CAPTAIN = key(9).publicKey;
 
-/** The market lists these tokens; a voyage is found on the home page by the symbol of its token. */
-export const TOKENS = { Steady: key(11), Horn: key(12), Ashore: key(13), Aboard: key(14), Maiden: key(15), Leaving: key(16) };
+/** The market lists these tokens; NKE is a real stock with its recorded mint, a scaled Token-2022. A voyage is found on the home page by the symbol of its token. */
+export const TOKENS = {
+  Steady: key(11), Horn: key(12), Ashore: key(13), Aboard: key(14), Maiden: key(15), Leaving: key(16),
+  NKE: { publicKey: new PublicKey(STOCK_MINTS.NKE) },
+};
 export type TokenName = keyof typeof TOKENS;
 export const mintOf = (name: TokenName) => TOKENS[name].publicKey.toBase58();
 
@@ -47,6 +50,7 @@ const VOYAGES = {
   Ashore: { captain: TEST_WALLET.publicKey, age: 3600, hornAge: 300, headstart: 60, holdings: '0' },
   Aboard: { captain: OTHER_CAPTAIN, age: 600, hornAge: null, headstart: 600, holdings: '50000000' },
   Leaving: { captain: OTHER_CAPTAIN, age: 3600, hornAge: 5, headstart: 600, holdings: '50000000' },
+  NKE: { captain: OTHER_CAPTAIN, age: 600, hornAge: null, headstart: 600, holdings: '0' },
 };
 export type VoyageName = keyof typeof VOYAGES;
 
@@ -76,7 +80,7 @@ export async function seedVoyage(name: VoyageName): Promise<string> {
   const date = (seconds: number) => new Date(seconds * 1000);
   await withDb(async (db) => {
     await db.insert(voyages).values({
-      pda, voyageId: String(voyageId), captain: captain.toBase58(), mint: mint.toBase58(), mode: 'conviction',
+      pda, voyageId: String(voyageId), captain: captain.toBase58(), mint: mint.toBase58(), mode: name === 'NKE' ? 'conviction' : 'blitz',
       initialAmount: STAKE, totalStaked: STAKE, headstartSecs: headstart, createdAt: date(createdAt), maxExpiryAt: date(maxExpiry),
       hornAt: hornTs ? date(hornTs) : null, autoHornAt: date(maxExpiry - headstart), entryPrice: '0.01',
     });

@@ -1,19 +1,22 @@
 'use client';
 
-import type { CardPayment, VoyageView } from '@lastout/core';
+import type { VoyageView } from '@lastout/core';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../shared/api';
 import { usd } from '../shared/format';
 import { useSession } from '../shared/wallet';
 import { Button, ErrorText } from '../shared/ui';
-import { PaymentExpired, repeatTransfer, sellForCard, sendTransfer, type CardTransfer } from './card-exit';
+import { cardExit, IDLE, type ExitScreen } from './card-exit';
 import type { Mint } from './chain';
 
 export interface ExitCard { id: string; mode: 'live' | 'sandbox'; type: string; status: string; last4: string | null }
 
 /** Money from a sale can go only to a live card that was not cancelled. */
 export const liveCards = (cards: ExitCard[]) => cards.filter((c) => c.mode === 'live' && c.status !== 'failed');
+
+/** Without the list there is only the ordinary exit. */
+export const fetchLiveCards = () => api<{ cards: ExitCard[] }>('/api/cards').then((list) => liveCards(list.cards), () => []);
 
 export function CardChoice({ cards, card, busy, pick, start }: {
   cards: ExitCard[]; card: string; busy: boolean; pick: (id: string) => void; start: () => void;
@@ -35,6 +38,34 @@ export function CardChoice({ cards, card, busy, pick, start }: {
   );
 }
 
+/** What the owner of the wallet sees: nothing without a live card, unless a transfer still waits to be repeated. */
+export function CardExitView({ cards, screen, open, card, toggle, pick, start, repeat }: {
+  cards: ExitCard[]; screen: ExitScreen; open: boolean; card: string;
+  toggle: () => void; pick: (id: string) => void; start: () => void; repeat?: () => void;
+}) {
+  const { busy, status, error, unsent } = screen;
+  if (!cards.length && !unsent) return null;
+  return (
+    <div className="flex flex-col items-start gap-3">
+      {!unsent && (
+        <Button aria-expanded={open} disabled={busy} onClick={toggle}>Exit to a virtual card</Button>
+      )}
+      {open && !unsent && <CardChoice cards={cards} card={card} busy={busy} pick={pick} start={start} />}
+      {status && <p role="status">{status}</p>}
+      {error && <ErrorText>{error}</ErrorText>}
+      {unsent && !busy && (
+        <>
+          <p>
+            The transfer was not confirmed. You can send {usd(unsent.payment.payAmount)} to the card again until{' '}
+            {new Date(unsent.payment.expiresAt).toLocaleString('en-US')}. Keep this page open.
+          </p>
+          <Button disabled={!repeat} onClick={repeat}>Repeat the transfer</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** «Exit to a virtual card»: shown only to the signed-in owner of a live card. Evacuate does not depend on it. */
 export function CardExit({ voyage, mint, changed }: { voyage: VoyageView; mint: Mint; changed: () => void }) {
   const { publicKey, signTransaction, signAllTransactions } = useWallet();
@@ -44,86 +75,25 @@ export function CardExit({ voyage, mint, changed }: { voyage: VoyageView; mint: 
   const [cards, setCards] = useState<ExitCard[]>([]);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  /** A sale is done and its transfer is not: only the transfer may be repeated. */
-  const [unsent, setUnsent] = useState<CardTransfer>();
-  const key = useRef({ of: '', value: '' });
+  const [screen, setScreen] = useState(IDLE);
+  const [exit] = useState(() => cardExit((change) => setScreen((old) => ({ ...old, ...change }))));
 
   useEffect(() => {
     if (!owner) return;
     let live = true;
-    api<{ cards: ExitCard[] }>('/api/cards').then(
-      (list) => { if (live) setCards(liveCards(list.cards)); },
-      () => {}, // without the list there is only the ordinary exit
-    );
+    void fetchLiveCards().then((list) => { if (live) setCards(list); });
     return () => { live = false; };
   }, [owner]);
 
-  if (!owner || (!cards.length && !unsent)) return null;
+  if (!owner) return null;
   const card = picked || cards[0]?.id || '';
-
-  const run = async (step: () => Promise<CardPayment>) => {
-    setBusy(true);
-    setError('');
-    try {
-      const { cardAmount } = await step();
-      setUnsent(undefined);
-      setStatus(`✓ Sent to your card: ${usd(cardAmount)} will be on it once the card service sees the payment.`);
-    } catch (e) {
-      setStatus('');
-      setError((e as Error).message || 'The wallet did not sign.');
-      if (e instanceof PaymentExpired) setUnsent(undefined);
-    }
-    setBusy(false);
-    changed();
-  };
-
-  const start = () => run(async () => {
-    if (!signAllTransactions) throw new Error('This wallet cannot sign two transactions at once. Use Evacuate.');
-    setStatus('Preparing the sale and the card payment…');
-    const transfer = await sellForCard({
-      voyage, mint, wallet: wallet!, cardId: card, signAll: signAllTransactions,
-      keyFor: (maxPay) => {
-        const of = `${card}:${maxPay}`;
-        if (key.current.of !== of) key.current = { of, value: crypto.randomUUID() };
-        return key.current.value;
-      },
-      onSign: (p) => setStatus(`Sign both in your wallet: the sale and ${usd(p.payAmount)} for the card. The card gets ${usd(p.cardAmount)}.`),
-    }).catch((e: Error) => {
-      throw new Error(`${e.message} Nothing was sent to the card.`, { cause: e });
-    });
-    key.current = { of: '', value: '' }; // this payment belongs to a sale that is done
-    setUnsent(transfer);
-    setStatus('Sold. Sending the USDC to your card…');
-    await sendTransfer(transfer);
-    return transfer.payment;
-  });
-
-  const repeat = () => run(async () => {
-    setStatus('Checking the first transfer…');
-    await repeatTransfer(unsent!, wallet!, signTransaction!);
-    return unsent!.payment;
-  });
+  const { unsent } = screen;
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      {!unsent && (
-        <Button aria-expanded={open} disabled={busy} onClick={() => setOpen(!open)}>Exit to a virtual card</Button>
-      )}
-      {open && !unsent && <CardChoice cards={cards} card={card} busy={busy} pick={setPicked} start={() => void start()} />}
-      {status && <p role="status">{status}</p>}
-      {error && <ErrorText>{error}</ErrorText>}
-      {unsent && !busy && (
-        <>
-          <p>
-            The USDC is still in your wallet. You can send {usd(unsent.payment.payAmount)} to the card again until{' '}
-            {new Date(unsent.payment.expiresAt).toLocaleString('en-US')}. Keep this page open.
-          </p>
-          <Button disabled={!signTransaction} onClick={() => void repeat()}>Repeat the transfer</Button>
-        </>
-      )}
-    </div>
+    <CardExitView
+      cards={cards} screen={screen} open={open} card={card} toggle={() => setOpen(!open)} pick={setPicked}
+      start={() => void exit.start({ voyage, mint, wallet: wallet!, cardId: card, signAll: signAllTransactions }, changed)}
+      repeat={unsent && signTransaction && (() => void exit.repeat(unsent, wallet!, signTransaction, changed))}
+    />
   );
 }

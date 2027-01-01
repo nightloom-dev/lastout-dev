@@ -1,10 +1,11 @@
 import { USDC_MINT, type CardPayment, type VoyageView } from '@lastout/core';
 import { tokenAddress } from '@lastout/core/program';
 import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { base58, PaymentExpired, repeatTransfer, sellForCard, sendTransfer, type CardSale } from './card-exit';
-import { CardChoice, CardExit, liveCards, type ExitCard } from './card-exit-panel';
+import { base58, cardExit, IDLE, PaymentExpired, repeatTransfer, sellForCard, sendTransfer, type CardSale, type ExitScreen } from './card-exit';
+import { CardChoice, CardExit, CardExitView, fetchLiveCards, liveCards, type ExitCard } from './card-exit-panel';
 import { TOKEN_PROGRAM } from './launch';
 import { TradePanel } from './trade-panel';
 
@@ -179,7 +180,7 @@ describe('exit to a virtual card', () => {
 
   it('asks for no signature when the payment is already expired or the sale has no minimum', async () => {
     network({ '/api/cards/payment': [{ ...payment, expiresAt: at(0) }] });
-    await expect(sell()).rejects.toThrow(PaymentExpired);
+    await expect(sell()).rejects.toThrow('expired before the sale, so nothing was sold');
     const calls = network({ '/api/trade/build': [{ transaction: saleTx(), fingerprint: 'f', quote: { minAmountOut: '0' } }] });
     await expect(sell()).rejects.toThrow('at least');
     expect(names(calls)).not.toContain('/api/cards/payment');
@@ -206,17 +207,107 @@ describe('the choice on the screen', () => {
     expect(html.indexOf('cannot be returned')).toBeLessThan(html.indexOf('Sell and load the card'));
   });
 
-  it.each([
-    ['without a sign-in', null],
-    ['signed in without a card', { wallet: 'PassengerWa11et' }],
-  ])('leaves only Evacuate %s', (_, me) => {
-    Object.assign(outside, { me, wallet: 'PassengerWa11et' });
-    const html = renderToStaticMarkup(
-      <TradePanel voyage={voyage} mint={mint} holdings={{ vault: '1', captain: '0', own: '500' }} open leaving={false} unlock="" trades={[]} changed={() => {}}>
-        <CardExit voyage={voyage} mint={mint} changed={() => {}} />
-      </TradePanel>,
-    );
-    expect(html).toMatch(/<button(?![^>]*\sdisabled="")[^>]*>Evacuate<\/button>/);
+  const view = (cards: ExitCard[], screen: ExitScreen = IDLE) => (
+    <CardExitView cards={cards} screen={screen} open={false} card="c" toggle={() => {}} pick={() => {}} start={() => {}} />
+  );
+  const panel = (exit: ReactNode) => renderToStaticMarkup(
+    <TradePanel voyage={voyage} mint={mint} holdings={{ vault: '1', captain: '0', own: '500' }} open leaving={false} unlock="" trades={[]} changed={() => {}}>
+      {exit}
+    </TradePanel>,
+  );
+  const evacuate = /<button(?![^>]*\sdisabled="")[^>]*>Evacuate<\/button>/;
+
+  it('leaves only Evacuate without a sign-in', () => {
+    Object.assign(outside, { wallet: 'PassengerWa11et' });
+    const html = panel(<CardExit voyage={voyage} mint={mint} changed={() => {}} />);
+    expect(html).toMatch(evacuate);
     expect(html).not.toContain('virtual card');
+  });
+
+  it('adds the exit to a card next to Evacuate only when there is a live card', async () => {
+    outside.wallet = 'PassengerWa11et';
+    network({ '/api/cards': [{ cards: [card({ mode: 'sandbox' })] }, { cards: [card({})] }] });
+    const none = panel(view(await fetchLiveCards()));
+    expect(none).toMatch(evacuate);
+    expect(none).not.toContain('virtual card');
+    const one = panel(view(await fetchLiveCards()));
+    expect(one).toMatch(evacuate);
+    expect(one).toContain('Exit to a virtual card');
+  });
+
+  it('has no cards when the list cannot be read', async () => {
+    network({ '/api/cards': [failure('Down.')] });
+    await expect(fetchLiveCards()).resolves.toEqual([]);
+  });
+
+  it('does not claim where the money is after an unconfirmed transfer', () => {
+    const html = renderToStaticMarkup(view([], { ...IDLE, unsent: { payment, signed: VersionedTransaction.deserialize(Buffer.from(saleTx(), 'base64')) } }));
+    expect(html).toContain('The transfer was not confirmed.');
+    expect(html).not.toContain('still in your wallet');
+  });
+});
+
+describe('the actions on the screen', () => {
+  function screen() {
+    let shown: ExitScreen = IDLE;
+    const changed = vi.fn();
+    const exit = cardExit((change) => { shown = { ...shown, ...change }; });
+    const start = (over: Partial<CardSale> = {}) => settle(exit.start({ voyage, mint, wallet, cardId: 'card', signAll, ...over }, changed));
+    const repeat = () => settle(exit.repeat(shown.unsent!, wallet, sign, changed));
+    return { start, repeat, changed, shown: () => shown };
+  }
+  const keys = (calls: ReturnType<typeof network>) => calls.filter((c) => c.name === '/api/cards/payment').map((c) => c.headers!['idempotency-key']);
+  const confirmedOnce = { value: [{ err: null, confirmationStatus: 'confirmed' }] };
+  const lost = () => ({ sendTransaction: [failure('Connection lost.'), 'transfer'], simulateTransaction: [{ value: { err: 'BlockhashNotFound' } }],
+    getSignatureStatuses: [confirmedOnce, { value: [null] }, confirmedOnce] });
+
+  it('reports the money sent to the card', async () => {
+    network();
+    const { start, changed, shown } = screen();
+    await start();
+    expect(shown()).toMatchObject({ busy: false, error: '', unsent: undefined });
+    expect(shown().status).toContain('Sent to your card');
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the transfer again after a lost one, and sends it', async () => {
+    network(lost());
+    const { start, repeat, shown } = screen();
+    await start();
+    expect(shown()).toMatchObject({ busy: false, status: '', error: 'Connection lost.' });
+    expect(shown().unsent).toBeDefined();
+    await repeat();
+    expect(shown().unsent).toBeUndefined();
+    expect(shown().status).toContain('Sent to your card');
+  });
+
+  it('stops offering the transfer once the payment has expired', async () => {
+    network(lost());
+    const { start, repeat, shown } = screen();
+    await start();
+    vi.setSystemTime(now + 600_000);
+    await repeat();
+    expect(shown().unsent).toBeUndefined();
+    expect(shown().error).toContain('has expired');
+  });
+
+  it('keeps the payment key while the sale is not done, and takes a new one after it', async () => {
+    const calls = network({ '/api/trade/submit': [failure('The market is down.'), { signature: 'sale' }] });
+    const { start, shown } = screen();
+    await start();
+    expect(shown().error).toBe('The market is down. Nothing was sent to the card.');
+    await start();
+    await start();
+    const [first, second, third] = keys(calls);
+    expect(second).toBe(first);
+    expect(third).not.toBe(second);
+  });
+
+  it('refuses a wallet that cannot sign two transactions at once', async () => {
+    const calls = network();
+    const { start, shown } = screen();
+    await start({ signAll: undefined });
+    expect(shown().error).toContain('Use Evacuate');
+    expect(calls).toHaveLength(0);
   });
 });

@@ -5,7 +5,8 @@ import type { AddressInfo } from 'node:net';
 interface FakeCard { id: string; status: string; type: string; wallet_method: string; client_ref?: string; balance_usd: number; frozen: boolean; activation_pending: boolean; transactions: object[] }
 type Answer = [status: number, body: object];
 
-export const FAKE_SECRETS = { number: '4242424242424242', cvv: '917', code: '482913', walletLink: 'https://wallet.example/one-time' };
+// The short ones carry an x: plain digits also turn up by chance inside random ids and times, and a leak check then fails.
+export const FAKE_SECRETS = { number: '4242424242424242', cvv: '9x7', code: '48x913', walletLink: 'https://wallet.example/one-time' };
 
 /**
  * A small server that answers like the Cards API (OpenAPI 2.1.0) and keeps everything in memory, for tests only.

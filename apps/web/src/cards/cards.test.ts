@@ -166,9 +166,12 @@ describeDb('card hub', () => {
     api.state.intercept = () => [500, { error: { code: 'INTERNAL', message: FAKE_SECRETS.number } }];
     expect((await act(cookie, id, 'details')).status).toBe(502);
     const { rows } = await getDb().execute(sql`select query_to_xml('select * from cards', true, true, '')::text || query_to_xml('select * from webhook_events', true, true, '')::text as dump`);
+    // Random ids are cut out: three digits of a CVV may be a part of one by chance.
+    const kept = JSON.stringify([rows, logs.map((l) => l.mock.calls)]).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, '<id>');
+    expect(kept).toContain('pp_<id>');
     for (const secret of [...Object.values(FAKE_SECRETS), PHONE]) {
       if (secret !== PHONE) expect(answers).toContain(secret);
-      expect(JSON.stringify([rows, logs.map((l) => l.mock.calls)])).not.toContain(secret);
+      expect(kept).not.toContain(secret);
     }
   });
 

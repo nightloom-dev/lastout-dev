@@ -20,7 +20,7 @@ test('a card of another guest stays closed', async ({ page, browser, baseURL }) 
     ];
     for (const answer of answers) {
       expect(answer.status(), answer.url()).toBe(404);
-      expect(await answer.text()).not.toMatch(/4242|917|482913|wallet\.example/);
+      expect(await answer.text()).not.toMatch(/4242|9x7|48x913|wallet\.example/);
     }
     expect(await (await stranger.request.get('/api/cards')).text()).not.toContain(cards[0].id);
   };
