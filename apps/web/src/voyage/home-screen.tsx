@@ -4,7 +4,7 @@ import { APP_NAME } from '@lastout/core';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
-import { Block, LoadStates } from '../shared/block';
+import { LoadStates } from '../shared/block';
 import { Counters } from '../shared/counters';
 import { Frame } from '../shared/dazzle/ui/Frame';
 import { hour } from '../shared/dazzle/words';
@@ -94,11 +94,7 @@ export function HomeScreen() {
             {atSea.some((v) => isStock(v.mode, tokens.data?.find((t) => t.mint === v.mint))) && <p className="small">{STOCK_NOTICE}</p>}
           </section>
         </div>
-        <div className="ships-market">
-          <Block title="Live Radar" load={tokens} isEmpty={(d) => !d.length} empty="The market lists no tokens right now.">
-            {(d) => <Radar tokens={d} />}
-          </Block>
-        </div>
+        <Radar load={tokens} />
       </div>
     </Frame>
   );
