@@ -41,6 +41,22 @@ export function useStill(): boolean {
   return useSyncExternalStore(watchStill, isStill, onServer)
 }
 
+/** Call back once, as soon as the element is on screen. Returns a way to stop waiting. */
+export function whenSeen(el: Element, fn: () => void): () => void {
+  const eye = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return
+    eye.disconnect()
+    fn()
+  })
+  eye.observe(el)
+  return () => eye.disconnect()
+}
+
+/** Paint a picture once it is seen, and again for every new `paint`. One that is never scrolled to costs nothing. */
+export function usePaint(ref: RefObject<HTMLElement | null>, paint: () => void) {
+  useEffect(() => (ref.current ? whenSeen(ref.current, paint) : undefined), [ref, paint])
+}
+
 /** Call back on every frame while the element is on screen. */
 export function useFrames(ref: RefObject<HTMLElement | null>, fn: (seconds: number) => void, on = true) {
   useEffect(() => {

@@ -16,7 +16,7 @@ function paint(name: string): string {
 
 describe('design tokens', () => {
   it('exist wherever a shared class asks for one', () => {
-    const css = tokens + read('./system.css');
+    const css = tokens + read('./system.css') + read('./plastic.css');
     const set = ['left', 'at']; // given by the component that uses the class
     const missing = [...css.matchAll(/var\(--([\w-]+)/g)].map((m) => m[1]!)
       .filter((name) => !set.includes(name) && !new RegExp(`--${name}\\s*[:{]`).test(css));
