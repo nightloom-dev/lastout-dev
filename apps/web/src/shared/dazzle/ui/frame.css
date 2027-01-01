@@ -377,8 +377,10 @@
   }
 
   /* The padding leaves room for the outlines, which the stripes would cut off. */
+  /* The one column is as wide as the pier, however long the row of amounts would like to be. */
   .adding {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     padding: 6px;
     margin: 4px -6px -6px;
   }
@@ -386,6 +388,27 @@
   .adding .link {
     justify-self: start;
     min-height: 44px;
+  }
+
+  /* Four amounts and a fifth place share even the narrowest pier. */
+  .adding .amounts button {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: 3px;
+  }
+
+  .adding .amounts .own {
+    padding-left: 2px;
+  }
+
+  .adding .amounts .own .field {
+    width: 60px;
+    padding-inline: 4px;
+  }
+
+  .adding .amounts:has(.own) button {
+    padding-inline: 1px;
+    font-size: 15px;
   }
 
   .confirm p {
@@ -1133,6 +1156,10 @@
 
     .alarm-clock {
       font-size: 44px;
+    }
+
+    .go-more > .slab {
+      font-stretch: 94%;
     }
 
     /* Four amounts and "Other" on one line, none of them cut off. */
