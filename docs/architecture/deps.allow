@@ -39,3 +39,6 @@ solana-keypair ADR-0003
 solana-message ADR-0003
 solana-signer ADR-0003
 solana-transaction ADR-0003
+@fontsource-variable/anybody ADR-0004
+@fontsource-variable/golos-text ADR-0004
+earcut ADR-0004
