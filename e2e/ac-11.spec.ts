@@ -33,7 +33,7 @@ test('a horn that sounds while the worker is down reaches the open tab, once', a
       const line = (text: string) => feed.getByRole('listitem').filter({ hasText: `${name}: ${text}` });
       const horns = line('captain sounded the horn');
 
-      await page.goto('/');
+      await page.goto('/ships');
       await expect(feed).not.toContainText('Loading…');
       chain.send(`1-${pda}`, openVoyage(voyage, { amount: 5n, headstartSecs: 60, maxDurationSecs: 7200 }), account);
       await expect(line('voyage opened')).toHaveCount(1, { timeout: 20_000 });

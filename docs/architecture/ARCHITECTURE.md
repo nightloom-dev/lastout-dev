@@ -31,7 +31,7 @@ instructions from the IDL by hand. Hosting: Fly.io, one image, processes `web` a
 | --- | --- | --- | --- |
 | program | locks the captain's position until the horn and the headstart | naezo | `docs/modules/program.md` |
 | market | Terminal API proxy, trades, RPC proxy, voyage reads | naezo | `docs/modules/market.md` |
-| voyage | home, voyage screen, Launch Studio, `/how` | naezo | `docs/modules/voyage.md` |
+| voyage | landing on `/`, `/ships`, voyage screen, Launch Studio, `/how` | naezo | `docs/modules/voyage.md` |
 | capacity | estimates the crew's exit, closes boarding | naezo | `docs/modules/capacity.md` |
 | fleet | Genesis voyages and the mainnet smoke script | naezo | `docs/modules/fleet.md` |
 | account | wallet sign-in, profiles, captain metrics, counters | artem | `docs/modules/account.md` |

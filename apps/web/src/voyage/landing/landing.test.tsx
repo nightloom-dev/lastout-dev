@@ -2,11 +2,11 @@ import { HEADSTART_SECS } from '@lastout/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { isFramed } from '../../shared/plain-page'
-import LandingPage, { metadata } from '../../../app/(trade)/landing/page'
+import FrontPage, { metadata } from '../../../app/(trade)/(front)/page'
 import { Landing, Refusal } from './landing'
 import { CLOSES, LIST } from './vote'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/landing' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
@@ -40,7 +40,7 @@ describe('the landing', () => {
     expect(page(0, true).match(/>Back to the vote</g)).toHaveLength(2)
     for (const [from, fromList] of [['list', true], ['lists', false], [['list', 'list'], false], [undefined, false]] as const) {
       const searchParams = Promise.resolve({ from: from as string | string[] | undefined })
-      expect((await LandingPage({ searchParams })).props).toMatchObject({ fromList })
+      expect((await FrontPage({ searchParams })).props).toMatchObject({ fromList })
     }
   })
 
@@ -74,9 +74,9 @@ describe('the landing', () => {
     expect(html).toContain('<h2 id="horn">The captain wants out</h2>')
   })
 
-  it('stands in its own frame and stays out of search engines', () => {
-    expect(isFramed('/landing')).toBe(true)
-    expect(metadata.robots).toEqual({ index: false, follow: false })
+  it('stands in its own frame and lets search engines in', () => {
+    expect(isFramed('/')).toBe(true)
+    expect(metadata.robots).toBeUndefined()
   })
 })
 

@@ -13,7 +13,7 @@ export const TEST_WALLET = key(7);
 export const FEE_WALLET = key(8).publicKey.toBase58();
 const OTHER_CAPTAIN = key(9).publicKey;
 
-/** The market lists these tokens; NKE is a real stock with its recorded mint, a scaled Token-2022. A voyage is found on the home page by the symbol of its token. */
+/** The market lists these tokens; NKE is a real stock with its recorded mint, a scaled Token-2022. A voyage is found on `/ships` by the symbol of its token. */
 export const TOKENS = {
   Steady: key(11), Horn: key(12), Ashore: key(13), Aboard: key(14), Maiden: key(15), Leaving: key(16),
   NKE: { publicKey: new PublicKey(STOCK_MINTS.NKE) },
@@ -56,7 +56,7 @@ export type VoyageName = keyof typeof VOYAGES;
 
 /**
  * Starts one more voyage, on the chain and in the database, and resets what the test wallet holds of its token.
- * The home page shows the newest first, so a scenario that changes a voyage begins with its own.
+ * The page `/ships` shows the newest first, so a scenario that changes a voyage begins with its own.
  */
 export async function seedVoyage(name: VoyageName): Promise<string> {
   const { captain, age, hornAge, headstart, holdings } = VOYAGES[name];

@@ -2,11 +2,11 @@
 
 Owner: naezo. Paths: `apps/web/src/voyage/`, `apps/web/app/(trade)/`.
 
-**Purpose.** Screens `/` and `/ships` (the same page for now), `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
+**Purpose.** Screens `/` (the landing), `/ships` (all voyages and the market), `/v/:pda`, `/launch`, `/how`: launch, boarding, exit, horn alarm, `Simulate Betrayal`, `Horn Replay`.
 
 **Public API.** Pages only.
 
-**Landing.** `/landing` for now: nothing links to it and search engines are told to stay away, until it takes over `/`. One
+**Landing.** The page on `/`. The name of the product in every header leads to it, and it leads to `/ships` and `/launch`. One
 WebGL canvas is fixed behind the page, and `measure` tells the film where the sections stand. Every scene of the film has its
 section on the page: the ship, the queue, the card, the horn and the vote; "Sell first" ends in the refusal dialog. Without WebGL the ship is a picture. The seconds it promises are the shortest
 headstart the program allows. The vote of the hackathon is cast on another site, so the page asks the visitor who comes back and
