@@ -1,18 +1,6 @@
 /* The launch page: a word, a ship that waits for its lock, and the time it will have. */
 
 @layer components {
-  /* Whatever comes here comes by its stripes. */
-  .l-comes {
-    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * var(--pitch)), transparent calc(var(--duty) * var(--pitch)) var(--pitch));
-    transition: --duty var(--turn) var(--glide);
-  }
-
-  @starting-style {
-    .l-comes {
-      --duty: 0;
-    }
-  }
-
   /* == picture == */
 
   /* Everything stands on the water: the ship is as large as the room over it allows. */

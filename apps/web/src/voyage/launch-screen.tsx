@@ -51,7 +51,7 @@ export function Unlocked({ pending, busy, missing, onLock, onDiscard }: {
       </p>
       <Button className="go calm-go" disabled={busy} onClick={onLock}>Lock the position</Button>
       {missing && (
-        <div className="l-comes">
+        <div className="by-stripes">
           <p className="aside-note">Look at your wallet first. Discard this only if the tokens never arrived or you keep them unlocked.</p>
           <button type="button" className="link back" disabled={busy} onClick={onDiscard}>Discard</button>
         </div>
@@ -125,7 +125,7 @@ export function LaunchScreen({ mint }: { mint?: string }) {
                 onType={(text) => { setTyped(text); setToken(null); }}
                 onPick={(t) => { setTyped(t.symbol); setToken(t); }}
               />
-              {token?.stock && <p className="l-note small l-comes">{STOCK_NOTICE}</p>}
+              {token?.stock && <p className="l-note small by-stripes">{STOCK_NOTICE}</p>}
             </div>
             <div>
               <label>
@@ -163,7 +163,7 @@ export function LaunchScreen({ mint }: { mint?: string }) {
   const wanted = !publicKey ? 'Connect a wallet to launch.' : !token || !usdc ? 'Choose a token and an amount.' : '';
   const answer = (
     <>
-      {step && <p role="status" className="l-after small l-comes">{step}</p>}
+      {step && <p role="status" className="l-after small by-stripes">{step}</p>}
       {error && <div className="l-after"><ErrorText>⚠ {error}</ErrorText></div>}
     </>
   );

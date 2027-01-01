@@ -34,7 +34,7 @@ export function TokenPicker({ list, query, token, lift, onType, onPick }: {
       </label>
       {!open && token?.price && <span className="token-price">{price(token.price)}</span>}
       {open && found.length > 0 && (
-        <ul id="launch-tokens" role="listbox" aria-label="Tokens" className="token-list l-comes">
+        <ul id="launch-tokens" role="listbox" aria-label="Tokens" className="token-list by-stripes">
           {found.map((t) => (
             <li
               key={t.mint} role="option" aria-selected={t.mint === token?.mint} tabIndex={0}
@@ -46,7 +46,7 @@ export function TokenPicker({ list, query, token, lift, onType, onPick }: {
           ))}
         </ul>
       )}
-      {open && !found.length && <p role="status" className="token-list token-none l-comes">The market lists no token with this ticker.</p>}
+      {open && !found.length && <p role="status" className="token-list token-none by-stripes">The market lists no token with this ticker.</p>}
     </div>
   );
 }
@@ -81,7 +81,7 @@ export function TimeLine({ now, headstart, duration }: { now: number; headstart:
   const { horn, free } = timesOf(now, headstart, duration);
   return (
     <div
-      className="l-axis l-comes" role="img"
+      className="l-axis by-stripes" role="img"
       aria-label={`You lock at ${hour(now)}. The horn sounds by itself at ${moment(horn, now)}. The crew has ${minutes(headstart)} to leave. You may sell at ${moment(free, now)}.`}
     >
       <p><span>Lock now, </span>{hour(now)}</p>
