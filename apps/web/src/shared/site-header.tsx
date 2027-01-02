@@ -4,9 +4,9 @@ import { usePathname } from 'next/navigation';
 import { Counters } from './counters';
 import { Header } from './dazzle/ui/Header';
 
-/** Address, name and the first part of the addresses that belong to the page. */
+/** Address, name and the first part of the addresses that belong to the page. The name of the product leads to the front page. */
 const LINKS = [
-  ['/', 'Voyages', ['', 'v']], ['/ships', 'Ships', ['ships']], ['/launch', 'Launch', ['launch']], ['/captains', 'Captains', ['captains', 'c']],
+  ['/ships', 'Ships', ['ships', 'v']], ['/launch', 'Launch', ['launch']], ['/captains', 'Captains', ['captains', 'c']],
   ['/cards', 'Cards', ['cards']], ['/scan', 'Scanner', ['scan']], ['/me', 'Earnings', ['me']], ['/how', 'How it works', ['how']],
 ] as const;
 

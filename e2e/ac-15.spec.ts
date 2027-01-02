@@ -32,7 +32,7 @@ test.describe('words and marks', () => {
   test.afterEach(() => withDb(async (db) => void await db.delete(users).where(eq(users.wallet, CAPTAIN))));
 
   // A test for each page: together they do not fit into the time of one test on a busy machine.
-  const pages = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, '/v/[pda]', '/landing', '/no-such-page'];
+  const pages = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/words_test', '/me', '/scan', `/scan/${CAPTAIN}`, '/v/[pda]', '/no-such-page'];
   for (const path of pages) {
     test(`${path} says only virtual card`, async ({ page }) => {
       await page.goto(path === '/v/[pda]' ? `/v/${await seededVoyage()}` : path);
@@ -55,7 +55,7 @@ test.describe('words and marks', () => {
 
   test('no page is left unread', () => {
     const folders = globSync('**/page.tsx', { cwd: 'apps/web/app' }).map((f) => `/${f.replace(/\([^)]*\)\/|\/?page\.tsx$/g, '')}`);
-    const known = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]', '/landing'];
+    const known = ['/', '/ships', '/how', '/launch', '/cards', '/captains', '/c/[handle]', '/me', '/scan', '/scan/[wallet]', '/v/[pda]'];
     expect(folders.sort()).toEqual(known.sort());
   });
 

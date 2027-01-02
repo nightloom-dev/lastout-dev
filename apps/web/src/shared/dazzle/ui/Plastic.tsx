@@ -10,7 +10,7 @@ import './plastic.css'
 export type PlasticState = 'blank' | 'waiting' | 'live' | 'frozen'
 
 /** What only the holder may see. Shown while it is passed in and kept nowhere: not in state, not in a log. */
-export interface PlasticDetails {
+interface PlasticDetails {
   number: string | null
   expiry: string | null
   cvv: string | null

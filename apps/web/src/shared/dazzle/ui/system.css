@@ -186,7 +186,7 @@
     translate: 0 2px;
   }
 
-  .slab[disabled] {
+  .slab:is([disabled], [aria-disabled='true']) {
     cursor: not-allowed;
     --duty: 0.5;
     --b: var(--ink-soft);

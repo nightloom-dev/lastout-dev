@@ -18,7 +18,7 @@ import { FilmRenderer, type Disc, type Livery, type Sheet, type Shot } from '../
 import { WHISTLE } from '../../../shared/dazzle/engine/solid'
 import { bowView, bridgeView, isTall, sideView, sunOf, wallView, type Room } from './views'
 
-export interface Rect {
+interface Rect {
   x: number
   y: number
   width: number
@@ -284,6 +284,8 @@ export class Film {
   /** This visitor has voted. Where the vote is, it is day for them. */
   setVoted(on: boolean) {
     this.voted = on
+    // A still picture is not redrawn by itself, and this one changes without anything having moved.
+    this.quiet = 0
   }
 
   // -------------------------------------------------------------------- frame

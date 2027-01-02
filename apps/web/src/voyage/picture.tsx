@@ -47,6 +47,18 @@ export function float<S extends { dispose(): void }>(dock: HTMLElement, build: (
   };
 }
 
+/** The camera leans with the mouse while it is over the picture. A finger scrolls instead. */
+export function pointing(hero: RefObject<HTMLElement | null>, ship: RefObject<{ setPointer(x: number | null, y?: number): void } | null>) {
+  return {
+    onPointerMove: (e: PointerEvent) => {
+      const box = hero.current?.getBoundingClientRect();
+      if (!box || e.pointerType === 'touch') return;
+      ship.current?.setPointer(((e.clientX - box.left) / box.width) * 2 - 1, ((e.clientY - box.top) / box.height) * 2 - 1);
+    },
+    onPointerLeave: () => ship.current?.setPointer(null),
+  };
+}
+
 interface Light { address: string; night: boolean; turning: boolean }
 
 /** The first ship of a visit sails in; the ones after it, and a second look at the same, are simply there. */
@@ -66,6 +78,7 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
   const boat = useRef<HTMLDivElement>(null);
   const wake = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage>(null);
+  const slammed = useRef(() => {});
   const [light, setLight] = useState<Light>();
   /** Undefined until the browser has been asked. */
   const [sails, setSails] = useState<boolean>();
@@ -84,7 +97,7 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
     const el = hero.current;
     if (!ready || !boat.current || !water || !el) return;
     const { ship: s, sink } = float(boat.current, (canvas) => new Stage(canvas, water, el, {
-      slam: () => {},
+      slam: () => slammed.current(),
       dark: (on) => {
         const change = () => turn(on ? { night: true, turning: false } : { night: false, turning: true });
         if (still || !s.canDraw) change();
@@ -140,13 +153,14 @@ export function usePicture(scene: Scene | undefined, dark: boolean, me: string |
     return () => clearTimeout(timer);
   }, [dark, night, turning, still, address, look, turn]);
 
-  const onPointerMove = (e: PointerEvent) => {
-    const box = hero.current?.getBoundingClientRect();
-    if (!box || e.pointerType === 'touch') return;
-    stage.current?.setPointer(((e.clientX - box.left) / box.width) * 2 - 1, ((e.clientY - box.top) / box.height) * 2 - 1);
-  };
-  const onPointerLeave = () => stage.current?.setPointer(null, 0);
-  return { hero, words, boat, wake, sails, side, night, turning, point: { onPointerMove, onPointerLeave } };
+  /** The captain pulls to get out and the hull shuts. Without a ship to move it has shut at once. */
+  const refuse = useCallback((slam: () => void) => {
+    slammed.current = slam;
+    if (stage.current) void stage.current.refuse();
+    else slam();
+  }, []);
+
+  return { hero, words, boat, wake, sails, side, night, turning, refuse, point: pointing(hero, stage) };
 }
 
 /** Where the ship is drawn: the stage brings the canvas. It is a picture of something only once the ship can be drawn. */

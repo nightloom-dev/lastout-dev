@@ -7,7 +7,7 @@ import { Block } from '../shared/block';
 import { Counters } from '../shared/counters';
 import { Frame } from '../shared/dazzle/ui/Frame';
 import type { Gate } from '../shared/dazzle/verdict';
-import { BetrayalPanel } from './betrayal-panel';
+import { BetrayalReceipt, BetrayalWord, useBetrayal } from './betrayal-panel';
 import { CaptainPanel } from './captain-panel';
 import { CardExit } from './card-exit-panel';
 import { parseTokens, TOKENS_PATH } from '../shared/market';
@@ -20,9 +20,10 @@ import { afterHorn, useChainNow, watchVoyage } from './live';
 import { isStock, LockLimits, STOCK_NOTICE } from './lock-limits';
 import { NightCrew, NightHead, useTabClock } from './night';
 import { Boat, Plates, usePicture } from './picture';
-import { ReplayPanel } from './replay-panel';
+import { REPLAY_NOTE, ReplayLog, useReplay } from './replay-panel';
 import { crewOf, hornCall, lockEnd, sceneOf } from './scene';
 import { TradePanel } from './trade-panel';
+import { Button } from '../shared/ui';
 import { WalletButton, Wallets } from '../shared/wallet-menu';
 import './voyage.css';
 import { captainName, countdown, duration, hornedAt, phaseOf, tokenName, tradeState } from './view';
@@ -151,6 +152,30 @@ export function VoyageScreen({ pda }: { pda: string }) {
   const left = seen && horned ? lockEnd(seen.voyage) - seen.now : undefined;
   useTabClock(name, left);
 
+  // Two proofs that the rule holds. One is open at a time.
+  const calm = night || picture.turning;
+  const betrayal = useBetrayal(calm, picture.refuse);
+  const replay = useReplay(calm);
+  const busy = betrayal.busy || replay.busy;
+  const tryBetrayal = () => {
+    if (busy) return;
+    replay.close();
+    // The word needs the picture in full, and a menu of two lines pushes it down.
+    if (!night) picture.hero.current?.scrollIntoView();
+    betrayal.run(seen!.voyage, seen!.now);
+  };
+  const playHorn = () => {
+    if (busy) return;
+    betrayal.close();
+    replay.run(seen!.voyage);
+  };
+  // Not `disabled`: the focus would be lost with the press, and it comes back here when the plate is closed.
+  const betrayalButton = <Button className="danger" aria-disabled={busy} onClick={tryBetrayal}>Simulate Betrayal</Button>;
+  const replayButton = <Button className="pale" aria-disabled={busy} onClick={playHorn}>Horn Replay</Button>;
+  const receipt = seen && <BetrayalReceipt {...betrayal} screen={seen.voyage.pda} onClose={betrayal.close} onAgain={tryBetrayal} />;
+  const log = <ReplayLog {...replay} onClose={replay.close} onAgain={playHorn} />;
+  const proofs = seen && !night && <div className="proofs">{betrayalButton}{replayButton}</div>;
+
   const lock = (
     <Block title="Lock" load={load}>
       {() => <Lock voyage={seen!.voyage} now={seen!.now} mint={chain.mint} holdings={chain.holdings} />}
@@ -213,9 +238,12 @@ export function VoyageScreen({ pda }: { pda: string }) {
           )}
           {night && seen && crew && <NightCrew voyage={seen.voyage} phase={phase!} crew={crew} name={name} me={wallet} />}
           {kind === 'stock' && <p className="small">{STOCK_NOTICE}</p>}
+          {picture.side && proofs}
         </div>
+        {!picture.side && proofs}
         {scene && !night && <Plates now={price} paid={scene.paid} side={picture.side} />}
         <p role="status" className="visually-hidden">{seen && left !== undefined && hornCall(name, seen.voyage.headstartSecs, left)}</p>
+        {!night && <>{receipt}{log}<BetrayalWord act={betrayal.act} /></>}
       </div>
       {data && (
         <div className="wide-chart">
@@ -223,10 +251,31 @@ export function VoyageScreen({ pda }: { pda: string }) {
         </div>
       )}
       <div className="below">
-        <div>{lock}{capacity}</div>
+        <div>{lock}{night && capacity}</div>
         <div>
-          <Block title="Betrayal test" load={load}>{() => <BetrayalPanel voyage={seen!.voyage} now={seen!.now} />}</Block>
-          <Block title="Replay" load={load}>{() => <ReplayPanel voyage={seen!.voyage} />}</Block>
+          {/* At night the picture belongs to the clock, so the proofs wait down here. */}
+          {!night ? capacity : (
+            <>
+              <Block title="Betrayal test" load={load}>
+                {() => (
+                  <div className="proof">
+                    <p className="small">What happens if a captain tries to leave early? The network simulates it: no wallet needed, nothing is sent.</p>
+                    {betrayalButton}
+                    {receipt}
+                  </div>
+                )}
+              </Block>
+              <Block title="Replay" load={load}>
+                {() => (
+                  <div className="proof">
+                    {replay.steps ? null : <p className="small">{REPLAY_NOTE}</p>}
+                    {replayButton}
+                    {log}
+                  </div>
+                )}
+              </Block>
+            </>
+          )}
         </div>
       </div>
     </Frame>

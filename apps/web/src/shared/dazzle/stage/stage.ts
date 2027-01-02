@@ -382,7 +382,6 @@ export class Stage extends Hull {
       candles: this.candles,
       frame: scene.frame,
       scale: this.scale,
-      price: this.price,
       paid: scene.paid,
       lockedAt: scene.openedAt,
       autoHornAt: scene.autoHornAt,

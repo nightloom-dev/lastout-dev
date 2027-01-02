@@ -28,7 +28,6 @@ export interface WakeShot {
   frame: number
   /** Price at the bottom and at the top of the box. */
   scale: [lo: number, hi: number]
-  price: number
   /** The captain's price, and when they locked. Null on a token without a ship. */
   paid: number | null
   lockedAt: number
@@ -239,14 +238,19 @@ export function paintWake(ctx: CanvasRenderingContext2D, s: WakeShot) {
   ctx.fillStyle = ink
   const every = ticksFor(frame, box.step)
   const shift = new Date(first).getTimezoneOffset() * 60_000
+  const stepOf = (t: number) => Math.floor((t - shift) / every)
   for (const [i, k] of candles.entries()) {
-    if ((k.t - shift) % every >= frame) continue
+    // One mark for a step, on the first candle that falls into it. The oldest candle may be in the middle of a step.
+    const opens = i ? stepOf(k.t) !== stepOf(candles[i - 1]!.t) : (k.t - shift) % every < frame
+    if (!opens) continue
     const X = snap(x(i))
     const text = every >= 86_400_000 ? day(k.t) : hour(k.t)
     const w = ctx.measureText(text).width
     if (X < box.x0 + 4 || X + w + 9 > box.x1 + 8 || flags.some(([a, b]) => X + w + 9 > a && X - 2 < b)) continue
     ctx.fillRect(X, foot, 1.5, 8)
     ctx.fillText(text, X + 5, foot + 5)
+    // Candles with no trades between them are missing, so the next step can open a few px further on.
+    flags.push([X, X + w + 5])
   }
 }
 

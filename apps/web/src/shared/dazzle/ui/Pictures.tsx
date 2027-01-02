@@ -1,6 +1,6 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import type { Side } from '../engine/pattern'
-import { canPaint, paintField, paintScene, paintShip } from '../engine/still'
+import { canPaint, paintField, paintShip } from '../engine/still'
 import { pixelRatio, useFonts, useFrames, usePaint, useSize, useStill } from './hooks'
 
 const never = () => () => {}
@@ -98,36 +98,4 @@ export function OpenSeaStrip({ address, speed = 0.1, units = 760, className }: S
   usePaint(ref, paint)
   useFrames(ref, paint, !still)
   return <canvas ref={ref} className={className} aria-hidden />
-}
-
-interface SceneProps {
-  address: string
-  /** 0 open sea .. 1 locked */
-  lock: number
-  fill: number
-  /** 0 day .. 1 night */
-  night?: number
-  className?: string
-  label: string
-}
-
-/** Sea, ship and hour in one picture. The stripes run until the lock begins to close. */
-export function ScenePicture({ address, lock, fill, night = 0, className, label }: SceneProps) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const { width, height } = useSize(ref)
-  const fonts = useFonts()
-  const still = useStill()
-  const run = useRun(0.12)
-  const paint = useCallback(
-    (seconds?: number) => {
-      const phase = run(seconds)
-      if (!ref.current || !width || !height) return
-      paintScene(ref.current, { address, width, height, dpr: pixelRatio(2), lock, fill, night, phase })
-    },
-    // Fonts are listed because the mark on the bow is lettered with them.
-    [address, lock, fill, night, width, height, fonts, run],
-  )
-  usePaint(ref, paint)
-  useFrames(ref, paint, !still && lock === 0)
-  return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }

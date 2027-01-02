@@ -32,10 +32,10 @@ test('the horn sounds by itself when the captain stays silent', async ({ page, c
       const events = () => db.select().from(voyageEvents).where(eq(voyageEvents.pda, pda));
       await expect.poll(async () => (await events()).length, { timeout: 10_000 }).toBe(1);
 
-      const home = await context.newPage();
-      await home.goto(site.url);
+      const ships = await context.newPage();
+      await ships.goto(`${site.url}/ships`);
       const name = `${mint.toBase58().slice(0, 4)}…${mint.toBase58().slice(-4)}`;
-      const horn = home.getByRole('region', { name: 'Events' }).getByText(`${name}: automatic horn`);
+      const horn = ships.getByRole('region', { name: 'Events' }).getByText(`${name}: automatic horn`);
       await page.goto(`${site.url}/v/${pda}`);
       await expect(page.getByTestId('voyage-phase')).toHaveText('Active');
       await expect(page.getByRole('timer')).toContainText('Horn by itself in');

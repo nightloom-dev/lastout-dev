@@ -1,5 +1,22 @@
 /* A word as large as what it stands on: ui/Wall.tsx. Every line shuts like a door. */
 @layer components {
+  /* One word over the whole picture, for a moment. */
+  .wall {
+    position: absolute;
+    z-index: 9;
+    inset: 0 0 auto;
+    height: 100svh;
+    max-height: 100%;
+    color: var(--red);
+    pointer-events: none;
+  }
+
+  .wall[data-closing] {
+    --duty: 0;
+    mask-image: repeating-linear-gradient(var(--lean), #000 0 calc(var(--duty) * 60px), transparent calc(var(--duty) * 60px) 60px);
+    transition: --duty 480ms var(--glide);
+  }
+
   .wall-row {
     position: absolute;
     left: 0;
@@ -12,6 +29,10 @@
   @media (prefers-reduced-motion: reduce) {
     .wall-row {
       animation: none;
+    }
+
+    .wall[data-closing] {
+      transition: none;
     }
   }
 }

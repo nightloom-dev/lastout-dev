@@ -6,9 +6,9 @@ import { LAMP, PANE_STRIDE } from '../engine/solid-renderer'
 import type { Vec3 } from '../engine/solid'
 
 /** Share of a trip that is the way down. */
-export const FALL = 0.24
+const FALL = 0.24
 
-export const smooth = (t: number) => 1 - Math.pow(1 - t, 3)
+const smooth = (t: number) => 1 - Math.pow(1 - t, 3)
 /** Flares past its size and settles. */
 export const flare = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + 1.5 * t * Math.pow(1 - t, 2))
 

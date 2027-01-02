@@ -7,7 +7,7 @@ import { Block } from '../shared/block';
 import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
-import { HowScreen, ShipsNow } from './how-screen';
+import { HowScreen, ShipsNow, TERMS } from './how-screen';
 import { FeaturedVoyage, ShipList, Ships } from './ships';
 import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
@@ -26,7 +26,7 @@ const voyage = (over: Partial<VoyageView> = {}): VoyageView => ({
   hornAt: null, autoHornAt: at(3600), closedAt: null, entryPrice: null, impactBps: null, boardingOpen: true, ...over,
 });
 
-describe('voyage phases on the home page', () => {
+describe('voyage phases on the page of the ships', () => {
   it('counts down to the next step of each phase', () => {
     expect(countdown(voyage(), now)).toBe('Horn by itself in 1h 00m');
     expect(countdown(voyage({ hornAt: at(-10) }), now)).toBe('Captain unlocks in 0m 50s');
@@ -295,6 +295,18 @@ describe('/how', () => {
     for (const part of ['second wallet', 'did not lock', 'freeze or pause', 'replace the program', 'until January 6']) {
       expect(html).toContain(part);
     }
+  });
+
+  it('writes the terms in whole dollars, as the story does', () => {
+    expect(TERMS.slice(0, 2)).toEqual([['A captain locks', '$10 to $500'], ['A seat', 'from $1']]);
+  });
+
+  it('tells one voyage and says that its numbers are made up', () => {
+    const html = renderToStaticMarkup(<HowScreen />);
+    expect(html).toContain('An example, not a real voyage: the numbers are made up.');
+    for (const stop of ['Open sea', 'Lock', 'Board', 'Horn', 'Crew', 'Captain']) expect(html).toContain(`>${stop}</button>`);
+    expect(html).toContain('aria-valuetext="');
+    expect(html).not.toContain('Demo data');
   });
 
   const load = { data: undefined, error: '', loadedAt: now, stale: false, retry: () => {} };
