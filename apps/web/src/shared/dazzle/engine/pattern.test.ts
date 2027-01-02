@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { HULL_PAINTS } from './paints'
+import { PAINT_ORDER } from './paints'
 import { MAX_BANDS, MAX_CUTS, MAX_DRIFT, patternFrom, pennant, SCHOOLS } from './pattern'
 import { rngFrom } from './random'
 
@@ -63,8 +63,8 @@ describe('the paint scheme', () => {
 
   it('has no red on a hull and never paints a stripe onto itself', () => {
     for (const z of addresses.flatMap((a) => patternFrom(a).zones)) {
-      expect(z.a).toBeLessThan(HULL_PAINTS.length)
-      expect(z.b).toBeLessThan(HULL_PAINTS.length)
+      expect(z.a).toBeLessThan(PAINT_ORDER.indexOf('fog'))
+      expect(z.b).toBeLessThan(PAINT_ORDER.indexOf('fog'))
       expect(z.a).not.toBe(z.b)
     }
   })

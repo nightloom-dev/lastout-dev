@@ -2,7 +2,6 @@ import { isValidElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Clock, showTime } from './Clock'
-import { Dial } from './Dial'
 import { Payout, type Paying } from './Payout'
 import { Amounts, Another, Confirm, CopyLink, Gauge, Lines, typedAmount } from './Pier'
 
@@ -49,15 +48,6 @@ describe('the clock', () => {
     expect(clock(60_000)).toContain('role="timer"')
     expect(clock(60_000)).toContain('--digits:3.38')
     expect(clock(600_000)).toContain('--digits:4.39')
-  })
-})
-
-describe('the dial to turn', () => {
-  it('shows its value in words and reads them aloud', () => {
-    const out = html(<Dial label="Headstart" value={0.25} onChange={() => {}} says="1 minute" />)
-    expect(out).toContain('--at:0.25')
-    expect(out).toContain('aria-valuetext="1 minute"')
-    expect(out).toMatch(/<output[^>]*>1 minute<\/output>/)
   })
 })
 

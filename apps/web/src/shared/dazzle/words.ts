@@ -91,12 +91,6 @@ export function stretchOf(ms: number): string {
   return h ? `${Math.floor(m / 1440)} d ${h} h` : `${Math.floor(m / 1440)} d`
 }
 
-/** The same where there is no room: 49 min, 2 h, 3 d. */
-export function brief(ms: number): string {
-  const m = Math.max(0, Math.round(ms / MINUTE))
-  return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`
-}
-
 /** A headstart in running text. */
 export function minutes(seconds: number): string {
   if (seconds < 120) return seconds === 60 ? '1 minute' : `${seconds} seconds`

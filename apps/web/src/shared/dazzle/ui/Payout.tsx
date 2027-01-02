@@ -3,7 +3,7 @@ import { volumeFor } from '../money'
 import { exact, usd } from '../words'
 import { Confirm, Gauge } from './Pier'
 
-export type PayoutStep = 'idle' | 'asking' | 'issuing' | 'paying' | 'paid' | 'failed'
+type PayoutStep = 'idle' | 'asking' | 'issuing' | 'paying' | 'paid' | 'failed'
 
 /** Fees on their way to the virtual card, as the screen that pays them out knows them. Money is in dollars. */
 export interface Paying {

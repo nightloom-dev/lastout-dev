@@ -9,15 +9,15 @@
 import { rngFrom, type Rng } from './random'
 
 export const FIELD = { linear: 0, chevron: 1, arcs: 2, rays: 3, stair: 4, wave: 5 } as const
-export type FieldName = keyof typeof FIELD
+type FieldName = keyof typeof FIELD
 
 export const SCHOOLS = ['splinter', 'arc', 'rays', 'chevron', 'stair', 'wave'] as const
-export type School = (typeof SCHOOLS)[number]
+type School = (typeof SCHOOLS)[number]
 
 /** Starboard is the side with the bow to the right. Real dazzle plans never matched the two. */
 export type Side = 'starboard' | 'port'
 
-export interface Zone {
+interface Zone {
   field: FieldName
   /** Direction across the stripes, radians. */
   angle: number
@@ -38,7 +38,7 @@ export interface Zone {
 }
 
 /** A boundary: x = at + slope * (y - 90) + bend * (y - 90)^2 */
-export interface Cut {
+interface Cut {
   at: number
   slope: number
   bend: number
@@ -46,7 +46,7 @@ export interface Cut {
 }
 
 /** A stroke across several zones. Inside it the two paints trade places. */
-export interface Band {
+interface Band {
   x: number
   y: number
   angle: number

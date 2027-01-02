@@ -7,10 +7,10 @@
  */
 import earcut from 'earcut'
 
-export type Point = [number, number]
+type Point = [number, number]
 
 /** dazzle: painted by the pattern. flat: one paint, used wherever data sits. */
-export type Skin = { kind: 'dazzle' } | { kind: 'flat'; paint: number }
+type Skin = { kind: 'dazzle' } | { kind: 'flat'; paint: number }
 
 export interface Part {
   name: string
