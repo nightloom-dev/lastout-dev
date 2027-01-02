@@ -238,8 +238,11 @@ export function paintWake(ctx: CanvasRenderingContext2D, s: WakeShot) {
   ctx.fillStyle = ink
   const every = ticksFor(frame, box.step)
   const shift = new Date(first).getTimezoneOffset() * 60_000
+  const stepOf = (t: number) => Math.floor((t - shift) / every)
   for (const [i, k] of candles.entries()) {
-    if ((k.t - shift) % every >= frame) continue
+    // One mark for a step, on the first candle that falls into it. The oldest candle may be in the middle of a step.
+    const opens = i ? stepOf(k.t) !== stepOf(candles[i - 1]!.t) : (k.t - shift) % every < frame
+    if (!opens) continue
     const X = snap(x(i))
     const text = every >= 86_400_000 ? day(k.t) : hour(k.t)
     const w = ctx.measureText(text).width

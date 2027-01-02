@@ -567,6 +567,20 @@
     max-height: max(37svh, 310px);
   }
 
+  /* A guest reads why the buttons are off under Board: above the amounts that line pushes them behind the button. */
+  .voyage .pier div:has(> .amounts + .go) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .voyage .pier div:has(> .amounts + .go) > .needs-wallet {
+    order: 1;
+  }
+
+  .voyage .pier .amounts + .go ~ * {
+    order: 2;
+  }
+
   /* At night the sheet is the exit, and the ship gets the rest. */
   .voyage .pier:not([data-tone='day']) {
     max-height: max(26svh, 220px);
