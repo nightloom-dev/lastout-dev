@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { captainCut, TRADE_FEE, volumeFor } from './money'
-import { ago, brief, capital, clock, coins, count, exact, gain, large, minutes, percent, price, short, stretchOf, usd, widthOf } from './words'
+import { volumeFor } from './money'
+import { ago, capital, clock, coins, count, exact, gain, large, minutes, percent, price, short, stretchOf, usd, widthOf } from './words'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -60,9 +60,8 @@ describe('time in words', () => {
     expect([60, 90, 120, 150, 300].map(minutes)).toEqual(['1 minute', '90 seconds', '2 minutes', '2 min 30 s', '5 minutes'])
   })
 
-  it('has a long and a short way to say how long something takes', () => {
+  it('says how long something takes', () => {
     expect([20_000, 49 * MINUTE, 2 * HOUR, 134 * MINUTE, 81 * HOUR, 3 * DAY].map(stretchOf)).toEqual(['under 1 min', '49 min', '2 h', '2 h 14 min', '3 d 9 h', '3 d'])
-    expect([49 * MINUTE, 134 * MINUTE, 81 * HOUR].map(brief)).toEqual(['49 min', '2 h', '3 d'])
   })
 
   it('says how long ago something was', () => {
@@ -93,9 +92,7 @@ describe('other words', () => {
 })
 
 describe('the fee', () => {
-  it('is 1.2% of a trade, and eight tenths of our percent go to the captain', () => {
-    expect(TRADE_FEE).toBeCloseTo(0.012)
-    expect(captainCut(5000)).toBeCloseTo(40)
-    expect(volumeFor(captainCut(777))).toBeCloseTo(777)
+  it('leaves the captain eight tenths of our one percent', () => {
+    expect(volumeFor(40)).toBeCloseTo(5000)
   })
 })

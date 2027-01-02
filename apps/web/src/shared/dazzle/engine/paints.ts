@@ -24,10 +24,10 @@ export const PAINT = {
 
 export type PaintName = keyof typeof PAINT
 
-/** Paints a pattern may use on a hull. Red is missing on purpose: it only ever means danger. */
-export const HULL_PAINTS = ['ink', 'white', 'blue', 'pink', 'blush'] as const
-
-/** Index order shared with the shader's uPaint array. */
+/**
+ * Index order shared with the shader's uPaint array. A pattern paints a hull only with
+ * what stands before fog: red is kept out on purpose, it only ever means danger.
+ */
 export const PAINT_ORDER: PaintName[] = ['ink', 'white', 'blue', 'pink', 'blush', 'fog', 'red', 'lamp']
 
 export function rgb(hex: string): [number, number, number] {
