@@ -15,19 +15,12 @@
       ]
     },
     "apps/web": {
-      "entry": [
-        "src/shared/dazzle/**/*.{ts,tsx}",
-        "src/voyage/landing/**/*.{ts,tsx}"
-      ],
       "project": [
         "app/**/*.{ts,tsx}",
         "src/**/*.{ts,tsx}"
       ],
       "ignoreDependencies": [
-        "tailwindcss",
-        "@fontsource-variable/anybody",
-        "@fontsource-variable/golos-text",
-        "earcut"
+        "tailwindcss"
       ]
     },
     "apps/worker": {

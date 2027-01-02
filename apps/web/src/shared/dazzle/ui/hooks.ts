@@ -143,13 +143,13 @@ export function useNarrowing(ref: RefObject<HTMLElement | null>, selector: strin
 }
 
 /** Follow a media query. */
-export function useQuery(query: string): boolean {
+function useQuery(query: string): boolean {
   const watch = useMemo(() => subscribeTo(query), [query])
   return useSyncExternalStore(watch, () => window.matchMedia(query).matches, onServer)
 }
 
 /** The pier stands at the side: on a desk, and on a phone that lies on its side. Same words as in ui/frame.css. */
-export const SIDE = '(min-width: 1000px), (min-width: 620px) and (max-height: 520px) and (orientation: landscape)'
+const SIDE = '(min-width: 1000px), (min-width: 620px) and (max-height: 520px) and (orientation: landscape)'
 export const useSide = () => useQuery(SIDE)
 /** A desk: there is room for everything that can be said. */
 export const useDesk = () => useQuery('(min-width: 1000px)')

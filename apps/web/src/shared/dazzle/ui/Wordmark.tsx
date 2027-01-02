@@ -9,7 +9,7 @@ import { LETTERS } from './letters'
  */
 
 /** angle, stripe share: thin at L, almost closed at U. */
-export const ZONES = [
+const ZONES = [
   [30, 0.42],
   [150, 0.48],
   [90, 0.52],
@@ -27,7 +27,7 @@ const DRESS = [
   [PAINT.ink, PAINT.pink],
 ] as const
 
-export const GAP = 9
+const GAP = 9
 
 interface Props {
   /** Letters that have already left, counted from L. 7 empties the word. */

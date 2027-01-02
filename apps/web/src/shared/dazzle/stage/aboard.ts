@@ -183,7 +183,7 @@ export class Aboard {
 }
 
 /** The place on the water behind a point on the screen: css px from the left, and below the horizon. */
-export function onWater({ lens }: Water, x: number, below: number): [x: number, z: number] {
+function onWater({ lens }: Water, x: number, below: number): [x: number, z: number] {
   const [fx, fz] = aim(lens.heading)
   const depth = (lens.eye[1] * lens.focal) / below
   const right = ((x - lens.cx) * depth) / lens.focal

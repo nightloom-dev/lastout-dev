@@ -18,7 +18,7 @@ import { FilmRenderer, type Disc, type Livery, type Sheet, type Shot } from '../
 import { WHISTLE } from '../../../shared/dazzle/engine/solid'
 import { bowView, bridgeView, isTall, sideView, sunOf, wallView, type Room } from './views'
 
-export interface Rect {
+interface Rect {
   x: number
   y: number
   width: number
