@@ -249,6 +249,8 @@ export function paintWake(ctx: CanvasRenderingContext2D, s: WakeShot) {
     if (X < box.x0 + 4 || X + w + 9 > box.x1 + 8 || flags.some(([a, b]) => X + w + 9 > a && X - 2 < b)) continue
     ctx.fillRect(X, foot, 1.5, 8)
     ctx.fillText(text, X + 5, foot + 5)
+    // Candles with no trades between them are missing, so the next step can open a few px further on.
+    flags.push([X, X + w + 5])
   }
 }
 

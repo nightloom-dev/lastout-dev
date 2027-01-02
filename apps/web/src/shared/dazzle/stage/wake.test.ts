@@ -112,6 +112,13 @@ describe('the hours under the wake', () => {
     expect(crowded(shot({ candles: long, box: wideBox, frame: 5 * MINUTE, lockedAt: long[20]!.t, autoHornAt: START + 1440 * MINUTE }))).toEqual([])
   })
 
+  it.each([20, 35, 60])('never lie on each other when a trade comes only every %i minutes', (gap) => {
+    const sparse = Array.from({ length: 24 }, (_, i) => ({ ...candles[0]!, t: START + i * gap * MINUTE }))
+    const s = shot({ candles: sparse, box: wideBox, frame: 5 * MINUTE, paid: null })
+    expect(marks(s).length).toBeGreaterThan(1)
+    expect(crowded(s)).toEqual([])
+  })
+
   it('step far enough apart to be read', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ ...candles[0]!, t: START + i * 5 * MINUTE }))
     const { ctx, said, spans } = listening()
