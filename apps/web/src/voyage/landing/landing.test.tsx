@@ -1,12 +1,10 @@
 import { HEADSTART_SECS } from '@lastout/core'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { isFramed } from '../../shared/plain-page'
 import FrontPage, { metadata } from '../../../app/(trade)/(front)/page'
 import { Landing, Refusal } from './landing'
 import { CLOSES, LIST } from './vote'
-
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 

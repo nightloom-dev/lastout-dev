@@ -22,7 +22,7 @@ interface Part {
 }
 
 /** Round sums of the program, without the cents. */
-const dollars = (micro: bigint) => usd(Number(micro) / 1e6);
+export const dollars = (micro: bigint) => usd(Number(micro) / 1e6);
 
 /** The numbers of the example. */
 export const STAKE_USD = 420;

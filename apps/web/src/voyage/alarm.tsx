@@ -71,12 +71,27 @@ function useCrews(ships: string): { crews: Crews; reread: () => void } {
   return { crews, reread };
 }
 
+/** Asks until there is an answer. The function it returns gives up. */
+export function untilAnswered<T>(ask: () => Promise<T>, tell: (answer: T) => void): () => void {
+  let live = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const again = () => {
+    ask().then(
+      (answer) => { if (live) tell(answer); },
+      () => { if (live) timer = setTimeout(again, AGAIN_MS); },
+    );
+  };
+  again();
+  return () => {
+    live = false;
+    clearTimeout(timer);
+  };
+}
+
 /** The decimals of a token. Without them the band says everything but what the seat is worth. */
 function useMint(address: string | undefined): Mint | undefined {
   const [mint, setMint] = useState<Mint>();
-  useEffect(() => {
-    if (address) readMint(address).then(setMint, () => {});
-  }, [address]);
+  useEffect(() => (address ? untilAnswered(() => readMint(address), setMint) : undefined), [address]);
   return mint?.address === address ? mint : undefined;
 }
 

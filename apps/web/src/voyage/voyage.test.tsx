@@ -7,7 +7,7 @@ import { Block } from '../shared/block';
 import { Counter, ProtocolFigures } from '../shared/counters';
 import { marketVolume, parseTokens } from '../shared/market';
 import { readAged, type Load } from '../shared/use-load';
-import { HowScreen, ShipsNow } from './how-screen';
+import { HowScreen, ShipsNow, TERMS } from './how-screen';
 import { FeaturedVoyage, ShipList, Ships } from './ships';
 import { TradePanel } from './trade-panel';
 import { addEvent } from './use-feed';
@@ -295,6 +295,10 @@ describe('/how', () => {
     for (const part of ['second wallet', 'did not lock', 'freeze or pause', 'replace the program', 'until January 6']) {
       expect(html).toContain(part);
     }
+  });
+
+  it('writes the terms in whole dollars, as the story does', () => {
+    expect(TERMS.slice(0, 2)).toEqual([['A captain locks', '$10 to $500'], ['A seat', 'from $1']]);
   });
 
   it('tells one voyage and says that its numbers are made up', () => {

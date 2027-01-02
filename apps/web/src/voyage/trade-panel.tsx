@@ -146,7 +146,7 @@ export function TradePanel({ voyage, mint, holdings, open, doubt = '', leaving, 
       {quote && <p className="small adding">You get about {tokens(quote.amountOut, mint)}, at least {tokens(quote.minAmountOut, mint)}. The tokens stay on your wallet.</p>}
       <Lines rows={[
         ['Your balance', <span data-testid="your-balance">{held === undefined ? '–' : tokens(held, mint)}</span>],
-        ...(holdings?.rent === undefined ? [] : [['Token account, once', `${(holdings.rent / 1e9).toFixed(5)} SOL`] as [string, string]]),
+        ...(holdings?.rent === undefined ? [] : [['Token account, extra once', `${(holdings.rent / 1e9).toFixed(5)} SOL`] as [string, string]]),
       ]} />
       {!exitFirst && <div className="go-more">{exit('pale')}</div>}
       {children}

@@ -18,7 +18,6 @@ const shot = (over: Partial<WakeShot> = {}): WakeShot => ({
   candles,
   frame: MINUTE,
   scale: [8, 13],
-  price: 11,
   paid: 10,
   lockedAt: START + 30 * MINUTE,
   autoHornAt: START + 180 * MINUTE,
